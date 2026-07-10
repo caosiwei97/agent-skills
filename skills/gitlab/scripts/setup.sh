@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # setup.sh — GitLab skill first-time setup
-# Usage: bash setup.sh --url <gitlab_base_url> --token <gitlab_token>
-# Detects platform, installs glab if missing, tests connectivity, saves config.
+# Usage: bash setup.sh --url <gitlab_base_url> [--token-stdin]
+# Detects platform, installs glab if missing, reuses existing glab credentials,
+# and only asks for a token when the target host is not already authenticated.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CONFIG_DIR="$HOME/.gitlab-skill"
 CONFIG_FILE="$CONFIG_DIR/config.json"
 GITLAB_URL=""
-GITLAB_TOKEN=""
+GITLAB_TOKEN="${GITLAB_TOKEN:-}"
 
 # ── Portable version extraction (no grep -P) ────────────────────
 # Usage: fetch_glab_version → prints version string (e.g. "1.48.0")
@@ -46,8 +47,20 @@ ARCH=$(detect_arch)
 # ── Parse arguments ──────────────────────────────────────────────
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --url)    GITLAB_URL="${2%/}"; shift 2 ;;
-    --token)  GITLAB_TOKEN="$2"; shift 2 ;;
+    --url)
+      [[ $# -ge 2 ]] || { echo "ERROR: --url requires a value"; exit 1; }
+      GITLAB_URL="${2%/}"
+      shift 2
+      ;;
+    --token)
+      echo "ERROR: --token is not accepted because command arguments may be exposed."
+      echo "Use glab auth login, GITLAB_TOKEN in the agent process, or --token-stdin."
+      exit 1
+      ;;
+    --token-stdin)
+      IFS= read -r GITLAB_TOKEN || { echo "ERROR: --token-stdin received no token"; exit 1; }
+      shift
+      ;;
     *)        echo "UNKNOWN_ARG: $1"; exit 1 ;;
   esac
 done
@@ -56,11 +69,6 @@ if [[ -z "$GITLAB_URL" ]]; then
   echo "ERROR: --url is required (e.g. https://gitlab.example.com)"
   exit 1
 fi
-if [[ -z "$GITLAB_TOKEN" ]]; then
-  echo "ERROR: --token is required"
-  exit 1
-fi
-
 # ── Install glab if missing ──────────────────────────────────────
 install_glab() {
   echo "PLATFORM: $OS"
@@ -150,48 +158,39 @@ fi
 # ── Extract hostname from URL ────────────────────────────────────
 HOSTNAME=$(echo "$GITLAB_URL" | sed -E 's|^https?://||' | sed -E 's|:[0-9]+||' | sed -E 's|/.*||')
 
-# ── Test connectivity ────────────────────────────────────────────
-echo "Testing connectivity to $GITLAB_URL ..."
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-  "$GITLAB_URL/api/v4/user" \
-  -H "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-  --connect-timeout 10 \
-  --max-time 15 2>/dev/null) || HTTP_CODE="000"
+# ── Reuse system glab auth; bootstrap only when needed ──────────
+echo "Checking glab authentication for $HOSTNAME ..."
+set +e
+glab api user --hostname "$HOSTNAME" --silent >/dev/null 2>&1
+AUTH_STATUS=$?
+set -e
 
-case "$HTTP_CODE" in
-  200)
-    echo "CONNECTIVITY: OK"
-    ;;
-  401)
-    echo "CONNECTIVITY: TOKEN_INVALID"
-    echo "The token was rejected by $GITLAB_URL (HTTP 401). Check token value and scopes (api scope required)."
+if [[ "$AUTH_STATUS" -eq 0 ]]; then
+  echo "AUTH: EXISTING_GLAB_CREDENTIAL"
+else
+  if [[ -z "$GITLAB_TOKEN" ]]; then
+    echo "NEED_TOKEN"
+    echo "glab has no usable credential for $HOSTNAME."
+    echo "Run: glab auth login --hostname $HOSTNAME"
+    echo "Or export GITLAB_TOKEN in the agent process and rerun setup."
     exit 1
-    ;;
-  404)
-    echo "CONNECTIVITY: URL_NOT_FOUND"
-    echo "The API endpoint was not found at $GITLAB_URL/api/v4/user. Check the GitLab URL."
-    exit 1
-    ;;
-  000)
-    echo "CONNECTIVITY: UNREACHABLE"
-    echo "Cannot reach $GITLAB_URL. Check URL, network, and VPN."
-    exit 1
-    ;;
-  *)
-    echo "CONNECTIVITY: HTTP_$HTTP_CODE"
-    echo "Unexpected HTTP $HTTP_CODE from $GITLAB_URL/api/v4/user"
-    exit 1
-    ;;
-esac
+  fi
 
-# ── Authenticate glab ────────────────────────────────────────────
-echo "Authenticating glab with $HOSTNAME ..."
-echo "$GITLAB_TOKEN" | glab auth login --hostname "$HOSTNAME" --stdin 2>/dev/null || \
-  glab auth login --hostname "$HOSTNAME" --token "$GITLAB_TOKEN" 2>/dev/null || {
+  echo "Authenticating glab with $HOSTNAME ..."
+  printf '%s\n' "$GITLAB_TOKEN" | glab auth login --hostname "$HOSTNAME" --stdin 2>/dev/null || {
     echo "GLAB_AUTH_FAILED"
     exit 1
   }
-echo "OK: glab authenticated"
+
+  if ! glab api user --hostname "$HOSTNAME" --silent >/dev/null 2>&1; then
+    echo "CONNECTIVITY: AUTH_OR_NETWORK_FAILED"
+    echo "The target host could not be verified after authentication. Check token scope, URL, network, and VPN."
+    exit 1
+  fi
+  echo "AUTH: NEW_GLAB_CREDENTIAL"
+fi
+
+echo "CONNECTIVITY: OK"
 
 # ── Save config ──────────────────────────────────────────────────
 mkdir -p "$CONFIG_DIR"
@@ -213,8 +212,7 @@ echo "Config saved to $CONFIG_FILE"
 echo "  URL:      $GITLAB_URL"
 echo "  Hostname: $HOSTNAME"
 echo "  Platform: $OS ($ARCH)"
-echo ""
-echo "Add GITLAB_TOKEN to your shell profile or .env file for persistent use."
+echo "  Auth:     glab credential store (reused by future checks)"
 
 # ── Sync official glab skill ──────────────────────────────────────
 echo ""
