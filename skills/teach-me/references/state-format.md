@@ -72,9 +72,10 @@ Use one `course.md` per topic:
 Current position: {module/concept}
 
 ## Concept evidence
-| Concept | State | Evidence | Last demonstrated | Review after |
-|---|---|---|---|---|
-| {concept} | can-explain | {brief evidence} | {date} | {date} |
+| Concept | Dimension | Evidence | Quality | Demonstrated | Review after |
+|---|---|---|---|---|---|
+| {concept} | mechanism | {brief evidence} | sound | {date} | {date} |
+| {concept} | transfer/application | {brief evidence} | partial | {date} | {date} |
 
 ## Source ledger
 {Entries following source-policy.md}
@@ -90,6 +91,10 @@ Current position: {module/concept}
 ## Update Rules
 
 - Record evidence, not coverage. Hearing an explanation means `introduced`, not `can-explain`.
+- Require evidence from at least two distinct dimensions before advancing a node. Do not pass a node from one evidence dimension; if one rich response contains two dimensions, record them separately.
+- Record mechanism/explanation and transfer/discrimination/application separately, even when one rich response contains both.
+- Use at most four active checks in one sitting. If evidence is still weak, record the gap and schedule reteaching or review.
+- Grant `durable` only from later spaced evidence, never during first exposure.
 - Keep `reported`, `observed`, and `demonstrated` evidence distinct. Never promote self-report directly to mastery.
 - Revise the baseline and starting node when stronger later evidence contradicts the initial diagnosis.
 - Promote a state only after observable evidence.

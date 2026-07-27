@@ -31,23 +31,26 @@ After the demonstration, persist the current node as an HTML micro-lesson and op
 
 ### 5. Check Understanding
 
-Ask one question that cannot be answered by merely repeating a definition. Good checks ask the learner to:
+Start an adaptive sequence that records 2–4 distinct evidence items. Ask one prompt at a time and give feedback before the next. The first prompt should test mechanism or explanation; the second should test transfer, discrimination, prediction, or application. One rich response may supply multiple items only when the dimensions are independently visible and recorded.
 
-- explain the mechanism in their own words
-- predict what changes in a slightly different case
-- compare two easily confused ideas
-- connect the current concept to the roadmap
+Use:
 
-### 6. Respond
+- two prompts for a straightforward node when both answers are strong
+- three prompts for a foundational, safety-critical, or easily confused node
+- a fourth only when reteaching has left genuine ambiguity
 
-- If the learner understands, confirm the decisive evidence and continue.
-- If the answer is incomplete, explain the missing link before asking for a new application.
-- If the answer is wrong, ask at most one clarifying or scaffolded question.
-- If the scaffold fails, teach the answer directly and give a simpler complete example.
+Do not manufacture questions when an existing explanation, work sample, or authentic application already supplies a dimension of evidence.
+
+### 6. Respond and Decide
+
+- If both explanation and transfer/application evidence are strong, record them and advance.
+- If one dimension is incomplete, explain the missing link, then use one fresh prompt targeting that dimension.
+- If an answer is wrong, scaffold once. If the scaffold fails, teach directly before collecting new evidence.
+- If four active checks still leave uncertainty, stop drilling, record the gap, and schedule a revisit.
 
 ### 7. Apply and Re-anchor
 
-Use one small application tied to the learner's mission. End by stating:
+Use a small application tied to the learner's mission when application evidence is not already available. End by stating:
 
 - what the learner can now do
 - where this sits in the map
@@ -79,6 +82,9 @@ Ask one brief retrieval/application question for an already-taught concept. Prov
 - Rephrasing the same unanswered question repeatedly
 - Treating Socratic questioning as a ban on explanation
 - Counting a multiple-choice selection as mastery
+- Passing a node from one correct answer
+- Asking several near-duplicate questions that test the same evidence dimension
+- Continuing past four active checks instead of reteaching or scheduling review
 - Hiding the overall roadmap in an external artifact
 - Teaching a node without creating or updating its HTML micro-lesson
 - Generating HTML but silently skipping the required browser-open attempt

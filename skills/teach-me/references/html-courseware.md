@@ -36,7 +36,7 @@ Keep one page focused on one knowledge node and one tangible win. It must stand 
 3. `You will be able to`: one observable outcome.
 4. Mental model and mechanism in plain language.
 5. One complete worked example with no missing steps.
-6. One meaningful understanding check. Put the answer, rubric, or guidance in a collapsed `<details>` block so review remains effortful but never becomes a guessing trap.
+6. A two-prompt checkpoint: one mechanism/explanation prompt and one transfer/application prompt. Put each answer, rubric, or guidance block in its own collapsed `<details>` element so review remains effortful but never becomes a guessing trap.
 7. A concise recap and common boundary or misconception.
 8. Primary sources linked next to the claims they support.
 9. Previous, overview, and next navigation. Link `next` only after that lesson exists.

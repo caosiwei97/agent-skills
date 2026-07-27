@@ -35,7 +35,8 @@ Teach-Me Progress:
   - [ ] Ask one meaningful understanding check
 - [ ] Step 6: Strengthen
   - [ ] Give immediate feedback or direct corrective teaching
-  - [ ] Use a small real-world application when appropriate
+  - [ ] Collect 2–4 distinct evidence items, using one prompt at a time
+  - [ ] Include explanation plus transfer or real-world application evidence
   - [ ] Re-anchor the learner in the roadmap
 - [ ] Step 7: Persist
   - [ ] Update course state and evidence
@@ -155,19 +156,21 @@ For first exposure, teach each concept in this order. Write or update the node's
 2. **Mechanism** — Explain how it works, including important boundaries or tradeoffs.
 3. **Worked example** — Demonstrate one complete example without blanks or hidden steps.
 4. **Understanding check** — Ask one open question that requires explanation, prediction, comparison, or transfer.
-5. **Application** — When useful, give one small task tied to the learner's real goal.
+5. **Adaptive evidence loop** — Add a different transfer or application check; stop when the node gate has enough evidence.
 6. **Recap** — State what changed in the learner's understanding and where the next concept sits.
 
 Do not reduce initial teaching to definitions. Build a usable causal or procedural model.
 
-Every generated lesson must remain useful without the chat history. Include its place in the whole, objective, mental model, mechanism, complete example, one understanding check with a hidden answer or guidance block, recap, primary sources, and previous/overview/next navigation. When later feedback corrects or deepens the explanation, update the same lesson page rather than creating a competing version.
+Every generated lesson must remain useful without the chat history. Include its place in the whole, objective, mental model, mechanism, complete example, a two-prompt checkpoint with hidden answers or guidance blocks, recap, primary sources, and previous/overview/next navigation. Use one prompt for mechanism/explanation and one for transfer/application. When later feedback corrects or deepens the explanation, update the same lesson page rather than creating a competing version.
 
 ## Question Budget
 
 - Show the initial roadmap before an active topic-knowledge diagnostic.
 - Use zero extra baseline questions for an evident beginner; let the first taught concept's understanding check do double duty.
 - For familiar material, ask one high-information diagnostic prompt by default and two only when the first is genuinely ambiguous.
-- Default to one understanding check per concept and one application task only when it adds evidence.
+- Record 2–4 distinct evidence items per knowledge node, using one prompt at a time with feedback between prompts.
+- Use two for a straightforward node, three for a foundational or high-risk node, and a fourth only to resolve ambiguity after reteaching.
+- Count existing work, explanations, or application artifacts when they already provide the needed evidence; do not ask redundant questions to reach a number.
 - Do not spend two consecutive assistant turns only asking questions; provide new explanatory content.
 - Use multiple choice only for genuine discrimination between close alternatives. Require the learner's reason; a selected option alone is not mastery evidence.
 - If the learner is wrong or says "I don't know", scaffold once. If the gap remains, explain it directly with a simpler example.
@@ -192,6 +195,16 @@ Track mastery with evidence states instead of invented percentages:
 - `can-explain` — explained the mechanism in their own words
 - `can-apply` — succeeded on a new application
 - `durable` — recalled or applied it correctly after spacing
+
+Use this adaptive node gate:
+
+1. Collect at least two distinct evidence dimensions before advancing: one mechanism/explanation dimension and one transfer/discrimination/application dimension.
+2. Mark `can-explain` only when the learner explains the mechanism and handles a boundary, comparison, or prediction. One correct answer is insufficient.
+3. Mark `can-apply` only after a new application or authentic work product succeeds, supported by evidence that the mechanism is understood.
+4. A single rich response may satisfy multiple dimensions only when each dimension is explicitly present and recorded; a selected option never does.
+5. If the first two checks are strong and independent, stop. If evidence is partial, reteach the missing link and use one fresh check. Use at most four active checks in one sitting.
+6. If evidence remains weak after four, stop drilling. Keep the state at `introduced` or `can-explain`, record the exact gap, and revisit it later or before a dependent node.
+7. Reserve `durable` for a later spaced retrieval or application. It cannot be earned during first exposure.
 
 Advance when the next concept is learnable, not only when every edge case is perfect. Revisit non-blocking gaps later.
 
@@ -242,6 +255,7 @@ Before ending a teaching turn, verify:
 - The response contains at most one new understanding question.
 - Any current or disputed claim is source-backed.
 - A correct guess was not mistaken for deep understanding.
+- No node was advanced from a single evidence dimension; at least two distinct dimensions are recorded, even if one rich response supplied both.
 - The baseline is recorded with `reported`, `observed`, and `demonstrated` evidence kept distinct.
 - The next step follows from the learner's demonstrated state and mission.
 - `overview.html` exists; once baseline calibration has selected a node, the current lesson also exists, links back, and reflects the same node as `course.md`.
