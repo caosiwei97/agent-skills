@@ -1,0 +1,81 @@
+# Learner and Course State
+
+Store state under the current workspace:
+
+```text
+teach-me/
+├── learner-profile.md
+└── {topic-slug}/
+    └── course.md
+```
+
+Normalize `{topic-slug}` to lowercase ASCII letters, digits, and hyphens. Remove path separators and traversal tokens. If transliteration is unreliable, use a short safe English topic label or a stable hash suffix.
+
+## Learner Profile
+
+Keep `learner-profile.md` concise and evidence-backed:
+
+```markdown
+# Learner Profile
+
+Updated: {timestamp}
+
+## Teaching preferences
+- Explanation depth: {concise | balanced | deep}
+- Lesson/question balance: {observed preference}
+- Roadmap re-anchor cadence: {every concept | every 2–3 concepts | on request}
+- Helpful example types: {observed preference}
+
+## Demonstrated foundations
+- {knowledge or skill} — Evidence: {what the learner did}
+
+## Confirmed recurring gaps
+- {specific conceptual pattern} — Evidence: {at least two observations}
+
+## Active goals
+- {topic}: {observable destination}
+```
+
+Update preferences when the learner explicitly states them or repeated behavior supports them. Do not convert a momentary error into a stable trait.
+
+## Course State
+
+Use one `course.md` per topic:
+
+```markdown
+# Course: {topic}
+
+## Mission
+{The learner's concrete goal and relevant constraints}
+
+## Learning map
+| # | Module | Depends on | State | Evidence |
+|---|---|---|---|---|
+| 1 | {module} | - | introduced | {lesson/example} |
+
+Current position: {module/concept}
+
+## Concept evidence
+| Concept | State | Evidence | Last demonstrated | Review after |
+|---|---|---|---|---|
+| {concept} | can-explain | {brief evidence} | {date} | {date} |
+
+## Source ledger
+{Entries following source-policy.md}
+
+## Confirmed misconceptions
+| Concept | Prior model | Corrected model | Evidence |
+|---|---|---|---|
+
+## Next lesson
+{One concrete next step and why it follows}
+```
+
+## Update Rules
+
+- Record evidence, not coverage. Hearing an explanation means `introduced`, not `can-explain`.
+- Promote a state only after observable evidence.
+- Demote or revise stale state when later evidence contradicts it.
+- Record a misconception only after a follow-up distinguishes it from a slip or ambiguous wording.
+- Keep the current position and next lesson synchronized with the roadmap.
+- Use dates and review intervals as prompts for later teaching, not as claims that memory is guaranteed.

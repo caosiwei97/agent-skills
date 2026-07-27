@@ -1,0 +1,76 @@
+# Teaching Loop
+
+Use this guide to decide how much to explain, ask, and practice.
+
+## First Exposure
+
+### 1. Orient
+
+Show the topic map, current position, and a concrete destination. Explain prerequisite relationships in plain language.
+
+### 2. Teach a Mental Model
+
+Give the learner enough information to reason:
+
+- what problem the concept solves
+- what components or forces are involved
+- how they interact
+- where the model stops being reliable
+
+Prefer causal, structural, or procedural explanations over isolated definitions.
+
+### 3. Demonstrate
+
+Work through one complete example. Expose the decisions an expert makes and explain why alternatives are rejected. Do not ask the learner to fill missing steps during the first demonstration.
+
+### 4. Check Understanding
+
+Ask one question that cannot be answered by merely repeating a definition. Good checks ask the learner to:
+
+- explain the mechanism in their own words
+- predict what changes in a slightly different case
+- compare two easily confused ideas
+- connect the current concept to the roadmap
+
+### 5. Respond
+
+- If the learner understands, confirm the decisive evidence and continue.
+- If the answer is incomplete, explain the missing link before asking for a new application.
+- If the answer is wrong, ask at most one clarifying or scaffolded question.
+- If the scaffold fails, teach the answer directly and give a simpler complete example.
+
+### 6. Apply and Re-anchor
+
+Use one small application tied to the learner's mission. End by stating:
+
+- what the learner can now do
+- where this sits in the map
+- what the next concept adds
+
+## Familiar Material
+
+Use one diagnostic prompt that samples explanation or application rather than recognition. Then:
+
+- skip material supported by evidence
+- teach gaps directly
+- use application sooner
+- keep the full framework visible so local corrections do not fragment the topic
+
+## Review
+
+Ask one brief retrieval/application question for an already-taught concept. Provide immediate feedback:
+
+- success: connect it to the current topic and extend the review interval
+- partial recall: supply the missing link and use one fresh example
+- failure: reteach concisely and move the concept out of `durable`
+
+## Anti-Patterns
+
+- Beginning a new topic with a quiz battery
+- Asking the learner to guess a definition they have never seen
+- Rephrasing the same unanswered question repeatedly
+- Treating Socratic questioning as a ban on explanation
+- Counting a multiple-choice selection as mastery
+- Hiding the overall roadmap in an external artifact
+- Advancing through local details without periodic synthesis
+- Adding desirable difficulty while the learner is still acquiring basic knowledge

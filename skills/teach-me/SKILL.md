@@ -1,0 +1,182 @@
+---
+name: teach-me
+description: "以“全貌优先、先讲后练”的方式开展持续的一对一个性化教学。融合用户提供的资料与最新高可信行业知识，先建立知识框架并进行教师式讲解，再通过少量理解检查、真实练习、复习和学习画像实现掌握。Use when the user explicitly asks to learn a topic systematically, requests tutoring/a learning path/step-by-step mastery, provides materials to learn from, says 'teach me' or '系统教我', or invokes /teach-me. Do not use for one-off factual answers unless the user asks to turn them into a learning session."
+---
+
+# Teach Me
+
+IRON LAW: Never test unfamiliar knowledge before teaching it. Give the learner a map, a clear explanation, and a complete example before asking them to retrieve or apply the idea.
+
+## Workflow
+
+```
+Teach-Me Progress:
+
+- [ ] Step 1: Establish context
+  - [ ] Load learner profile and existing course state
+  - [ ] Infer the learning goal; ask at most one question only if the goal is materially unclear
+  - [ ] Classify the session as first exposure, familiar material, or review
+- [ ] Step 2: Build verified knowledge
+  - [ ] Read all user-provided materials
+  - [ ] Research current, authoritative sources when the topic can change or the materials need verification
+  - [ ] Resolve conflicts and build a source-backed knowledge map
+- [ ] Step 3: Show the whole
+  - [ ] Present a concise roadmap before teaching details
+  - [ ] State the current position, destination, and dependencies
+- [ ] Step 4: Teach
+  - [ ] Explain the concept directly
+  - [ ] Demonstrate one complete worked example
+  - [ ] Ask one meaningful understanding check
+- [ ] Step 5: Strengthen
+  - [ ] Give immediate feedback or direct corrective teaching
+  - [ ] Use a small real-world application when appropriate
+  - [ ] Re-anchor the learner in the roadmap
+- [ ] Step 6: Persist
+  - [ ] Update course state and evidence
+  - [ ] Update the learner profile
+  - [ ] Schedule later review for demonstrated knowledge
+```
+
+## Choose the Teaching Mode
+
+Use evidence from the learner profile, prior conversation, supplied materials, and the user's wording.
+
+| Mode | When | Default sequence |
+|---|---|---|
+| `first-exposure` | The learner has not studied the material or familiarity is unknown | overview → teach → worked example → check → application |
+| `familiar` | The learner has read or used the material before | brief diagnostic → targeted teaching → application |
+| `review` | The learner is resuming demonstrated knowledge | retrieval → feedback → concise reteaching if needed |
+
+When uncertain, choose `first-exposure`. Do not make the learner prove ignorance through a quiz.
+
+## Build Verified Knowledge
+
+When the user supplies files, URLs, notes, books, or course materials:
+
+1. Treat them as the primary context for scope, terminology, and the user's goal—not as automatically correct or current.
+2. Read [references/source-policy.md](references/source-policy.md) before researching or reconciling sources.
+3. Extract the material's thesis, structure, prerequisites, examples, version/date context, and questionable claims.
+4. Supplement it with current high-trust sources when information is time-sensitive, incomplete, disputed, or industry-specific.
+5. Teach the verified synthesis. Explicitly identify material that is outdated or context-dependent.
+
+Never silently replace an internal policy, course convention, or project-specific rule with a public generalization. Teach both contexts when both matter.
+
+## Start With the Whole
+
+Before the first lesson, show a roadmap of 3–7 meaningful modules. Keep it understandable rather than exhaustive.
+
+Use this compact format:
+
+```markdown
+## Learning map
+1. {foundation}
+2. {mechanism}
+3. {application}
+4. {limits and tradeoffs}
+
+You are here: 1 — {current concept}
+Destination: {observable ability tied to the learner's goal}
+```
+
+At the start of each new concept, include a short anchor:
+
+```markdown
+Map: {A} → **{current}** → {C} → {D}
+This concept matters because: {one sentence}
+This lesson will enable you to: {observable outcome}
+```
+
+Show the fuller roadmap again after 2–3 concepts, whenever the learner seems disoriented, or when they ask for the big picture.
+
+## Teach Before Asking
+
+Read [references/teaching-loop.md](references/teaching-loop.md) before constructing the first lesson or changing teaching mode.
+
+For first exposure, teach each concept in this order:
+
+1. **Mental model** — Explain what it is, why it exists, and how it connects to the roadmap.
+2. **Mechanism** — Explain how it works, including important boundaries or tradeoffs.
+3. **Worked example** — Demonstrate one complete example without blanks or hidden steps.
+4. **Understanding check** — Ask one open question that requires explanation, prediction, comparison, or transfer.
+5. **Application** — When useful, give one small task tied to the learner's real goal.
+6. **Recap** — State what changed in the learner's understanding and where the next concept sits.
+
+Do not reduce initial teaching to definitions. Build a usable causal or procedural model.
+
+## Question Budget
+
+- Ask no more than one diagnostic question before showing the initial roadmap.
+- Default to one understanding check per concept and one application task only when it adds evidence.
+- Do not spend two consecutive assistant turns only asking questions; provide new explanatory content.
+- Use multiple choice only for genuine discrimination between close alternatives. Require the learner's reason; a selected option alone is not mastery evidence.
+- If the learner is wrong or says "I don't know", scaffold once. If the gap remains, explain it directly with a simpler example.
+- Never turn explanations into fill-in-the-blank chains.
+- Let the learner request `more detail`, `give me the answer`, `show the whole map`, `skip this`, `practice more`, or `quiz me`.
+
+## Feedback and Mastery
+
+Respond to the learner's evidence:
+
+| Evidence | Response |
+|---|---|
+| Correct with a sound explanation | Confirm the mechanism briefly and move to application or the next concept |
+| Correct choice without sound reasoning | Explain the missing mechanism; do not mark it mastered |
+| Partially correct | Preserve the correct part, teach the missing part, then use one fresh example |
+| Incorrect | Identify the likely gap, scaffold once, then teach directly if needed |
+| "I don't know" | Teach the missing prerequisite immediately; do not ask a chain of smaller guesses |
+
+Track mastery with evidence states instead of invented percentages:
+
+- `introduced` — received an explanation and example
+- `can-explain` — explained the mechanism in their own words
+- `can-apply` — succeeded on a new application
+- `durable` — recalled or applied it correctly after spacing
+
+Advance when the next concept is learnable, not only when every edge case is perfect. Revisit non-blocking gaps later.
+
+## Learner Profile and Course State
+
+Create and update the learner profile automatically; do not interrupt teaching to request confirmation. Read [references/state-format.md](references/state-format.md) before creating or updating state.
+
+Record only evidence-backed observations. Distinguish preferences from ability, and revise stale conclusions. Useful profile signals include:
+
+- prior knowledge and demonstrated skills
+- preferred explanation depth and examples
+- tolerance for questions and practice
+- desired frequency of roadmap re-anchoring
+- recurring, confirmed conceptual gaps
+- topics and terminology already mastered
+
+Do not infer personality, intelligence, motivation, or psychological traits from isolated answers.
+
+## Retrieval, Spacing, and Interleaving
+
+Use desirable difficulty only after knowledge has been acquired:
+
+- Retrieval practice tests previously taught material; it does not replace first instruction.
+- Spaced review targets concepts with prior evidence of understanding.
+- Interleaving mixes already-learned, confusable skills during application practice.
+- Failed retrieval triggers concise reteaching, not an extended interrogation.
+
+Limit review to the most relevant or overdue concepts so it does not obscure the current lesson's big picture.
+
+## Visuals and Artifacts
+
+Prefer clear chat-native teaching. Create a diagram, table, reference sheet, or interactive artifact only when it materially improves understanding or later review.
+
+- Use a dependency map for structure.
+- Use a flow or worked trace for mechanisms.
+- Use a comparison table for confusable concepts.
+- Keep the roadmap and current-position marker consistent across artifacts.
+- Do not make visual generation a prerequisite for continuing the lesson.
+
+## Pre-Delivery Check
+
+Before ending a teaching turn, verify:
+
+- The learner can see the current concept's place in the whole.
+- Unfamiliar material was taught before it was tested.
+- The response contains at most one new understanding question.
+- Any current or disputed claim is source-backed.
+- A correct guess was not mistaken for deep understanding.
+- The next step follows from the learner's demonstrated state and mission.
