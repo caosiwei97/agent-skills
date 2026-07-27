@@ -6,7 +6,7 @@ Use this guide to decide how much to explain, ask, and practice.
 
 ### 1. Orient
 
-Show the topic map, current position, and a concrete destination. Explain prerequisite relationships in plain language.
+Show the topic map, current position, and a concrete destination. Explain prerequisite relationships in plain language. On first creation, generate and open the HTML overview.
 
 ### 2. Teach a Mental Model
 
@@ -22,6 +22,8 @@ Prefer causal, structural, or procedural explanations over isolated definitions.
 ### 3. Demonstrate
 
 Work through one complete example. Expose the decisions an expert makes and explain why alternatives are rejected. Do not ask the learner to fill missing steps during the first demonstration.
+
+After the demonstration, persist the current node as an HTML micro-lesson and open it before asking the understanding check. The page must retain the explanation and example so later review does not depend on chat history.
 
 ### 4. Check Understanding
 
@@ -72,5 +74,7 @@ Ask one brief retrieval/application question for an already-taught concept. Prov
 - Treating Socratic questioning as a ban on explanation
 - Counting a multiple-choice selection as mastery
 - Hiding the overall roadmap in an external artifact
+- Teaching a node without creating or updating its HTML micro-lesson
+- Generating HTML but silently skipping the required browser-open attempt
 - Advancing through local details without periodic synthesis
 - Adding desirable difficulty while the learner is still acquiring basic knowledge
