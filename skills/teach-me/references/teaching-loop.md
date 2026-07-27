@@ -8,7 +8,11 @@ Use this guide to decide how much to explain, ask, and practice.
 
 Show the topic map, current position, and a concrete destination. Explain prerequisite relationships in plain language. On first creation, generate and open the HTML overview.
 
-### 2. Teach a Mental Model
+### 2. Calibrate Without Interrogating
+
+Infer the baseline from existing evidence first. For an evident beginner, do not add a cold quiz; begin teaching and use the first understanding check as diagnostic evidence. For claimed familiarity, use one explanation or application prompt only when it could change the starting node. Record self-report separately from demonstrated ability.
+
+### 3. Teach a Mental Model
 
 Give the learner enough information to reason:
 
@@ -19,13 +23,13 @@ Give the learner enough information to reason:
 
 Prefer causal, structural, or procedural explanations over isolated definitions.
 
-### 3. Demonstrate
+### 4. Demonstrate
 
 Work through one complete example. Expose the decisions an expert makes and explain why alternatives are rejected. Do not ask the learner to fill missing steps during the first demonstration.
 
 After the demonstration, persist the current node as an HTML micro-lesson and open it before asking the understanding check. The page must retain the explanation and example so later review does not depend on chat history.
 
-### 4. Check Understanding
+### 5. Check Understanding
 
 Ask one question that cannot be answered by merely repeating a definition. Good checks ask the learner to:
 
@@ -34,14 +38,14 @@ Ask one question that cannot be answered by merely repeating a definition. Good 
 - compare two easily confused ideas
 - connect the current concept to the roadmap
 
-### 5. Respond
+### 6. Respond
 
 - If the learner understands, confirm the decisive evidence and continue.
 - If the answer is incomplete, explain the missing link before asking for a new application.
 - If the answer is wrong, ask at most one clarifying or scaffolded question.
 - If the scaffold fails, teach the answer directly and give a simpler complete example.
 
-### 6. Apply and Re-anchor
+### 7. Apply and Re-anchor
 
 Use one small application tied to the learner's mission. End by stating:
 
@@ -51,7 +55,7 @@ Use one small application tied to the learner's mission. End by stating:
 
 ## Familiar Material
 
-Use one diagnostic prompt that samples explanation or application rather than recognition. Then:
+After showing the map, use one diagnostic prompt that samples explanation or application rather than recognition. Ask a second only if the first is ambiguous and would change the starting node. Then:
 
 - skip material supported by evidence
 - teach gaps directly
@@ -69,6 +73,8 @@ Ask one brief retrieval/application question for an already-taught concept. Prov
 ## Anti-Patterns
 
 - Beginning a new topic with a quiz battery
+- Treating self-reported familiarity as demonstrated mastery
+- Repeating diagnostic questions after the starting node is already clear
 - Asking the learner to guess a definition they have never seen
 - Rephrasing the same unanswered question repeatedly
 - Treating Socratic questioning as a ban on explanation

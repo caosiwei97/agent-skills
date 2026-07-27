@@ -15,7 +15,7 @@ Teach-Me Progress:
 - [ ] Step 1: Establish context
   - [ ] Load learner profile and existing course state
   - [ ] Infer the learning goal; ask at most one question only if the goal is materially unclear
-  - [ ] Classify the session as first exposure, familiar material, or review
+  - [ ] Infer a provisional baseline from prior evidence, supplied materials, and self-report
 - [ ] Step 2: Build verified knowledge
   - [ ] Read all user-provided materials
   - [ ] Research current, authoritative sources when the topic can change or the materials need verification
@@ -24,16 +24,20 @@ Teach-Me Progress:
   - [ ] Present a concise roadmap before teaching details
   - [ ] State the current position, destination, and dependencies
   - [ ] Generate the clickable HTML overview and open it on first creation
-- [ ] Step 4: Teach
+- [ ] Step 4: Calibrate the baseline
+  - [ ] Classify the session as first exposure, familiar material, or review
+  - [ ] Distinguish reported familiarity from demonstrated ability
+  - [ ] Ask only a high-value diagnostic prompt that can change the starting point
+- [ ] Step 5: Teach
   - [ ] Explain the concept directly
   - [ ] Demonstrate one complete worked example
   - [ ] Save the current concept as a self-contained HTML micro-lesson before testing it
   - [ ] Ask one meaningful understanding check
-- [ ] Step 5: Strengthen
+- [ ] Step 6: Strengthen
   - [ ] Give immediate feedback or direct corrective teaching
   - [ ] Use a small real-world application when appropriate
   - [ ] Re-anchor the learner in the roadmap
-- [ ] Step 6: Persist
+- [ ] Step 7: Persist
   - [ ] Update course state and evidence
   - [ ] Update the HTML overview and lesson links
   - [ ] Update the learner profile
@@ -61,10 +65,12 @@ teach-me/
 
 On the first teaching turn for a topic:
 
-1. Create the course state, full 3–7 node learning map, `overview.html`, shared stylesheet, and the first node's lesson page.
-2. Make the overview a real dependency map with visible connections, node states, the current position, and links to generated lessons.
-3. Attempt to open both `overview.html` and the current lesson in the user's browser. Verify the files exist first. If opening is unavailable or denied, continue teaching and provide absolute clickable paths; never silently skip the attempt.
-4. Keep the same compact roadmap visible in chat so the learner does not need the artifact to stay oriented.
+1. Create the provisional course state, full 3–7 node learning map, `overview.html`, and shared stylesheet.
+2. Make the overview a real dependency map with visible connections, node states, the provisional current position, and links to generated lessons.
+3. If the starting node is already clear, calibrate from existing evidence and generate that node's lesson page immediately.
+4. If one active diagnostic answer is genuinely needed, open `overview.html`, ask the prompt, then update the starting node and generate its lesson after the learner responds. Do not create a generic lesson before the answer.
+5. Attempt to open `overview.html` as soon as it exists and the current lesson as soon as it exists. Verify files first. If opening is unavailable or denied, continue teaching and provide absolute clickable paths; never silently skip the attempt.
+6. Keep the same compact roadmap visible in chat so the learner does not need the artifact to stay oriented.
 
 For each later node, generate its numbered HTML micro-lesson when teaching begins, link it from the overview, and open it once. Do not generate empty lesson pages for untaught nodes. Update `overview.html` whenever position or evidence state changes, but do not reopen it after every answer unless the user asks.
 
@@ -74,8 +80,8 @@ Use evidence from the learner profile, prior conversation, supplied materials, a
 
 | Mode | When | Default sequence |
 |---|---|---|
-| `first-exposure` | The learner has not studied the material or familiarity is unknown | overview → teach → worked example → check → application |
-| `familiar` | The learner has read or used the material before | brief diagnostic → targeted teaching → application |
+| `first-exposure` | The learner has not studied the material or familiarity is unknown | overview → teach → worked example → check-as-baseline → application |
+| `familiar` | The learner has read or used the material before | overview → one diagnostic sample → targeted teaching → application |
 | `review` | The learner is resuming demonstrated knowledge | retrieval → feedback → concise reteaching if needed |
 
 When uncertain, choose `first-exposure`. Do not make the learner prove ignorance through a quiz.
@@ -119,6 +125,26 @@ This lesson will enable you to: {observable outcome}
 
 Show the fuller roadmap again after 2–3 concepts, whenever the learner seems disoriented, or when they ask for the big picture.
 
+## Lightweight Baseline Diagnosis
+
+Keep diagnosis because it determines the starting node, explanation depth, examples, and learner profile. Make it short and evidence-seeking rather than a gate the learner must pass.
+
+1. Read the learner profile, prior conversation, supplied materials, work samples, and explicit self-report before asking anything.
+2. Show the learning map before actively testing topic knowledge so the learner has a frame for the questions.
+3. Record self-report as `reported`, not demonstrated mastery.
+4. If the learner is new or familiarity is unknown, start teaching the foundation. Use the first post-teaching understanding check as baseline evidence instead of adding a cold diagnostic.
+5. If the learner claims familiarity and the correct starting node remains uncertain, ask one prompt that samples explanation or application across a prerequisite boundary.
+6. Ask a second diagnostic prompt only when the first answer is ambiguous and the result would materially change where teaching starts. Never exceed two active baseline prompts for a topic.
+7. Summarize the inferred starting point in one sentence, update `course.md` and the learner profile automatically, then teach. Do not request profile confirmation.
+
+Distinguish three evidence labels:
+
+- `reported` — the learner says they know or prefer something
+- `observed` — conversation, supplied work, or behavior provides indirect evidence
+- `demonstrated` — the learner explains or applies it successfully
+
+Diagnosis is provisional. Revise it when later evidence disagrees; do not defend an early label.
+
 ## Teach Before Asking
 
 Read [references/teaching-loop.md](references/teaching-loop.md) before constructing the first lesson or changing teaching mode.
@@ -138,7 +164,9 @@ Every generated lesson must remain useful without the chat history. Include its 
 
 ## Question Budget
 
-- Ask no more than one diagnostic question before showing the initial roadmap.
+- Show the initial roadmap before an active topic-knowledge diagnostic.
+- Use zero extra baseline questions for an evident beginner; let the first taught concept's understanding check do double duty.
+- For familiar material, ask one high-information diagnostic prompt by default and two only when the first is genuinely ambiguous.
 - Default to one understanding check per concept and one application task only when it adds evidence.
 - Do not spend two consecutive assistant turns only asking questions; provide new explanatory content.
 - Use multiple choice only for genuine discrimination between close alternatives. Require the learner's reason; a selected option alone is not mastery evidence.
@@ -173,7 +201,8 @@ Create and update the learner profile automatically; do not interrupt teaching t
 
 Record only evidence-backed observations. Distinguish preferences from ability, and revise stale conclusions. Useful profile signals include:
 
-- prior knowledge and demonstrated skills
+- reported prior knowledge and separately demonstrated skills
+- topic baseline, starting node, and the evidence used to choose it
 - preferred explanation depth and examples
 - tolerance for questions and practice
 - desired frequency of roadmap re-anchoring
@@ -213,6 +242,7 @@ Before ending a teaching turn, verify:
 - The response contains at most one new understanding question.
 - Any current or disputed claim is source-backed.
 - A correct guess was not mistaken for deep understanding.
+- The baseline is recorded with `reported`, `observed`, and `demonstrated` evidence kept distinct.
 - The next step follows from the learner's demonstrated state and mission.
-- `overview.html` and the current lesson exist, link to each other, and reflect the same current node as `course.md`.
+- `overview.html` exists; once baseline calibration has selected a node, the current lesson also exists, links back, and reflects the same node as `course.md`.
 - The required browser-open attempt was made at course creation or when a new node lesson was generated.

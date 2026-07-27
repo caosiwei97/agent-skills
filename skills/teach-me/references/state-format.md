@@ -34,6 +34,9 @@ Updated: {timestamp}
 ## Demonstrated foundations
 - {knowledge or skill} — Evidence: {what the learner did}
 
+## Baseline snapshots
+- {topic} ({date}) — Starting mode/node: {mode/node}; Evidence: {reported | observed | demonstrated}: {brief evidence}
+
 ## Confirmed recurring gaps
 - {specific conceptual pattern} — Evidence: {at least two observations}
 
@@ -52,6 +55,14 @@ Use one `course.md` per topic:
 
 ## Mission
 {The learner's concrete goal and relevant constraints}
+
+## Baseline diagnosis
+- Mode: {first-exposure | familiar | review}
+- Starting node: {node}
+- Reported: {relevant self-report or none}
+- Observed: {relevant prior conversation/material/work evidence or none}
+- Demonstrated: {diagnostic or understanding-check evidence or not yet demonstrated}
+- Open uncertainty: {only uncertainty that may change teaching, or none}
 
 ## Learning map
 | # | Node | Depends on | State | Lesson HTML | Evidence |
@@ -79,6 +90,8 @@ Current position: {module/concept}
 ## Update Rules
 
 - Record evidence, not coverage. Hearing an explanation means `introduced`, not `can-explain`.
+- Keep `reported`, `observed`, and `demonstrated` evidence distinct. Never promote self-report directly to mastery.
+- Revise the baseline and starting node when stronger later evidence contradicts the initial diagnosis.
 - Promote a state only after observable evidence.
 - Demote or revise stale state when later evidence contradicts it.
 - Record a misconception only after a follow-up distinguishes it from a slip or ambiguous wording.
