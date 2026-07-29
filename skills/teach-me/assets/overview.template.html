@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="{{LOCALE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="teach-me-template" content="2.0.0">
+  <title>{{课程名称}}｜课程全览</title>
+  <link rel="stylesheet" href="assets/course.css">
+</head>
+<body data-current-node="{{当前节点 ID}}" data-course-progress="{{课程进度}}">
+  <a class="skip-link" href="#课程正文">跳到课程正文</a>
+
+  <div class="course-shell">
+    <aside class="course-rail" aria-label="课程导航">
+      <a class="course-identity" href="overview.html" aria-current="page">
+        <strong>{{课程简称}}</strong>
+        <span>系统学习路线</span>
+      </a>
+
+      <section class="rail-section" aria-labelledby="课程进度标题">
+        <p class="rail-label" id="课程进度标题">课程进度</p>
+        <p class="progress-reading">
+          <strong>{{课程进度}}%</strong>
+          <span>{{当前中文状态}}</span>
+        </p>
+        <progress value="{{课程进度}}" max="100" aria-label="课程阶段进度 {{课程进度}}%"></progress>
+        <p class="progress-note">由各节点的证据阶段折算，不代表掌握概率。</p>
+      </section>
+
+      <nav class="rail-section rail-nav" aria-label="课程目录">
+        <a href="#当前位置">当前位置</a>
+        <a href="#知识路线">知识路线</a>
+        <a href="#学习目标">学习目标</a>
+      </nav>
+    </aside>
+
+    <main class="course-main" id="课程正文">
+      <header class="page-header">
+        <p class="breadcrumb">课程全览</p>
+        <h1>{{课程名称}}</h1>
+        <p class="lead">{{面向学习者的具体任务与最终能力}}</p>
+      </header>
+
+      <section class="position-summary" id="当前位置" aria-labelledby="当前位置标题">
+        <div>
+          <span class="state-badge" data-state="{{当前状态}}">{{当前中文状态}} · 阶段进度 {{当前节点进度}}%</span>
+          <h2 id="当前位置标题">{{当前节点名称}}</h2>
+          <p>{{当前节点为何重要，以及本轮具体要完成什么}}</p>
+        </div>
+        <dl class="position-meta">
+          <div>
+            <dt>前置</dt>
+            <dd>{{直接前置节点或“无”}}</dd>
+          </div>
+          <div>
+            <dt>下一步</dt>
+            <dd>{{下游节点或最终应用}}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="lesson-section wide" id="知识路线" aria-labelledby="知识路线标题">
+        <h2 id="知识路线标题">知识路线</h2>
+        <p>每个节点只对应一项可独立验证的能力。百分比由证据状态机械折算。</p>
+
+        <ol class="knowledge-route">
+          <!-- 按课程节点重复 route-node；已生成小课的节点使用链接，未教学节点使用 strong。 -->
+          <li class="route-node" data-node-id="{{节点 ID}}" data-state="{{节点状态}}" aria-current="step">
+            <span class="route-node-marker" aria-hidden="true"></span>
+            <div class="route-node-content">
+              <a href="lessons/{{小课文件名}}">{{节点名称}}</a>
+              <p>{{这一节点的可观察学习结果}}</p>
+            </div>
+            <span class="route-node-progress">{{节点中文状态}} · {{节点进度}}%</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="lesson-section" id="学习目标" aria-labelledby="学习目标标题">
+        <h2 id="学习目标标题">最终学习目标</h2>
+        <p class="callout">{{完成整门课程后，学习者能够做出的真实行动或作品}}</p>
+      </section>
+
+      <footer class="page-footer">
+        <span>来源核验：{{日期}}</span>
+        <span> · 页面更新：{{日期}}</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

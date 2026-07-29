@@ -1,6 +1,6 @@
-# Learner and Course State
+# 学习画像与课程状态
 
-Store state under the current workspace:
+状态保存在当前工作区：
 
 ```text
 teach-me/
@@ -14,93 +14,132 @@ teach-me/
         └── 0001-{concept-slug}.html
 ```
 
-Normalize `{topic-slug}` to lowercase ASCII letters, digits, and hyphens. Remove path separators and traversal tokens. If transliteration is unreliable, use a short safe English topic label or a stable hash suffix.
+`{topic-slug}` 只使用小写 ASCII 字母、数字和连字符，并移除路径分隔符与遍历符号。无法可靠转写时使用简短安全的英文主题名或稳定哈希后缀。
 
-## Learner Profile
+## 学习画像
 
-Keep `learner-profile.md` concise and evidence-backed:
+`learner-profile.md` 保持简短且有证据：
 
 ```markdown
-# Learner Profile
+# 学习画像
 
-Updated: {timestamp}
+更新时间：{时间}
 
-## Teaching preferences
-- Explanation depth: {concise | balanced | deep}
-- Lesson/question balance: {observed preference}
-- Roadmap re-anchor cadence: {every concept | every 2–3 concepts | on request}
-- Helpful example types: {observed preference}
+## 教学偏好
+- 主要语言：{zh-CN | 其他 locale}
+- 讲解深度：{简洁 | 均衡 | 深入}
+- 小课与问题比例：{观察到的偏好}
+- 回到全貌的频率：{每个节点 | 每 2–3 个节点 | 按需}
+- 有帮助的例子类型：{观察到的偏好}
 
-## Demonstrated foundations
-- {knowledge or skill} — Evidence: {what the learner did}
+## 已展示的基础
+- {知识或技能} — 证据：{学习者做过什么}
 
-## Baseline snapshots
-- {topic} ({date}) — Starting mode/node: {mode/node}; Evidence: {reported | observed | demonstrated}: {brief evidence}
+## 起点快照
+- {主题}（{日期}）— 模式/节点：{模式/节点}；证据：{reported | observed | demonstrated}：{简述}
 
-## Confirmed recurring gaps
-- {specific conceptual pattern} — Evidence: {at least two observations}
+## 已确认的重复缺口
+- {具体概念模式} — 证据：{至少两次观察}
 
-## Active goals
-- {topic}: {observable destination}
+## 当前目标
+- {主题}：{可观察的最终能力}
 ```
 
-Update preferences when the learner explicitly states them or repeated behavior supports them. Do not convert a momentary error into a stable trait.
+只有用户明确表达或重复行为支持时才更新偏好。一次错误不能变成稳定人格或能力结论。
 
-## Course State
+## 课程状态
 
-Use one `course.md` per topic:
+每个主题使用一份 `course.md`。frontmatter 提供给校验脚本读取；正文面向教师维护。
 
 ```markdown
-# Course: {topic}
+---
+locale: zh-CN
+current_node: n01-foundation
+---
 
-## Mission
-{The learner's concrete goal and relevant constraints}
+# 课程：{主题}
 
-## Baseline diagnosis
-- Mode: {first-exposure | familiar | review}
-- Starting node: {node}
-- Reported: {relevant self-report or none}
-- Observed: {relevant prior conversation/material/work evidence or none}
-- Demonstrated: {diagnostic or understanding-check evidence or not yet demonstrated}
-- Open uncertainty: {only uncertainty that may change teaching, or none}
+## 学习任务
+{具体目标、现实用途和约束}
 
-## Learning map
-| # | Node | Depends on | State | Lesson HTML | Evidence |
+## 起点判断
+- 模式：{first-exposure | familiar | review}
+- 起始节点：{节点 ID 与名称}
+- Reported：{相关自述或“无”}
+- Observed：{对话、资料或作品中的间接证据或“无”}
+- Demonstrated：{诊断或理解检查证据，尚无则写“尚未展示”}
+- 尚未解决的不确定性：{只记录会改变教学路径的事项，或“无”}
+
+## 知识地图
+| 节点 ID | 节点 | 依赖 | 状态 | 小课 HTML | 证据 |
 |---|---|---|---|---|---|
-| 1 | {node} | - | introduced | lessons/0001-{slug}.html | {lesson/example} |
+| n01-foundation | {一项可独立验证的能力} | - | `introduced` | `lessons/0001-foundation.html` | {讲解与示例} |
+| n02-mechanism | {一项可独立验证的能力} | n01-foundation | `planned` | - | - |
 
-Current position: {module/concept}
+当前位置：n01-foundation — {下一项具体行动}
 
-## Concept evidence
-| Concept | Dimension | Evidence | Quality | Demonstrated | Review after |
+## 概念证据
+| 节点 ID | 维度 | 证据 | 质量 | 展示日期 | 建议复习 |
 |---|---|---|---|---|---|
-| {concept} | mechanism | {brief evidence} | sound | {date} | {date} |
-| {concept} | transfer/application | {brief evidence} | partial | {date} | {date} |
+| n01-foundation | mechanism | {简述} | sound | {日期} | {日期} |
+| n01-foundation | transfer/application | {简述} | partial | {日期} | {日期} |
 
-## Source ledger
-{Entries following source-policy.md}
+## 来源台账
+{遵循 source-policy.md}
 
-## Confirmed misconceptions
-| Concept | Prior model | Corrected model | Evidence |
+## 已确认误区
+| 节点 ID | 原有模型 | 修正模型 | 证据 |
 |---|---|---|---|
 
-## Next lesson
-{One concrete next step and why it follows}
+## 下一步
+{一个具体行动，以及它为何由当前证据推出}
 ```
 
-## Update Rules
+## 原子节点规则
 
-- Record evidence, not coverage. Hearing an explanation means `introduced`, not `can-explain`.
-- Require evidence from at least two distinct dimensions before advancing a node. Do not pass a node from one evidence dimension; if one rich response contains two dimensions, record them separately.
-- Record mechanism/explanation and transfer/discrimination/application separately, even when one rich response contains both.
-- Use at most four active checks in one sitting. If evidence is still weak, record the gap and schedule reteaching or review.
-- Grant `durable` only from later spaced evidence, never during first exposure.
-- Keep `reported`, `observed`, and `demonstrated` evidence distinct. Never promote self-report directly to mastery.
-- Revise the baseline and starting node when stronger later evidence contradicts the initial diagnosis.
-- Promote a state only after observable evidence.
-- Demote or revise stale state when later evidence contradicts it.
-- Record a misconception only after a follow-up distinguishes it from a slip or ambiguous wording.
-- Keep the current position and next lesson synchronized with the roadmap.
-- Keep node numbers, dependencies, state, and lesson paths synchronized across `course.md` and `overview.html`.
-- Create a lesson path only when the node has actually been taught. Never link a planned node to an empty page.
-- Use dates and review intervals as prompts for later teaching, not as claims that memory is guaranteed.
+- 一个节点只描述一项可以单独解释或应用的能力。
+- 一个节点只有一个状态和一个小课路径。
+- 模块可以作为路线中的视觉分组，但不能出现在证据状态表中。
+- 如果一个节点标题含有多个并列能力，例如“执行、工具、上下文与生命周期”，必须拆分。
+- 节点进入 `introduced` 后必须有小课；`planned` 节点不得提前创建空页面。
+
+## 状态与进度映射
+
+| 状态 | 中文显示 | 阶段进度 | 晋级依据 |
+|---|---|---:|---|
+| `planned` | 尚未学习 | 0% | 尚未开始教学 |
+| `introduced` | 已接触 | 25% | 已获得讲解和完整示例 |
+| `can-explain` | 能讲清 | 50% | 能解释机制并处理一个边界、比较或预测 |
+| `can-apply` | 会应用 | 75% | 在新情境或真实作品中成功应用，并能说明机制 |
+| `durable` | 已巩固 | 100% | 之后的间隔回忆或应用仍然成功 |
+
+百分比不写入独立字段，始终从状态计算，避免漂移：
+
+```text
+课程阶段进度 = round(所有原子节点阶段进度之和 ÷ 节点数)
+```
+
+不得用覆盖率、阅读时长或答题次数直接推高状态或百分比。
+
+## 更新规则
+
+- 记录证据，不记录“讲过多少”。听过解释只能是 `introduced`。
+- 至少有两个不同证据维度才能晋级；机制/解释和迁移/应用分别记录。
+- 一个丰富回答可以满足多个维度，但每个维度必须清楚可见并单独登记。
+- 一次学习最多主动检查四次；仍不明确时记录缺口并补讲或安排复习。
+- `durable` 只能来自之后的间隔证据。
+- `reported`、`observed` 和 `demonstrated` 永远分开，自述不能直接升级状态。
+- 更强的新证据与早期判断冲突时，修改起点或降低状态。
+- 只有可观察证据才能晋级。
+- 后续证据反驳旧状态时必须降级或修订。
+- 一次含糊或失误不能直接记为误区；需要后续区分。
+- 当前节点、下一步、节点编号、依赖、状态和小课路径在 `course.md`、全览和小课中保持一致。
+- 日期和复习间隔只是后续教学提示，不是记忆保证。
+
+## 恢复旧课程
+
+恢复时先运行校验。对非 `planned` 但缺少小课的节点：
+
+1. 有完整历史讲解和证据时，补写一页“历史补档”，并在正文说明依据。
+2. 只有覆盖记录、没有可靠讲解时，把节点降为 `planned` 或 `introduced` 并重新教学。
+3. 不创建只含标题的空页面，也不把多项旧证据强塞进一个粗粒度节点。

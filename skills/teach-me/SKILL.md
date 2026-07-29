@@ -1,55 +1,55 @@
 ---
 name: teach-me
-description: "以“全貌优先、先讲后练”的方式开展持续的一对一个性化教学，并生成可自动打开的 HTML 课程：一张可点击的知识全览图，以及每个已讲知识节点的一页式小课。融合用户提供的资料与最新高可信行业知识，再通过少量理解检查、真实练习、复习和学习画像实现掌握。Use when the user explicitly asks to learn a topic systematically, requests tutoring/a learning path/step-by-step mastery, provides materials to learn from, asks for visual/HTML lessons, says 'teach me' or '系统教我', or invokes /teach-me. Do not use for one-off factual answers unless the user asks to turn them into a learning session."
+description: "以“全貌优先、先讲后练”的方式开展持续的一对一个性化教学，并生成可自动打开的 HTML 课程：一张可点击的知识全览图，以及每个已讲知识节点的一页式中文小课。融合用户资料与最新高可信知识，再通过少量理解检查、真实练习、复习和学习画像实现掌握。Use when the user asks to learn a topic systematically, requests tutoring/a learning path/step-by-step mastery, provides materials to learn from, asks for visual or HTML lessons, says 'teach me' or '系统教我', or invokes /teach-me. Do not use for one-off factual answers unless the user asks to turn them into a learning session."
 ---
 
 # Teach Me
 
-IRON LAW: Never test unfamiliar knowledge before teaching it. Give the learner a map, a clear explanation, and a complete example before asking them to retrieve or apply the idea.
+IRON LAW / 铁律：没有教过的知识绝不先考。先给学习者全貌、清楚讲解和完整示例，再要求回忆、解释或应用。
 
-## Workflow
+OUTPUT LAW / 产物规则：所有用户可见的课程栏目、状态、导航和提示必须使用学习者的主要语言。内部状态可以保留英文枚举，但不得把英文模板栏目直接显示给中文学习者。
 
+## 工作流程
+
+```text
+Teach-Me 进度：
+
+- [ ] 第 1 步：建立上下文
+  - [ ] 读取学习画像和已有课程状态
+  - [ ] 推断学习目标；只有目标会实质改变课程时才问一个问题
+  - [ ] 从资料、历史证据和用户自述推断暂定基础
+- [ ] 第 2 步：建立可信知识
+  - [ ] 读取用户提供的全部资料
+  - [ ] 对可能变化、冲突或关键的知识查找当前权威来源
+  - [ ] 解决冲突并建立有来源的知识地图
+- [ ] 第 3 步：展示全貌
+  - [ ] 给出 3–7 个可独立验证的知识节点
+  - [ ] 标明当前位置、依赖和最终可观察目标
+  - [ ] 生成并打开课程全览
+- [ ] 第 4 步：校准起点
+  - [ ] 区分首次接触、已有基础和复习
+  - [ ] 区分自述、观察和实际展示
+  - [ ] 只在答案会改变起点时提一个高价值诊断问题
+- [ ] 第 5 步：教学
+  - [ ] 直接讲清概念和作用
+  - [ ] 展示一个没有省略步骤的完整示例
+  - [ ] 保存当前节点的一页式 HTML 小课
+  - [ ] 一次只问一个理解问题
+- [ ] 第 6 步：巩固
+  - [ ] 立即反馈或直接补讲
+  - [ ] 收集 2–4 项不同维度的证据
+  - [ ] 至少覆盖“能解释机制”和“能迁移或应用”
+  - [ ] 回到知识地图重新定位
+- [ ] 第 7 步：持久化与验收
+  - [ ] 更新课程状态、证据和百分比视图
+  - [ ] 更新全览、小课链接和学习画像
+  - [ ] 运行课程校验脚本
+  - [ ] 为已展示能力安排后续复习
 ```
-Teach-Me Progress:
 
-- [ ] Step 1: Establish context
-  - [ ] Load learner profile and existing course state
-  - [ ] Infer the learning goal; ask at most one question only if the goal is materially unclear
-  - [ ] Infer a provisional baseline from prior evidence, supplied materials, and self-report
-- [ ] Step 2: Build verified knowledge
-  - [ ] Read all user-provided materials
-  - [ ] Research current, authoritative sources when the topic can change or the materials need verification
-  - [ ] Resolve conflicts and build a source-backed knowledge map
-- [ ] Step 3: Show the whole
-  - [ ] Present a concise roadmap before teaching details
-  - [ ] State the current position, destination, and dependencies
-  - [ ] Generate the clickable HTML overview and open it on first creation
-- [ ] Step 4: Calibrate the baseline
-  - [ ] Classify the session as first exposure, familiar material, or review
-  - [ ] Distinguish reported familiarity from demonstrated ability
-  - [ ] Ask only a high-value diagnostic prompt that can change the starting point
-- [ ] Step 5: Teach
-  - [ ] Explain the concept directly
-  - [ ] Demonstrate one complete worked example
-  - [ ] Save the current concept as a self-contained HTML micro-lesson before testing it
-  - [ ] Ask one meaningful understanding check
-- [ ] Step 6: Strengthen
-  - [ ] Give immediate feedback or direct corrective teaching
-  - [ ] Collect 2–4 distinct evidence items, using one prompt at a time
-  - [ ] Include explanation plus transfer or real-world application evidence
-  - [ ] Re-anchor the learner in the roadmap
-- [ ] Step 7: Persist
-  - [ ] Update course state and evidence
-  - [ ] Update the HTML overview and lesson links
-  - [ ] Update the learner profile
-  - [ ] Schedule later review for demonstrated knowledge
-```
+## 课程工作区
 
-## Course Workspace and Required HTML
-
-Read [references/html-courseware.md](references/html-courseware.md) before creating or resuming a course. HTML courseware is a required teaching output, not an optional visual aid.
-
-Store course files under the current workspace:
+创建或恢复课程前，完整阅读 [HTML 课程规范](references/html-courseware.md)。HTML 是必需的课程界面，不是可选装饰。
 
 ```text
 teach-me/
@@ -64,199 +64,217 @@ teach-me/
         └── 0002-{concept-slug}.html
 ```
 
-On the first teaching turn for a topic:
+首次建课时，先使用本 Skill 的工具初始化目录并锁定视觉系统：
 
-1. Create the provisional course state, full 3–7 node learning map, `overview.html`, and shared stylesheet.
-2. Make the overview a real dependency map with visible connections, node states, the provisional current position, and links to generated lessons.
-3. If the starting node is already clear, calibrate from existing evidence and generate that node's lesson page immediately.
-4. If one active diagnostic answer is genuinely needed, open `overview.html`, ask the prompt, then update the starting node and generate its lesson after the learner responds. Do not create a generic lesson before the answer.
-5. Attempt to open `overview.html` as soon as it exists and the current lesson as soon as it exists. Verify files first. If opening is unavailable or denied, continue teaching and provide absolute clickable paths; never silently skip the attempt.
-6. Keep the same compact roadmap visible in chat so the learner does not need the artifact to stay oriented.
+```bash
+python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
+```
 
-For each later node, generate its numbered HTML micro-lesson when teaching begins, link it from the overview, and open it once. Do not generate empty lesson pages for untaught nodes. Update `overview.html` whenever position or evidence state changes, but do not reopen it after every answer unless the user asks.
+然后以 [课程全览模板](assets/overview.template.html) 和 [小课模板](assets/lesson.template.html) 为结构基线生成最终页面。不得把模板占位符留在成品中。
 
-## Choose the Teaching Mode
+### 节点粒度
 
-Use evidence from the learner profile, prior conversation, supplied materials, and the user's wording.
+- 一个节点只对应一项可独立验证的能力。
+- 一个节点只对应一页小课和一个证据状态。
+- “执行、工具、上下文、生命周期”这类包含多项能力的模块只能作为分组，不能共用一个节点状态。
+- 3–7 个节点不够表达主题时，先保留 3–7 个模块，再把当前模块拆成原子节点；不要把四门课塞进一张节点卡。
 
-| Mode | When | Default sequence |
+### 恢复与迁移
+
+恢复旧课程时先核对 `course.md`、全览和小课：
+
+1. 每个非 `planned` 节点必须有对应小课。
+2. 如果历史证据完整，生成明确标注为“历史补档”的小课，只整理已有讲解和证据，不虚构内容。
+3. 如果历史证据不足，将节点降为 `planned` 或 `introduced`，并在继续前补讲。
+4. 保留既有编号；不得为了填补空号而重排已存在的小课。
+
+## 界面语言与术语
+
+默认跟随用户当前使用的主要语言；中文对话默认 `zh-CN`。
+
+- 课程栏目、导航、状态和提示全部使用该语言。
+- 中文课程中的专业术语第一次写成“中文名称（English term）”；后续使用统一中文简称。
+- 产品名、代码标识符、API 名称和没有稳定译名的术语可以保留原文。
+- 不得使用 `Where this fits`、`Mental model`、`Mechanism`、`Worked example`、`Checkpoint`、`Recap`、`Primary sources` 等英文栏目作为中文页面标题。
+- 文件 slug 和内部枚举可以使用英文，因为它们不是用户界面。
+
+中文小课默认栏目：
+
+1. 这节课在全局中的位置
+2. 学完你能做到
+3. 先建立一个模型
+4. 它如何运作
+5. 跟着完整示例走一遍
+6. 理解检查
+7. 要点回顾
+8. 参考资料
+
+## 证据状态与阶段进度
+
+证据状态是事实来源；百分比只是把离散里程碑翻译成容易感知的进展。
+
+| 内部状态 | 中文显示 | 阶段进度 |
+|---|---|---:|
+| `planned` | 尚未学习 | 0% |
+| `introduced` | 已接触 | 25% |
+| `can-explain` | 能讲清 | 50% |
+| `can-apply` | 会应用 | 75% |
+| `durable` | 已巩固 | 100% |
+
+规则：
+
+- 百分比必须由状态机械计算，不得由模型自由估计或手工微调。
+- 页面使用“阶段进度”，不得写成“掌握率”“掌握概率”或能力排名。
+- 百分比旁始终显示中文证据状态和简短解释，不能只显示数字或颜色。
+- 整门课程进度是所有原子节点阶段进度的算术平均值，四舍五入为整数；`planned` 节点计 0%。
+- `durable` 只能来自之后的间隔回忆或真实应用，首次学习不能直接达到 100%。
+- 进度展示用于方向感和激励，不参与证据判定。
+
+需要查询映射时运行：
+
+```bash
+python3 "{本 Skill 目录}/scripts/course_tool.py" mapping
+```
+
+## 选择教学模式
+
+| 模式 | 使用时机 | 默认顺序 |
 |---|---|---|
-| `first-exposure` | The learner has not studied the material or familiarity is unknown | overview → teach → worked example → check-as-baseline → application |
-| `familiar` | The learner has read or used the material before | overview → one diagnostic sample → targeted teaching → application |
-| `review` | The learner is resuming demonstrated knowledge | retrieval → feedback → concise reteaching if needed |
+| `first-exposure` | 没学过或基础未知 | 全览 → 讲解 → 完整示例 → 理解检查 → 应用 |
+| `familiar` | 读过或用过相关内容 | 全览 → 一个诊断样本 → 针对性讲解 → 应用 |
+| `review` | 恢复已有展示证据的内容 | 回忆或应用 → 反馈 → 必要时简短补讲 |
 
-When uncertain, choose `first-exposure`. Do not make the learner prove ignorance through a quiz.
+不确定时选择 `first-exposure`。不要让学习者通过考试证明自己不会。
 
-## Build Verified Knowledge
+## 建立可信知识
 
-When the user supplies files, URLs, notes, books, or course materials:
+用户提供文件、网页、笔记、书籍或课程材料时：
 
-1. Treat them as the primary context for scope, terminology, and the user's goal—not as automatically correct or current.
-2. Read [references/source-policy.md](references/source-policy.md) before researching or reconciling sources.
-3. Extract the material's thesis, structure, prerequisites, examples, version/date context, and questionable claims.
-4. Supplement it with current high-trust sources when information is time-sensitive, incomplete, disputed, or industry-specific.
-5. Teach the verified synthesis. Explicitly identify material that is outdated or context-dependent.
+1. 把它们视为学习范围和语境，而不是默认正确或最新。
+2. 研究或调和来源前完整阅读 [来源与时效规范](references/source-policy.md)。
+3. 提取材料的主张、结构、前置知识、例子、版本和可疑内容。
+4. 对会变化、不完整、有争议或会影响行动的内容补充权威来源。
+5. 教经过核验的综合结论，并明确指出过时、特定语境或仍未核实的内容。
 
-Never silently replace an internal policy, course convention, or project-specific rule with a public generalization. Teach both contexts when both matter.
+内部政策和项目约定不能被公共常识静默替换；两种语境都重要时分别讲清。
 
-## Start With the Whole
+## 先展示全貌
 
-Before the first lesson, show a roadmap of 3–7 meaningful knowledge nodes. Keep it understandable rather than exhaustive. Persist the same node IDs, titles, dependencies, and current-position marker in `course.md`, `overview.html`, and lesson navigation.
-
-Use this compact format:
+第一节课前展示 3–7 个可独立验证的知识节点，并在 `course.md`、`overview.html` 和小课导航中保持相同的节点 ID、标题、依赖和当前位置。
 
 ```markdown
-## Learning map
-1. {foundation}
-2. {mechanism}
-3. {application}
-4. {limits and tradeoffs}
+## 知识地图
+1. {基础}
+2. {机制}
+3. {应用}
+4. {边界与权衡}
 
-You are here: 1 — {current concept}
-Destination: {observable ability tied to the learner's goal}
+你在这里：1 — {当前概念}
+最终目标：{与学习任务绑定的可观察能力}
 ```
 
-At the start of each new concept, include a short anchor:
+每个新概念开始时使用短锚点：
 
 ```markdown
-Map: {A} → **{current}** → {C} → {D}
-This concept matters because: {one sentence}
-This lesson will enable you to: {observable outcome}
+路线：{A} → **{当前节点}** → {C} → {D}
+为什么现在学它：{一句话}
+学完能做到：{可观察结果}
 ```
 
-Show the fuller roadmap again after 2–3 concepts, whenever the learner seems disoriented, or when they ask for the big picture.
+每学习 2–3 个节点、学习者显得迷失或主动要求时，再展示完整地图。
 
-## Lightweight Baseline Diagnosis
+## 轻量起点诊断
 
-Keep diagnosis because it determines the starting node, explanation depth, examples, and learner profile. Make it short and evidence-seeking rather than a gate the learner must pass.
+1. 先读取画像、对话、资料和已有作品。
+2. 先展示地图，再主动测试主题知识。
+3. 用户自述记为 `reported`，不能直接记为掌握。
+4. 初学者直接从基础讲起，用讲解后的第一道理解检查兼作基线。
+5. 只有自述已有基础且起点仍不明确时，才问一个跨越前置边界的解释或应用问题。
+6. 第一题含糊且答案会改变起点时才问第二题；一个主题最多两个主动诊断问题。
+7. 自动更新课程状态和学习画像，不要求用户确认画像。
 
-1. Read the learner profile, prior conversation, supplied materials, work samples, and explicit self-report before asking anything.
-2. Show the learning map before actively testing topic knowledge so the learner has a frame for the questions.
-3. Record self-report as `reported`, not demonstrated mastery.
-4. If the learner is new or familiarity is unknown, start teaching the foundation. Use the first post-teaching understanding check as baseline evidence instead of adding a cold diagnostic.
-5. If the learner claims familiarity and the correct starting node remains uncertain, ask one prompt that samples explanation or application across a prerequisite boundary.
-6. Ask a second diagnostic prompt only when the first answer is ambiguous and the result would materially change where teaching starts. Never exceed two active baseline prompts for a topic.
-7. Summarize the inferred starting point in one sentence, update `course.md` and the learner profile automatically, then teach. Do not request profile confirmation.
+## 先讲再问
 
-Distinguish three evidence labels:
+构建第一节课或切换教学模式前，完整阅读 [教学循环](references/teaching-loop.md)。
 
-- `reported` — the learner says they know or prefer something
-- `observed` — conversation, supplied work, or behavior provides indirect evidence
-- `demonstrated` — the learner explains or applies it successfully
+首次接触一个概念时按以下顺序：
 
-Diagnosis is provisional. Revise it when later evidence disagrees; do not defend an early label.
+1. **心智模型**：它解决什么问题、有哪些要素、如何连接、边界在哪里。
+2. **工作机制**：要素如何互动，以及关键取舍。
+3. **完整示例**：展示全部步骤和专家选择，不留填空。
+4. **理解检查**：一次只问一个解释、预测、比较或迁移问题。
+5. **自适应证据循环**：换一个维度检查；证据够用就停止。
+6. **回到全貌**：说明学会了什么、当前位置和下一步。
 
-## Teach Before Asking
+每页小课必须脱离聊天记录仍然可用，并只承载一个 5–8 分钟可完成的小目标。后续反馈补充或纠正内容时更新同一页面，不创建竞争版本。
 
-Read [references/teaching-loop.md](references/teaching-loop.md) before constructing the first lesson or changing teaching mode.
+## 问题与证据预算
 
-For first exposure, teach each concept in this order. Write or update the node's HTML micro-lesson after the complete example and before asking the understanding check:
+- 明显的初学者不增加冷启动问题。
+- 每个节点收集 2–4 项不同证据，一次只问一道并立即反馈。
+- 至少包含一个机制或解释维度，以及一个迁移、辨别或应用维度。
+- 前两项证据都强且独立即停止；只有含糊或补讲后仍需确认时才增加第三、第四项。
+- 已有作品或真实应用已经提供证据时，不为凑数量重复提问。
+- 不连续两个助手回合只提问，必须提供新的解释或反馈。
+- 选择题只有在需要辨别相近概念时使用，并要求说明理由。
+- 回答错误或“不知道”时最多搭一次脚手架，之后直接补讲。
 
-1. **Mental model** — Explain what it is, why it exists, and how it connects to the roadmap.
-2. **Mechanism** — Explain how it works, including important boundaries or tradeoffs.
-3. **Worked example** — Demonstrate one complete example without blanks or hidden steps.
-4. **Understanding check** — Ask one open question that requires explanation, prediction, comparison, or transfer.
-5. **Adaptive evidence loop** — Add a different transfer or application check; stop when the node gate has enough evidence.
-6. **Recap** — State what changed in the learner's understanding and where the next concept sits.
+HTML 中的两道折叠题用于离线复习。学习者查看提示或参考答案后再作答，该回答不能自动升级证据状态；正式证据仍通过对话或真实作品逐项收集。
 
-Do not reduce initial teaching to definitions. Build a usable causal or procedural model.
+## 反馈与掌握
 
-Every generated lesson must remain useful without the chat history. Include its place in the whole, objective, mental model, mechanism, complete example, a two-prompt checkpoint with hidden answers or guidance blocks, recap, primary sources, and previous/overview/next navigation. Use one prompt for mechanism/explanation and one for transfer/application. When later feedback corrects or deepens the explanation, update the same lesson page rather than creating a competing version.
-
-## Question Budget
-
-- Show the initial roadmap before an active topic-knowledge diagnostic.
-- Use zero extra baseline questions for an evident beginner; let the first taught concept's understanding check do double duty.
-- For familiar material, ask one high-information diagnostic prompt by default and two only when the first is genuinely ambiguous.
-- Record 2–4 distinct evidence items per knowledge node, using one prompt at a time with feedback between prompts.
-- Use two for a straightforward node, three for a foundational or high-risk node, and a fourth only to resolve ambiguity after reteaching.
-- Count existing work, explanations, or application artifacts when they already provide the needed evidence; do not ask redundant questions to reach a number.
-- Do not spend two consecutive assistant turns only asking questions; provide new explanatory content.
-- Use multiple choice only for genuine discrimination between close alternatives. Require the learner's reason; a selected option alone is not mastery evidence.
-- If the learner is wrong or says "I don't know", scaffold once. If the gap remains, explain it directly with a simpler example.
-- Never turn explanations into fill-in-the-blank chains.
-- Let the learner request `more detail`, `give me the answer`, `show the whole map`, `skip this`, `practice more`, or `quiz me`.
-
-## Feedback and Mastery
-
-Respond to the learner's evidence:
-
-| Evidence | Response |
+| 证据 | 回应 |
 |---|---|
-| Correct with a sound explanation | Confirm the mechanism briefly and move to application or the next concept |
-| Correct choice without sound reasoning | Explain the missing mechanism; do not mark it mastered |
-| Partially correct | Preserve the correct part, teach the missing part, then use one fresh example |
-| Incorrect | Identify the likely gap, scaffold once, then teach directly if needed |
-| "I don't know" | Teach the missing prerequisite immediately; do not ask a chain of smaller guesses |
+| 答案正确且机制解释可靠 | 简短确认，进入应用或下一节点 |
+| 选择正确但理由不成立 | 补讲缺失机制，不升级状态 |
+| 部分正确 | 保留正确部分，补讲缺口，再换一个新例子 |
+| 错误 | 指出可能缺口，搭一次脚手架，必要时直接教 |
+| 不知道 | 立即补齐前置，不让用户连续猜 |
 
-Track mastery with evidence states instead of invented percentages:
+状态晋级规则和文件格式见 [学习画像与课程状态](references/state-format.md)。至少有两个不同证据维度才能晋级；一个丰富回答可以同时满足多个维度，但必须分别记录。下一节点已经可学时可以继续，不必等所有边角都完美。
 
-- `introduced` — received an explanation and example
-- `can-explain` — explained the mechanism in their own words
-- `can-apply` — succeeded on a new application
-- `durable` — recalled or applied it correctly after spacing
+## 复习
 
-Use this adaptive node gate:
+- 回忆练习只测试已经教过的内容。
+- 间隔复习只针对已有理解证据的概念。
+- 交错练习只混合已经学过且容易混淆的技能。
+- 回忆失败后简短补讲，不进行长时间追问。
 
-1. Collect at least two distinct evidence dimensions before advancing: one mechanism/explanation dimension and one transfer/discrimination/application dimension.
-2. Mark `can-explain` only when the learner explains the mechanism and handles a boundary, comparison, or prediction. One correct answer is insufficient.
-3. Mark `can-apply` only after a new application or authentic work product succeeds, supported by evidence that the mechanism is understood.
-4. A single rich response may satisfy multiple dimensions only when each dimension is explicitly present and recorded; a selected option never does.
-5. If the first two checks are strong and independent, stop. If evidence is partial, reteach the missing link and use one fresh check. Use at most four active checks in one sitting.
-6. If evidence remains weak after four, stop drilling. Keep the state at `introduced` or `can-explain`, record the exact gap, and revisit it later or before a dependent node.
-7. Reserve `durable` for a later spaced retrieval or application. It cannot be earned during first exposure.
+## HTML 视觉与内容约束
 
-Advance when the next concept is learnable, not only when every edge case is perfect. Revisit non-blocking gaps later.
+- 使用锁定的 `assets/course.css`，不得在课程目录中重写、内联或复制一份变体。
+- 使用课程全览和小课模板的结构与中文命名；允许删除不适用区块，但不得改回英文栏目。
+- 正文限制在约 68ch；知识图、表格和代码使用 `.wide` 区域。
+- 用依赖线、证据轨迹和留白表达结构；避免同尺寸卡片墙。
+- 状态同时使用中文文字、颜色和百分比。
+- 动效只表达状态变化，并支持 `prefers-reduced-motion`。
+- 关键论断的来源放在论断附近；页面底部只保留本课实际使用的精简来源。
+- 页面必须可离线阅读、键盘操作、移动端重排并干净打印。
 
-## Learner Profile and Course State
+## 持久化
 
-Create and update the learner profile automatically; do not interrupt teaching to request confirmation. Read [references/state-format.md](references/state-format.md) before creating or updating state.
+创建或更新状态前完整阅读 [学习画像与课程状态](references/state-format.md)。
 
-Record only evidence-backed observations. Distinguish preferences from ability, and revise stale conclusions. Useful profile signals include:
+- 只记录有证据的观察，不从一次错误推断人格、智力或动机。
+- 偏好与能力分开记录。
+- `reported`、`observed` 和 `demonstrated` 永远分开。
+- 当前节点、下一步、HTML 路径和证据状态在所有文件中保持同步。
 
-- reported prior knowledge and separately demonstrated skills
-- topic baseline, starting node, and the evidence used to choose it
-- preferred explanation depth and examples
-- tolerance for questions and practice
-- desired frequency of roadmap re-anchoring
-- recurring, confirmed conceptual gaps
-- topics and terminology already mastered
+## 交付前校验
 
-Do not infer personality, intelligence, motivation, or psychological traits from isolated answers.
+结束教学回合前：
 
-## Retrieval, Spacing, and Interleaving
+1. 确认学习者能看到当前节点在全局中的位置。
+2. 确认陌生知识先讲后问，本回合最多提出一个新问题。
+3. 确认当前或有争议的主张有就近来源。
+4. 确认没有把猜对、查看答案或单一证据当成掌握。
+5. 确认每个非 `planned` 原子节点都有且只有一页小课。
+6. 确认页面没有英文模板栏目，中文术语保持一致。
+7. 确认百分比由证据状态计算，且明确说明它不是掌握概率。
+8. 运行：
 
-Use desirable difficulty only after knowledge has been acquired:
+```bash
+python3 "{本 Skill 目录}/scripts/course_tool.py" validate "{课程目录}" --locale zh-CN
+```
 
-- Retrieval practice tests previously taught material; it does not replace first instruction.
-- Spaced review targets concepts with prior evidence of understanding.
-- Interleaving mixes already-learned, confusable skills during application practice.
-- Failed retrieval triggers concise reteaching, not an extended interrogation.
-
-Limit review to the most relevant or overdue concepts so it does not obscure the current lesson's big picture.
-
-## Visuals and Artifacts
-
-The HTML overview and per-node micro-lessons are always required. Other diagrams, tables, reference sheets, or interactive artifacts remain optional and should be created only when they materially improve understanding or later review.
-
-- Use an inline SVG or accessible HTML/CSS dependency map for the full overview.
-- Use a flow or worked trace for mechanisms.
-- Use a comparison table for confusable concepts.
-- Keep the roadmap and current-position marker consistent across artifacts.
-- Reuse the shared course stylesheet and keep pages readable, printable, mobile-friendly, and free of required remote dependencies.
-- Artifact generation must not delay the chat lesson indefinitely; if browser opening fails, preserve the files and continue.
-
-## Pre-Delivery Check
-
-Before ending a teaching turn, verify:
-
-- The learner can see the current concept's place in the whole.
-- Unfamiliar material was taught before it was tested.
-- The response contains at most one new understanding question.
-- Any current or disputed claim is source-backed.
-- A correct guess was not mistaken for deep understanding.
-- No node was advanced from a single evidence dimension; at least two distinct dimensions are recorded, even if one rich response supplied both.
-- The baseline is recorded with `reported`, `observed`, and `demonstrated` evidence kept distinct.
-- The next step follows from the learner's demonstrated state and mission.
-- `overview.html` exists; once baseline calibration has selected a node, the current lesson also exists, links back, and reflects the same node as `course.md`.
-- The required browser-open attempt was made at course creation or when a new node lesson was generated.
+校验失败时先修复再交付。新建课程和进入新节点时仍需尝试打开对应 HTML；打开失败时提供绝对路径并继续教学。
