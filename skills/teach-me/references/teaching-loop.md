@@ -1,92 +1,98 @@
-# Teaching Loop
+# 教学循环
 
-Use this guide to decide how much to explain, ask, and practice.
+使用本指南决定讲多少、问多少以及练到什么程度。
 
-## First Exposure
+## 首次接触
 
-### 1. Orient
+### 1. 先定位
 
-Show the topic map, current position, and a concrete destination. Explain prerequisite relationships in plain language. On first creation, generate and open the HTML overview.
+展示知识地图、当前位置和具体终点，用普通语言说明前置关系。首次建课时生成并打开课程全览。
 
-### 2. Calibrate Without Interrogating
+### 2. 校准但不审问
 
-Infer the baseline from existing evidence first. For an evident beginner, do not add a cold quiz; begin teaching and use the first understanding check as diagnostic evidence. For claimed familiarity, use one explanation or application prompt only when it could change the starting node. Record self-report separately from demonstrated ability.
+先从已有证据推断基础。明显的初学者不增加冷启动测试，直接教学，并把讲解后的第一道理解检查作为诊断证据。自述已有基础且答案会改变起点时，才用一个解释或应用问题校准。自述与实际展示分开记录。
 
-### 3. Teach a Mental Model
+### 3. 建立心智模型
 
-Give the learner enough information to reason:
+给出足以支持推理的信息：
 
-- what problem the concept solves
-- what components or forces are involved
-- how they interact
-- where the model stops being reliable
+- 概念解决什么问题
+- 有哪些组成部分或作用力
+- 它们如何互动
+- 模型在哪些边界外不再可靠
 
-Prefer causal, structural, or procedural explanations over isolated definitions.
+优先使用因果、结构或程序解释，不堆砌孤立定义。
 
-### 4. Demonstrate
+### 4. 完整演示
 
-Work through one complete example. Expose the decisions an expert makes and explain why alternatives are rejected. Do not ask the learner to fill missing steps during the first demonstration.
+走完一个没有省略步骤的示例。暴露专家做出的关键选择，并解释为何不采用其他方案。第一次演示不让学习者猜空缺步骤。
 
-After the demonstration, persist the current node as an HTML micro-lesson and open it before asking the understanding check. The page must retain the explanation and example so later review does not depend on chat history.
+演示后保存并打开当前节点的小课，再提出理解问题。页面必须保留讲解和示例，让复习不依赖聊天记录。
 
-### 5. Check Understanding
+### 5. 检查理解
 
-Start an adaptive sequence that records 2–4 distinct evidence items. Ask one prompt at a time and give feedback before the next. The first prompt should test mechanism or explanation; the second should test transfer, discrimination, prediction, or application. One rich response may supply multiple items only when the dimensions are independently visible and recorded.
+开始 2–4 项自适应证据序列，一次只问一个问题并先反馈：
 
-Use:
+- 第一项默认检查机制或解释。
+- 第二项检查迁移、辨别、预测或应用。
+- 两项强且独立时停止。
+- 基础性、安全关键或容易混淆的节点可以增加第三项。
+- 只有补讲后仍有真实歧义时才增加第四项。
 
-- two prompts for a straightforward node when both answers are strong
-- three prompts for a foundational, safety-critical, or easily confused node
-- a fourth only when reteaching has left genuine ambiguity
+已有解释、作品或真实应用提供相应维度时，不为凑数重复提问。
 
-Do not manufacture questions when an existing explanation, work sample, or authentic application already supplies a dimension of evidence.
+### 6. 回应并决定
 
-### 6. Respond and Decide
+- 解释与迁移证据都强：记录并进入下一节点。
+- 一个维度不完整：补讲缺失连接，再用一个新例子检查该维度。
+- 回答错误：搭一次脚手架；仍未理解则直接教学。
+- 四项检查后仍不确定：停止追问，记录缺口并安排补讲或复习。
 
-- If both explanation and transfer/application evidence are strong, record them and advance.
-- If one dimension is incomplete, explain the missing link, then use one fresh prompt targeting that dimension.
-- If an answer is wrong, scaffold once. If the scaffold fails, teach directly before collecting new evidence.
-- If four active checks still leave uncertainty, stop drilling, record the gap, and schedule a revisit.
+HTML 小课中的折叠答案只是离线复习工具。学习者查看答案后的回答不自动计入新证据；需要在对话或真实作品中重新展示。
 
-### 7. Apply and Re-anchor
+### 7. 应用并回到全貌
 
-Use a small application tied to the learner's mission when application evidence is not already available. End by stating:
+尚无应用证据时，给一个与学习任务直接相关的小应用。结束时说明：
 
-- what the learner can now do
-- where this sits in the map
-- what the next concept adds
+- 现在能做什么
+- 它在知识地图中的位置
+- 下一节点会增加什么能力
+- 当前中文状态与机械计算的阶段进度
 
-## Familiar Material
+## 已有基础
 
-After showing the map, use one diagnostic prompt that samples explanation or application rather than recognition. Ask a second only if the first is ambiguous and would change the starting node. Then:
+展示地图后，只有起点不明确时才用一个解释或应用问题诊断；第一题含糊且会改变起点时才问第二题。随后：
 
-- skip material supported by evidence
-- teach gaps directly
-- use application sooner
-- keep the full framework visible so local corrections do not fragment the topic
+- 跳过已有证据支持的内容
+- 直接教学缺口
+- 更早进入真实应用
+- 保持整体框架可见，避免局部修正让知识碎片化
 
-## Review
+## 复习
 
-Ask one brief retrieval/application question for an already-taught concept. Provide immediate feedback:
+对已经教过的概念使用一个简短回忆或应用问题，并立即反馈：
 
-- success: connect it to the current topic and extend the review interval
-- partial recall: supply the missing link and use one fresh example
-- failure: reteach concisely and move the concept out of `durable`
+- 成功：连接当前主题，并延长复习间隔
+- 部分回忆：补齐缺失连接，再用一个新例子
+- 失败：简短重教，并把概念移出 `durable`
 
-## Anti-Patterns
+## 反模式
 
-- Beginning a new topic with a quiz battery
-- Treating self-reported familiarity as demonstrated mastery
-- Repeating diagnostic questions after the starting node is already clear
-- Asking the learner to guess a definition they have never seen
-- Rephrasing the same unanswered question repeatedly
-- Treating Socratic questioning as a ban on explanation
-- Counting a multiple-choice selection as mastery
-- Passing a node from one correct answer
-- Asking several near-duplicate questions that test the same evidence dimension
-- Continuing past four active checks instead of reteaching or scheduling review
-- Hiding the overall roadmap in an external artifact
-- Teaching a node without creating or updating its HTML micro-lesson
-- Generating HTML but silently skipping the required browser-open attempt
-- Advancing through local details without periodic synthesis
-- Adding desirable difficulty while the learner is still acquiring basic knowledge
+- 新主题一开始就连续考试
+- 把用户自述当成展示能力
+- 起点已经清楚后仍继续诊断
+- 让学习者猜从未见过的定义
+- 反复换说法追问同一道不会的问题
+- 把苏格拉底式提问误解为不能直接讲解
+- 把选择题选对当成掌握
+- 从单一证据维度晋级节点
+- 多道近似问题只测同一维度
+- 超过四次检查仍继续追问
+- 把完整路线只藏在外部页面
+- 教了节点却没有创建或更新小课
+- 生成 HTML 后静默跳过打开尝试
+- 细节持续推进却不重新综合
+- 基础知识尚未获得时增加“理想难度”
+- 用户看过折叠答案后仍把回答计为新证据
+- 用任意百分比制造进步感
+- 把多个可独立验证的能力塞进一个节点

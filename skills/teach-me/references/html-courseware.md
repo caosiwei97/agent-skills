@@ -1,69 +1,153 @@
-# HTML Courseware
+# HTML 课程规范
 
-Use this reference whenever creating, resuming, or advancing a `teach-me` course.
+创建、恢复或推进 `teach-me` 课程时必须完整读取本规范。
 
-## Artifact Contract
+## 产物合同
 
-Treat HTML as the durable course interface:
+HTML 是持久课程界面：
 
-- `overview.html` is the landing page and full knowledge map.
-- `lessons/NNNN-{concept-slug}.html` is one short, self-contained micro-lesson per taught node.
-- `assets/course.css` is copied from this Skill's `assets/course.css` when a course is initialized or when the bundled stylesheet has materially improved.
-- `course.md` is the source of truth for node IDs, dependencies, state, current position, and lesson paths.
+- `overview.html` 是课程入口和完整知识地图。
+- `lessons/NNNN-{concept-slug}.html` 是一个已教学原子节点的一页式小课。
+- `assets/course.css` 必须由 `scripts/course_tool.py init` 从本 Skill 复制，并保持与 Skill 内的版本一致。
+- `course.md` 是节点 ID、依赖、证据状态、当前位置和小课路径的事实来源。
 
-Use stable four-digit numbering based on roadmap order. Never renumber existing lessons. Planned nodes without a lesson remain visible but disabled in the overview.
+编号按知识地图顺序稳定分配。已经存在的小课不得重新编号；尚未教学的节点在全览中可见但不可点击。
 
-## Overview Page
+每个非 `planned` 节点必须有一页小课。每页小课只能属于一个节点。
 
-Make the learner understand the whole in under a minute. Include:
+## 初始化
 
-1. Topic, concrete mission, and observable destination.
-2. A visible dependency graph of all 3–7 nodes. Use inline SVG for non-linear graphs; a connected HTML/CSS path is acceptable for a simple linear course.
-3. Directed connections, not merely a grid of unrelated cards.
-4. Node state using both text and color: `planned`, `introduced`, `can-explain`, `can-apply`, or `durable`.
-5. A strong `You are here` marker and a short explanation of why the current node matters.
-6. Links to generated lesson pages. Keep untaught nodes non-clickable and label them as planned.
-7. A compact source/freshness note and last-updated timestamp.
+生成页面前先运行：
 
-Each lesson card or SVG node must have an accessible text equivalent. Avoid relying on hover, color, or animation alone.
+```bash
+python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
+```
 
-## Micro-Lesson Page
+命令会创建 `assets/` 和 `lessons/`，并复制锁定的课程样式。已有课程的样式不一致时命令会停止；完成迁移评估后才能显式使用 `--refresh-style`，且旧样式会被保留为备份。
 
-Keep one page focused on one knowledge node and one tangible win. It must stand alone without chat history and contain:
+分别以以下文件作为结构基线：
 
-1. Breadcrumb: full overview → current node.
-2. `Where this fits`: immediate prerequisites, downstream nodes, and current course position.
-3. `You will be able to`: one observable outcome.
-4. Mental model and mechanism in plain language.
-5. One complete worked example with no missing steps.
-6. A two-prompt checkpoint: one mechanism/explanation prompt and one transfer/application prompt. Put each answer, rubric, or guidance block in its own collapsed `<details>` element so review remains effortful but never becomes a guessing trap.
-7. A concise recap and common boundary or misconception.
-8. Primary sources linked next to the claims they support.
-9. Previous, overview, and next navigation. Link `next` only after that lesson exists.
+- `assets/overview.template.html`
+- `assets/lesson.template.html`
 
-Update the same page when feedback adds a correction, better example, or durable insight. Preserve the taught explanation; do not replace it with a bare score report.
+模板是生成约束，不是要原样复制给用户的空页面。替换所有 `{{占位符}}`，删除不适用说明，并填入真实课程内容。
 
-## Paths and Styling
+## 界面语言
 
-- Link `overview.html` to `assets/course.css`.
-- Link lesson pages to `../assets/course.css`.
-- Use only relative links inside the course so the directory remains portable.
-- Use semantic HTML, UTF-8, a viewport meta tag, a descriptive `<title>`, visible keyboard focus, and valid heading order.
-- Keep scripts optional. Do not require a CDN, remote font, framework, or network connection to read the course.
-- Ensure printing produces a clean lesson without navigation clutter.
+页面的 `lang`、栏目、导航、状态和说明跟随学习者的主要语言。中文课程默认 `zh-CN`。
 
-## Generate, Verify, and Open
+中文页面不得显示下列英文模板栏目：
 
-Before asking the first understanding question:
+- `Where this fits`
+- `You will be able to`
+- `Mental model`
+- `Mechanism`
+- `Worked example`
+- `Checkpoint`
+- `Recap`
+- `Primary sources`
+- `Current concept`
+- `Learning map`
+- `Destination`
 
-1. Write the overview and current lesson.
-2. Confirm that both files exist and that their relative links resolve.
-3. Confirm the overview and `course.md` name the same current node.
-4. Attempt to open the pages with absolute paths:
-   - macOS: `open "/absolute/path/overview.html" "/absolute/path/lessons/0001-node.html"`
-   - Linux: run `xdg-open` once per file.
-   - Windows PowerShell: run `Start-Process` once per file.
-   - When an app/browser-control tool is available, it may be used instead.
-5. If the environment requires approval, request it. If opening fails, report that briefly and provide clickable absolute file links while continuing the lesson.
+使用以下中文栏目：
 
-On later nodes, open only the newly generated lesson. Update the overview silently after answer rounds; reopen it only on request or at a major course milestone.
+- 这节课在全局中的位置
+- 学完你能做到
+- 先建立一个模型
+- 它如何运作
+- 跟着完整示例走一遍
+- 理解检查
+- 要点回顾
+- 参考资料
+
+技术术语第一次出现时采用“中文名称（English term）”。产品名、代码标识符、API 名称和没有稳定译名的术语可以保留原文。
+
+## 证据状态与百分比
+
+内部状态保持稳定，用户界面使用中文：
+
+| 内部状态 | 中文状态 | 阶段进度 |
+|---|---|---:|
+| `planned` | 尚未学习 | 0% |
+| `introduced` | 已接触 | 25% |
+| `can-explain` | 能讲清 | 50% |
+| `can-apply` | 会应用 | 75% |
+| `durable` | 已巩固 | 100% |
+
+百分比必须通过状态映射计算，不得凭感觉给出 63%、87% 等伪精确值。整门课程进度为所有原子节点进度的算术平均值，四舍五入为整数。
+
+页面必须写“阶段进度”，并在附近说明：“由证据阶段折算，不代表掌握概率。”不得使用“掌握率”或能力排名。
+
+## 课程全览
+
+学习者应在一分钟内看懂全貌。页面包含：
+
+1. 课程主题、具体任务和最终可观察目标。
+2. 全部 3–7 个原子知识节点及明确的有向依赖。
+3. 每个节点的中文状态、阶段进度和可观察学习结果。
+4. 清楚的“当前位置”以及当前节点为何重要。
+5. 已生成小课的链接；未教学节点不可点击并显示“尚未学习”。
+6. 精简的来源时效说明和最后更新时间。
+
+知识路线必须使用连接线或等价的结构表达依赖，不能只是无关卡片的网格。状态不能只靠颜色区分。
+
+## 一页式小课
+
+一页只聚焦一个知识节点和一个 5–8 分钟可完成的具体结果。小课脱离聊天记录仍然可用，并包含：
+
+1. 课程全览 → 当前节点的面包屑。
+2. “这节课在全局中的位置”：前置、后续、当前状态和证据轨迹。
+3. “学完你能做到”：一个可观察结果。
+4. “先建立一个模型”：概念、作用、要素和边界。
+5. “它如何运作”：因果、结构或程序机制。
+6. “跟着完整示例走一遍”：不省略步骤，并说明关键取舍。
+7. “理解检查”：一个机制问题和一个迁移问题；各自的提示或标准放入折叠的 `<details>`。
+8. “要点回顾”：核心判断和常见边界或误区。
+9. “参考资料”：关键论断附近有直接来源，底部只保留实际使用的精简来源。
+10. 上一课、课程全览和下一课导航；下一课不存在时只说明原因，不创建空链接。
+
+HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示或参考答案后的回答不自动升级证据状态；正式证据通过对话或真实作品逐项收集。
+
+后续反馈带来纠正、好例子或耐久洞见时，更新同一页面；不得创建竞争版本或把原讲解替换成裸分数。
+
+## 视觉系统
+
+- 只能链接初始化生成的 `assets/course.css`。
+- 不得使用内联 `<style>`、远程字体、CDN、框架或必需的远程脚本。
+- 不得在课程目录中重写基础 CSS。需要新组件时先改本 Skill 的 CSS 和模板，并通过版本迁移同步。
+- 正文行长保持约 65–75 个字符，默认使用模板的 68ch。
+- 表格、代码、知识图可以用 `.wide` 扩展，普通正文不得铺满宽屏。
+- 用连接线、证据轨迹和留白表达结构，避免同尺寸卡片墙和装饰性阴影。
+- 保持语义化 HTML、UTF-8、viewport、正确标题顺序、键盘焦点、触控目标、移动端重排、减少动态效果和打印样式。
+
+## 机器可读标记
+
+用于防止状态漂移：
+
+- `overview.html` 的 `<body>` 包含 `data-current-node` 和 `data-course-progress`。
+- 小课 `<body>` 包含 `data-node-id`、`data-state` 和 `data-progress`。
+- 所有页面包含 `<meta name="teach-me-template" content="2.0.0">`。
+- `data-progress` 必须与 `data-state` 的固定映射一致。
+- `course.md` frontmatter 的 `current_node` 必须与全览一致。
+
+## 生成、校验和打开
+
+询问第一道理解题之前：
+
+1. 写完 `course.md`、全览和当前小课。
+2. 运行：
+
+   ```bash
+   python3 "{本 Skill 目录}/scripts/course_tool.py" validate "{课程目录}" --locale zh-CN
+   ```
+
+3. 修复所有校验错误。校验覆盖模板版本、CSS 漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置和本地链接。
+4. 使用绝对路径打开页面：
+   - macOS：`open "/绝对路径/overview.html" "/绝对路径/lessons/0001-node.html"`
+   - Linux：每个文件运行一次 `xdg-open`
+   - Windows PowerShell：每个文件运行一次 `Start-Process`
+   - 有浏览器控制工具时可以使用它
+5. 环境需要授权时请求授权。打开失败时说明原因并提供绝对路径链接，同时继续教学。
+
+进入后续节点时只打开新生成的小课。回答轮次后静默更新全览；只有用户要求或到达重要里程碑时重新打开全览。
