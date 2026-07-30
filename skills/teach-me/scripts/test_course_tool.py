@@ -115,5 +115,51 @@ class ReadabilityValidationTests(unittest.TestCase):
         self.assertEqual([], errors)
 
 
+class LessonTimingTests(unittest.TestCase):
+    def test_only_mastery_states_require_a_lesson(self) -> None:
+        self.assertFalse(course_tool.lesson_required_for_state("planned"))
+        self.assertFalse(course_tool.lesson_required_for_state("introduced"))
+        self.assertTrue(course_tool.lesson_required_for_state("can-explain"))
+        self.assertTrue(course_tool.lesson_required_for_state("can-apply"))
+        self.assertTrue(course_tool.lesson_required_for_state("durable"))
+
+    def test_allows_introduced_node_without_a_lesson(self) -> None:
+        errors: list[str] = []
+
+        course_tool.validate_node_lesson_paths(
+            Path("."),
+            Path("course.md"),
+            [
+                {
+                    "id": "n01",
+                    "state": "introduced",
+                    "lesson": "-",
+                }
+            ],
+            errors,
+        )
+
+        self.assertEqual([], errors)
+
+    def test_requires_lesson_after_explanation_gate(self) -> None:
+        errors: list[str] = []
+
+        course_tool.validate_node_lesson_paths(
+            Path("."),
+            Path("course.md"),
+            [
+                {
+                    "id": "n01",
+                    "state": "can-explain",
+                    "lesson": "-",
+                }
+            ],
+            errors,
+        )
+
+        self.assertEqual(1, len(errors))
+        self.assertIn("没有阶段性小课", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()

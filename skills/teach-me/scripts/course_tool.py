@@ -38,6 +38,8 @@ STATE_LABELS = {
     "durable": "已巩固",
 }
 
+LESSON_REQUIRED_STATES = {"can-explain", "can-apply", "durable"}
+
 FORBIDDEN_VISIBLE_LABELS = (
     "Where this fits",
     "You will be able to",
@@ -89,6 +91,40 @@ VISUAL_TYPES = {
     "structure",
     "interactive",
 }
+
+
+def lesson_required_for_state(state: str) -> bool:
+    return state in LESSON_REQUIRED_STATES
+
+
+def validate_node_lesson_paths(
+    course_dir: Path,
+    course_file: Path,
+    nodes: list[dict[str, str]],
+    errors: list[str],
+) -> None:
+    lesson_paths: set[str] = set()
+    for node in nodes:
+        lesson_value = node["lesson"]
+        if node["state"] == "planned":
+            if lesson_value not in {"-", "—", ""}:
+                errors.append(
+                    f"{course_file}: 尚未学习节点 {node['id']} 不应提前创建小课路径"
+                )
+            continue
+
+        if lesson_value in {"-", "—", ""}:
+            if lesson_required_for_state(node["state"]):
+                errors.append(
+                    f"{course_file}: 节点 {node['id']} 已进入 {node['state']}，"
+                    "但没有阶段性小课"
+                )
+            continue
+        if lesson_value in lesson_paths:
+            errors.append(f"{course_file}: 多个节点共用小课 {lesson_value}")
+        lesson_paths.add(lesson_value)
+        if not (course_dir / lesson_value).is_file():
+            errors.append(f"{course_file}: 小课文件不存在：{lesson_value}")
 
 
 def sha256(path: Path) -> str:
@@ -611,26 +647,7 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
     elif current_node and node_by_id[current_node]["state"] == "planned":
         errors.append(f"{course_file}: current_node 不能指向尚未学习节点 {current_node}")
 
-    lesson_paths: set[str] = set()
-    for node in nodes:
-        lesson_value = node["lesson"]
-        if node["state"] == "planned":
-            if lesson_value not in {"-", "—", ""}:
-                errors.append(
-                    f"{course_file}: 尚未学习节点 {node['id']} 不应提前创建小课路径"
-                )
-            continue
-
-        if lesson_value in {"-", "—", ""}:
-            errors.append(
-                f"{course_file}: 节点 {node['id']} 已进入 {node['state']}，但没有小课"
-            )
-            continue
-        if lesson_value in lesson_paths:
-            errors.append(f"{course_file}: 多个节点共用小课 {lesson_value}")
-        lesson_paths.add(lesson_value)
-        if not (course_dir / lesson_value).is_file():
-            errors.append(f"{course_file}: 小课文件不存在：{lesson_value}")
+    validate_node_lesson_paths(course_dir, course_file, nodes, errors)
 
     overview_parser = CourseHTMLParser()
     if overview.is_file():
