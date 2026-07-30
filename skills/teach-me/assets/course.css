@@ -1,4 +1,4 @@
-/* teach-me-courseware: 2.0.0 | 基础样式不得在课程目录中改写 */
+/* teach-me-courseware: 2.1.0 | 基础样式不得在课程目录中改写 */
 :root {
   color-scheme: light;
   --ink: #12201b;
@@ -586,6 +586,33 @@ li {
   margin-bottom: 0;
 }
 
+.plain-first {
+  max-width: var(--reading-width);
+  margin: 1.25rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+
+.plain-first p {
+  margin: 0;
+}
+
+.plain-first p + p {
+  margin-top: 0.45rem;
+}
+
+.plain-first-label {
+  color: var(--current);
+  font-size: 0.82rem;
+  font-weight: 760;
+}
+
+.section-intro {
+  color: var(--muted);
+}
+
 .step-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -687,6 +714,31 @@ summary {
   min-height: 2.75rem;
   cursor: pointer;
   font-weight: 680;
+}
+
+.source-detail {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.source-detail summary {
+  min-height: 2.25rem;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.source-detail p:last-child {
+  margin-bottom: 0;
+}
+
+.explained-term {
+  text-decoration-line: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-style: dotted;
+  text-underline-offset: 0.2em;
 }
 
 .checkpoint-note {
