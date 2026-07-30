@@ -1,4 +1,4 @@
 interface:
   display_name: "Teach Me"
-  short_description: "先看全貌，再用可打开的 HTML 小课逐个掌握知识节点"
-  default_prompt: "使用 $teach-me 系统教我这个主题：先展示中文知识全览，再为每个原子知识节点生成一页先说人话、用合适图解呈现复杂关系、最后补术语与源码证据的中文 HTML 小课，并用证据状态与阶段进度记录学习。"
+  short_description: "以提问和纠偏为主线，用微讲解与 HTML 小课辅助掌握"
+  default_prompt: "使用 $teach-me 系统教我这个主题：先展示知识全览，再用一次一个的问题诊断我的理解，根据回答给反例、提示或微讲解，并把阶段性成果沉淀为 HTML 小课。"
