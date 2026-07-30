@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="teach-me-template" content="2.0.0">
+  <meta name="teach-me-template" content="2.2.0">
   <title>{{中文小课标题}}｜{{课程名称}}</title>
   <link rel="stylesheet" href="../assets/course.css">
 </head>
-<body data-node-id="{{节点 ID}}" data-state="{{节点状态}}" data-progress="{{节点进度}}">
+<body data-node-id="{{节点 ID}}" data-state="{{节点状态}}" data-progress="{{节点进度}}" data-source-mode="{{general 或 code}}" data-visual-type="{{none、flow、sequence、state、structure 或 interactive}}">
   <a class="skip-link" href="#小课正文">跳到小课正文</a>
 
   <div class="course-shell">
@@ -30,6 +30,7 @@
       <nav class="rail-section rail-nav" aria-label="本课目录">
         <a href="#知识定位">知识定位</a>
         <a href="#心智模型">心智模型</a>
+        <a href="#图解">先看图</a>
         <a href="#工作机制">工作机制</a>
         <a href="#完整示例">完整示例</a>
         <a href="#理解检查">理解检查</a>
@@ -81,24 +82,90 @@
 
       <section class="lesson-section" id="心智模型" aria-labelledby="心智模型标题">
         <h2 id="心智模型标题">先建立一个模型</h2>
-        <p>{{概念是什么、为何存在、包含哪些要素，以及模型在哪里失效}}</p>
-        <div class="callout">
-          <p><strong>核心判断：</strong>{{一句可以指导推理的因果或结构判断}}</p>
+        <div class="plain-first">
+          <p class="plain-first-label">一句话先懂</p>
+          <p>{{不用源码路径、代码名或新术语，说清谁做什么、为什么、结果怎样}}</p>
         </div>
+        <p>{{从学习者熟悉的场景或最小输入输出进入，再说明概念、要素和边界；类比需说明哪里不适用}}</p>
+        <div class="callout">
+          <p><strong>记住这个判断：</strong>{{一句可以指导推理的因果或结构判断}}</p>
+        </div>
+      </section>
+
+      <section class="lesson-section wide" id="图解" aria-labelledby="图解标题">
+        <h2 id="图解标题">先看一张图</h2>
+        <p class="visual-intro"><strong>看图提示：</strong>{{说明这张图回答什么，并提醒先看哪个角色、判断点或状态}}</p>
+
+        <figure class="visual-explainer" data-visual-kind="{{flow、sequence、state、structure 或 interactive}}">
+          <figcaption>{{用一句话说明图的主题}}</figcaption>
+
+          <ol class="visual-flow" aria-label="{{流程图的中文无障碍说明}}">
+            <li>
+              <span class="visual-node-kicker">起点</span>
+              <strong>{{谁开始做什么}}</strong>
+              <span>{{为什么开始}}</span>
+            </li>
+            <li>
+              <span class="visual-node-kicker">判断</span>
+              <strong>{{要回答的具体问题}}</strong>
+              <span>{{判断依据}}</span>
+            </li>
+            <li>
+              <span class="visual-node-kicker">结果</span>
+              <strong>{{学习者能观察到的结果}}</strong>
+              <span>{{结果意味着什么}}</span>
+            </li>
+          </ol>
+
+          <!--
+            上面是静态流程图基线。请按 references/visual-explanation.md 选择并改写：
+            - 时序图、状态图、结构图可使用语义化 HTML 或带 title/desc 的内嵌 SVG。
+            - 交互图使用 .visual-stepper、data-visual-step 和 data-visual-panel。
+            - 简单概念可删除整个“图解”section，并将 data-visual-type 设为 none。
+          -->
+        </figure>
+
+        <p class="visual-takeaway"><strong>读图重点：</strong>{{指出最容易忽略的一条因果、边界或转折}}</p>
       </section>
 
       <section class="lesson-section wide" id="工作机制" aria-labelledby="工作机制标题">
         <h2 id="工作机制标题">它如何运作</h2>
+        <p class="section-intro">{{先用不含源码坐标的普通话概括整条动作链}}</p>
         <div class="step-flow">
-          <article><h3>{{步骤一}}</h3><p>{{说明}}</p></article>
-          <article><h3>{{步骤二}}</h3><p>{{说明}}</p></article>
-          <article><h3>{{步骤三}}</h3><p>{{说明}}</p></article>
+          <article>
+            <h3>{{用“谁做什么”写成的中文动作标题一}}</h3>
+            <p>{{只解释这一环的动作、原因和结果}}</p>
+            <details class="source-detail">
+              <summary>查看源码位置与原名</summary>
+              <p>{{源码型课程填写相关文件、行号、API 和内部标识符；非源码课程删除整个 details}}</p>
+            </details>
+          </article>
+          <article>
+            <h3>{{用“谁做什么”写成的中文动作标题二}}</h3>
+            <p>{{只解释这一环的动作、原因和结果}}</p>
+            <details class="source-detail">
+              <summary>查看源码位置与原名</summary>
+              <p>{{源码型课程填写相关文件、行号、API 和内部标识符；非源码课程删除整个 details}}</p>
+            </details>
+          </article>
+          <article>
+            <h3>{{用“谁做什么”写成的中文动作标题三}}</h3>
+            <p>{{只解释这一环的动作、原因和结果}}</p>
+            <details class="source-detail">
+              <summary>查看源码位置与原名</summary>
+              <p>{{源码型课程填写相关文件、行号、API 和内部标识符；非源码课程删除整个 details}}</p>
+            </details>
+          </article>
         </div>
       </section>
 
       <section class="lesson-section" id="完整示例" aria-labelledby="完整示例标题">
         <h2 id="完整示例标题">跟着完整示例走一遍</h2>
-        <p>{{不留空白步骤的完整示例；解释关键选择以及为何不用其他方案}}</p>
+        <p>{{先用普通语言走完输入、动作、判断和结果；解释关键选择以及为何不用其他方案}}</p>
+        <details class="source-detail">
+          <summary>对照源码流程</summary>
+          <p>{{源码型课程把示例映射到源码文件、内部类型与调用位置；非源码课程删除整个 details}}</p>
+        </details>
       </section>
 
       <section class="lesson-section" id="理解检查" aria-labelledby="理解检查标题">
@@ -143,5 +210,6 @@
       <footer class="page-footer">小课 {{四位编号}} · {{节点中文状态}} · 更新于 {{日期}}</footer>
     </main>
   </div>
+  <script src="../assets/course.js" defer></script>
 </body>
 </html>

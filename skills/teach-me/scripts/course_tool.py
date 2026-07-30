@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import sys
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -16,9 +17,10 @@ from urllib.parse import unquote, urlparse
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 BUNDLED_CSS = SKILL_ROOT / "assets" / "course.css"
+BUNDLED_JS = SKILL_ROOT / "assets" / "course.js"
 OVERVIEW_TEMPLATE = SKILL_ROOT / "assets" / "overview.template.html"
 LESSON_TEMPLATE = SKILL_ROOT / "assets" / "lesson.template.html"
-TEMPLATE_VERSION = "2.0.0"
+TEMPLATE_VERSION = "2.2.0"
 
 STATE_PROGRESS = {
     "planned": 0,
@@ -63,6 +65,31 @@ COURSE_FRONTMATTER_PATTERN = re.compile(
     r"\A---\s*\n(?P<body>.*?)\n---\s*\n", re.DOTALL
 )
 
+SOURCE_ANCHOR_PATTERN = re.compile(
+    r"(?:[\w./-]+\.(?:c|cc|cpp|cs|go|java|js|jsx|kt|md|mjs|php|py|rb|rs|"
+    r"swift|ts|tsx|ya?ml)):\d+(?:-\d+)?",
+    re.IGNORECASE,
+)
+HIGH_RISK_TRANSLATION_TERMS = (
+    "归一化",
+    "谓词",
+    "外溢",
+    "步进",
+    "装配",
+    "护栏",
+    "租约",
+)
+MAX_VISIBLE_CODE_PER_PARAGRAPH = 2
+MAX_SENTENCE_CHARS = 88
+VISUAL_TYPES = {
+    "none",
+    "flow",
+    "sequence",
+    "state",
+    "structure",
+    "interactive",
+}
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -80,6 +107,7 @@ class CourseHTMLParser(HTMLParser):
         self.meta: list[dict[str, str]] = []
         self.links: list[tuple[str, str]] = []
         self.inline_style_count = 0
+        self.inline_script_count = 0
 
     def handle_starttag(
         self, tag: str, attrs: list[tuple[str, str | None]]
@@ -93,6 +121,8 @@ class CourseHTMLParser(HTMLParser):
             self.meta.append(values)
         elif tag == "style":
             self.inline_style_count += 1
+        elif tag == "script" and not values.get("src"):
+            self.inline_script_count += 1
 
         if tag in {"a", "link"} and values.get("href"):
             self.links.append((tag, values["href"]))
@@ -105,6 +135,254 @@ def parse_html(path: Path) -> tuple[str, CourseHTMLParser]:
     parser = CourseHTMLParser()
     parser.feed(text)
     return text, parser
+
+
+def class_blocks(html_text: str, class_name: str) -> list[str]:
+    pattern = re.compile(
+        rf"<(?P<tag>[a-z0-9]+)\b"
+        rf"(?=[^>]*\bclass=[\"'][^\"']*\b{re.escape(class_name)}\b[^\"']*[\"'])"
+        rf"[^>]*>(?P<body>.*?)</(?P=tag)>",
+        re.IGNORECASE | re.DOTALL,
+    )
+    return [match.group("body") for match in pattern.finditer(html_text)]
+
+
+def remove_tag_blocks(html_text: str, tags: tuple[str, ...]) -> str:
+    cleaned = html_text
+    for tag in tags:
+        cleaned = re.sub(
+            rf"<{tag}\b[^>]*>.*?</{tag}>",
+            " ",
+            cleaned,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+    return cleaned
+
+
+def remove_class_blocks(html_text: str, class_name: str) -> str:
+    pattern = re.compile(
+        rf"<(?P<tag>[a-z0-9]+)\b"
+        rf"(?=[^>]*\bclass=[\"'][^\"']*\b{re.escape(class_name)}\b[^\"']*[\"'])"
+        rf"[^>]*>.*?</(?P=tag)>",
+        re.IGNORECASE | re.DOTALL,
+    )
+    return pattern.sub(" ", html_text)
+
+
+def visible_text(html_text: str) -> str:
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html_text))).strip()
+
+
+def lesson_main_html(html_text: str) -> str:
+    match = re.search(
+        r"<main\b[^>]*\bid=[\"']小课正文[\"'][^>]*>(?P<body>.*?)</main>",
+        html_text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    return match.group("body") if match else html_text
+
+
+def primary_teaching_html(html_text: str) -> str:
+    main = lesson_main_html(html_text)
+    main = re.sub(
+        r"<section\b(?=[^>]*\baria-labelledby=[\"']参考资料标题[\"'])"
+        r"[^>]*>.*?</section>",
+        " ",
+        main,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    main = remove_class_blocks(main, "source-detail")
+    return remove_tag_blocks(main, ("details", "pre", "nav", "footer"))
+
+
+def concise_snippet(text: str, limit: int = 54) -> str:
+    compact = re.sub(r"\s+", " ", text).strip()
+    return compact if len(compact) <= limit else compact[: limit - 1] + "…"
+
+
+def validate_lesson_readability(
+    path: Path,
+    text: str,
+    parser: CourseHTMLParser,
+    errors: list[str],
+) -> None:
+    source_mode = parser.body_attrs.get("data-source-mode")
+    if source_mode not in {"general", "code"}:
+        errors.append(
+            f"{path}: body data-source-mode 必须是 'general' 或 'code'"
+        )
+
+    plain_blocks = class_blocks(text, "plain-first")
+    if not plain_blocks:
+        errors.append(f"{path}: 缺少 .plain-first“一句话先懂”")
+    for block in plain_blocks:
+        if "<code" in block.lower() or SOURCE_ANCHOR_PATTERN.search(visible_text(block)):
+            errors.append(
+                f"{path}: .plain-first 不得包含代码标识符、源码路径或行号"
+            )
+
+    source_blocks = class_blocks(text, "source-detail")
+    if source_mode == "code" and not source_blocks:
+        errors.append(f"{path}: 缺少 .source-detail 源码证据折叠区")
+
+    visual_type = parser.body_attrs.get("data-visual-type")
+    if visual_type not in VISUAL_TYPES:
+        errors.append(
+            f"{path}: body data-visual-type 必须是 "
+            "none、flow、sequence、state、structure 或 interactive"
+        )
+
+    visual_blocks = class_blocks(text, "visual-explainer")
+    visual_intros = class_blocks(text, "visual-intro")
+    visual_takeaways = class_blocks(text, "visual-takeaway")
+    if visual_type == "none" and visual_blocks:
+        errors.append(
+            f"{path}: data-visual-type 为 none 时不应保留 .visual-explainer"
+        )
+    elif visual_type in VISUAL_TYPES - {"none"}:
+        if not visual_blocks:
+            errors.append(f"{path}: {visual_type} 图解缺少 .visual-explainer")
+        if not visual_intros:
+            errors.append(f"{path}: 图解前缺少 .visual-intro“看图提示”")
+        if not visual_takeaways:
+            errors.append(f"{path}: 图解后缺少 .visual-takeaway“读图重点”")
+
+        kind_match = re.search(
+            r"<[a-z0-9]+\b"
+            r"(?=[^>]*\bclass=[\"'][^\"']*\bvisual-explainer\b[^\"']*[\"'])"
+            r"(?=[^>]*\bdata-visual-kind=[\"'](?P<kind>[^\"']+)[\"'])"
+            r"[^>]*>",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if not kind_match or kind_match.group("kind") != visual_type:
+            actual_kind = kind_match.group("kind") if kind_match else None
+            errors.append(
+                f"{path}: .visual-explainer 的 data-visual-kind 应为 "
+                f"{visual_type!r}，实际为 {actual_kind!r}"
+            )
+
+        if visual_type == "interactive":
+            if not class_blocks(text, "visual-stepper"):
+                errors.append(
+                    f"{path}: interactive 图解必须使用 .visual-stepper"
+                )
+            steps = re.findall(
+                r"\bdata-visual-step=[\"']([^\"']+)[\"']",
+                text,
+                flags=re.IGNORECASE,
+            )
+            panels = re.findall(
+                r"\bdata-visual-panel=[\"']([^\"']+)[\"']",
+                text,
+                flags=re.IGNORECASE,
+            )
+            if len(steps) < 2 or set(steps) != set(panels):
+                errors.append(
+                    f"{path}: 交互图至少需要两个一一对应的 "
+                    "data-visual-step / data-visual-panel"
+                )
+
+    step_flows = class_blocks(text, "step-flow")
+    for flow in step_flows:
+        articles = re.findall(
+            r"<article\b[^>]*>(.*?)</article>",
+            flow,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if len(articles) >= 3 and visual_type == "none":
+            errors.append(
+                f"{path}: 工作机制有 {len(articles)} 个步骤，"
+                "应先选择合适的图解，不能使用 data-visual-type='none'"
+            )
+        for index, article in enumerate(articles, start=1):
+            if source_mode == "code" and not class_blocks(article, "source-detail"):
+                errors.append(
+                    f"{path}: 工作机制第 {index} 步缺少 .source-detail 源码证据"
+                )
+            heading_match = re.search(
+                r"<h3\b[^>]*>(.*?)</h3>",
+                article,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            if not heading_match:
+                continue
+            heading = visible_text(heading_match.group(1))
+            english_tokens = re.findall(r"[A-Za-z][A-Za-z0-9_-]*", heading)
+            if len(english_tokens) > 1:
+                errors.append(
+                    f"{path}: 步骤标题应写成中文动作句，英文/代码词过多："
+                    f"{heading!r}"
+                )
+
+    primary = primary_teaching_html(text)
+
+    for paragraph in re.findall(
+        r"<p\b[^>]*>(.*?)</p>",
+        primary,
+        flags=re.IGNORECASE | re.DOTALL,
+    ):
+        code_count = len(
+            re.findall(r"<code\b", paragraph, flags=re.IGNORECASE)
+        )
+        paragraph_text = visible_text(paragraph)
+        if code_count > MAX_VISIBLE_CODE_PER_PARAGRAPH:
+            errors.append(
+                f"{path}: 主叙事一段包含 {code_count} 个代码标识符，"
+                f"最多保留 {MAX_VISIBLE_CODE_PER_PARAGRAPH} 个；其余移入源码证据："
+                f"{concise_snippet(paragraph_text)!r}"
+            )
+        if SOURCE_ANCHOR_PATTERN.search(paragraph_text):
+            errors.append(
+                f"{path}: 主叙事含源码行号，应移入 .source-detail："
+                f"{concise_snippet(paragraph_text)!r}"
+            )
+
+    explained_terms: set[str] = set()
+    for match in re.finditer(
+        r"<span\b(?=[^>]*\bclass=[\"'][^\"']*\bexplained-term\b[^\"']*[\"'])"
+        r"(?P<attrs>[^>]*)>(?P<body>.*?)</span>",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    ):
+        data_plain = re.search(
+            r"\bdata-plain=[\"'](?P<value>[^\"']+)[\"']",
+            match.group("attrs"),
+            flags=re.IGNORECASE,
+        )
+        if not data_plain or not data_plain.group("value").strip():
+            errors.append(
+                f"{path}: .explained-term 必须提供非空 data-plain 日常解释"
+            )
+            continue
+        term_text = visible_text(match.group("body"))
+        explained_terms.update(
+            term for term in HIGH_RISK_TRANSLATION_TERMS if term in term_text
+        )
+
+    primary_text = visible_text(primary)
+    for term in HIGH_RISK_TRANSLATION_TERMS:
+        if term in primary_text and term not in explained_terms:
+            errors.append(
+                f"{path}: 主叙事中的“{term}”需要先改写成具体动作；"
+                "确为核心术语时用 .explained-term 和 data-plain 标注首次出现"
+            )
+
+    readable_blocks = re.findall(
+        r"<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>",
+        primary,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    for block in readable_blocks:
+        block_text = visible_text(block)
+        for sentence in re.split(r"(?<=[。！？!?])\s*", block_text):
+            sentence_length = len(re.sub(r"\s+", "", sentence))
+            if sentence_length > MAX_SENTENCE_CHARS:
+                errors.append(
+                    f"{path}: 句子约 {sentence_length} 字，建议拆成单一判断："
+                    f"{concise_snippet(sentence)!r}"
+                )
+                break
 
 
 def extract_frontmatter_value(course_text: str, key: str) -> str | None:
@@ -181,21 +459,31 @@ def init_course(course_dir: Path, refresh_style: bool) -> int:
     lessons_dir.mkdir(parents=True, exist_ok=True)
 
     target_css = assets_dir / "course.css"
-    if target_css.exists() and sha256(target_css) != sha256(BUNDLED_CSS):
-        if not refresh_style:
-            print(
-                "ERROR: 课程已有不同的 assets/course.css。"
-                "确认迁移后使用 --refresh-style；命令会先保留备份。",
-                file=sys.stderr,
+    target_js = assets_dir / "course.js"
+    resources = (
+        (BUNDLED_CSS, target_css),
+        (BUNDLED_JS, target_js),
+    )
+    for bundled, target in resources:
+        if target.exists() and sha256(target) != sha256(bundled):
+            if not refresh_style:
+                print(
+                    f"ERROR: 课程已有不同的 {target.relative_to(course_dir)}。"
+                    "确认迁移后使用 --refresh-style；命令会先保留备份。",
+                    file=sys.stderr,
+                )
+                return 1
+            backup = target.with_name(
+                f"{target.name}.before-{TEMPLATE_VERSION}"
             )
-            return 1
-        backup = assets_dir / f"course.css.before-{TEMPLATE_VERSION}"
-        if not backup.exists():
-            shutil.copy2(target_css, backup)
+            if not backup.exists():
+                shutil.copy2(target, backup)
 
-    shutil.copy2(BUNDLED_CSS, target_css)
+    for bundled, target in resources:
+        shutil.copy2(bundled, target)
     print(f"课程目录：{course_dir}")
     print(f"已同步基础样式：{target_css}")
+    print(f"已同步图解交互：{target_js}")
     print(f"全览模板：{OVERVIEW_TEMPLATE}")
     print(f"小课模板：{LESSON_TEMPLATE}")
     return 0
@@ -206,6 +494,7 @@ def validate_html_file(
     *,
     expected_locale: str,
     expected_stylesheet: str,
+    expected_script: str | None,
     errors: list[str],
 ) -> CourseHTMLParser:
     try:
@@ -242,6 +531,8 @@ def validate_html_file(
 
     if parser.inline_style_count:
         errors.append(f"{path}: 不允许内联 <style>；必须复用锁定的 course.css")
+    if parser.inline_script_count:
+        errors.append(f"{path}: 不允许内联 <script>；必须复用锁定的 course.js")
 
     stylesheets = [
         href
@@ -252,6 +543,13 @@ def validate_html_file(
         errors.append(
             f"{path}: 样式表必须且只能是 {expected_stylesheet!r}，"
             f"实际为 {stylesheets!r}"
+        )
+
+    scripts = [value for tag, value in parser.links if tag == "script"]
+    expected_scripts = [expected_script] if expected_script else []
+    if scripts != expected_scripts:
+        errors.append(
+            f"{path}: 脚本必须是 {expected_scripts!r}，实际为 {scripts!r}"
         )
 
     for tag, value in parser.links:
@@ -270,16 +568,22 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
     course_file = course_dir / "course.md"
     overview = course_dir / "overview.html"
     course_css = course_dir / "assets" / "course.css"
+    course_js = course_dir / "assets" / "course.js"
     lessons_dir = course_dir / "lessons"
 
-    for required in (course_file, overview, course_css):
+    for required in (course_file, overview, course_css, course_js):
         if not required.is_file():
             errors.append(f"缺少必需文件：{required}")
 
     if course_css.is_file() and sha256(course_css) != sha256(BUNDLED_CSS):
         errors.append(
-            f"{course_css}: 与 Skill 2.0.0 基础样式不一致；"
+            f"{course_css}: 与 Skill {TEMPLATE_VERSION} 基础样式不一致；"
             "不要在课程目录中重写 course.css"
+        )
+    if course_js.is_file() and sha256(course_js) != sha256(BUNDLED_JS):
+        errors.append(
+            f"{course_js}: 与 Skill {TEMPLATE_VERSION} 图解脚本不一致；"
+            "不要在课程目录中重写 course.js"
         )
 
     if errors and not course_file.is_file():
@@ -335,6 +639,7 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
             overview,
             expected_locale=expected_locale,
             expected_stylesheet="assets/course.css",
+            expected_script=None,
             errors=errors,
         )
         if current_node and overview_parser.body_attrs.get("data-current-node") != current_node:
@@ -384,6 +689,7 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
             lesson_path,
             expected_locale=expected_locale,
             expected_stylesheet="../assets/course.css",
+            expected_script="../assets/course.js",
             errors=errors,
         )
         body_state = parser.body_attrs.get("data-state")
@@ -407,6 +713,7 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
         expected_label = STATE_LABELS[node["state"]]
         if expected_label not in text:
             errors.append(f"{lesson_path}: 缺少中文状态标签 {expected_label!r}")
+        validate_lesson_readability(lesson_path, text, parser, errors)
 
     if lessons_dir.is_dir():
         registered = {
@@ -450,12 +757,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    init_parser = subparsers.add_parser("init", help="创建课程目录并复制锁定样式")
+    init_parser = subparsers.add_parser(
+        "init", help="创建课程目录并复制锁定的样式与交互脚本"
+    )
     init_parser.add_argument("course_dir", type=Path)
     init_parser.add_argument(
         "--refresh-style",
         action="store_true",
-        help="备份并替换已有的不同样式",
+        help="备份并替换已有的不同课程资源",
     )
 
     validate_parser = subparsers.add_parser("validate", help="校验课程产物")
