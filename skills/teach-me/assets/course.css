@@ -1,4 +1,4 @@
-/* teach-me-courseware: 2.1.0 | 基础样式不得在课程目录中改写 */
+/* teach-me-courseware: 2.2.0 | 基础样式不得在课程目录中改写 */
 :root {
   color-scheme: light;
   --ink: #12201b;
@@ -64,7 +64,8 @@ a:hover {
 }
 
 a:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
@@ -613,6 +614,144 @@ li {
   color: var(--muted);
 }
 
+.visual-intro,
+.visual-takeaway {
+  max-width: var(--reading-width);
+}
+
+.visual-intro {
+  color: var(--muted);
+}
+
+.visual-takeaway {
+  margin-top: 1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--current);
+}
+
+.visual-explainer {
+  margin: 1.25rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.visual-explainer figcaption {
+  margin-bottom: 1rem;
+  color: var(--ink);
+  font-weight: 760;
+}
+
+.visual-explainer svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.visual-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.visual-flow li {
+  position: relative;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+
+.visual-flow li:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  right: -1.55rem;
+  width: 1.1rem;
+  border-top: 2px solid var(--line-strong);
+  content: "";
+}
+
+.visual-flow li:not(:last-child)::before {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 0.28rem);
+  right: -1.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid var(--line-strong);
+  border-right: 2px solid var(--line-strong);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.visual-flow strong,
+.visual-flow span {
+  display: block;
+}
+
+.visual-flow strong {
+  margin: 0.25rem 0;
+}
+
+.visual-flow span:last-child {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.visual-node-kicker {
+  color: var(--current);
+  font-size: 0.76rem;
+  font-weight: 760;
+  letter-spacing: 0.08em;
+}
+
+.visual-stepper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.visual-stepper-controls button {
+  min-height: 2.75rem;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 680;
+}
+
+.visual-stepper-controls button:hover,
+.visual-stepper-controls button[aria-pressed="true"] {
+  border-color: var(--current);
+  background: var(--current-soft);
+  color: var(--current);
+}
+
+.visual-stepper-panels {
+  min-height: 5rem;
+  padding: 1rem;
+  border-left: 3px solid var(--current);
+  background: var(--surface-subtle);
+}
+
+.visual-stepper-panels > * {
+  margin: 0;
+}
+
+.visual-stepper-panels > *[hidden] {
+  display: none;
+}
+
 .step-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -853,9 +992,19 @@ summary {
   }
 
   .position-summary,
+  .visual-flow,
   .step-flow,
   .lesson-nav {
     grid-template-columns: 1fr;
+  }
+
+  .visual-flow {
+    gap: 1rem;
+  }
+
+  .visual-flow li:not(:last-child)::after,
+  .visual-flow li:not(:last-child)::before {
+    display: none;
   }
 
   .evidence-route li {
@@ -917,9 +1066,15 @@ summary {
   .lesson-section,
   .position-summary,
   .concept-grid,
+  .visual-explainer,
   details,
   table,
   pre {
     break-inside: avoid;
+  }
+
+  .visual-stepper-panels > *[hidden] {
+    display: block;
+    margin-top: 0.75rem;
   }
 }

@@ -8,7 +8,7 @@ HTML 是持久课程界面：
 
 - `overview.html` 是课程入口和完整知识地图。
 - `lessons/NNNN-{concept-slug}.html` 是一个已教学原子节点的一页式小课。
-- `assets/course.css` 必须由 `scripts/course_tool.py init` 从本 Skill 复制，并保持与 Skill 内的版本一致。
+- `assets/course.css` 和 `assets/course.js` 必须由 `scripts/course_tool.py init` 从本 Skill 复制，并保持与 Skill 内的版本一致。
 - `course.md` 是节点 ID、依赖、证据状态、当前位置和小课路径的事实来源。
 
 编号按知识地图顺序稳定分配。已经存在的小课不得重新编号；尚未教学的节点在全览中可见但不可点击。
@@ -23,15 +23,16 @@ HTML 是持久课程界面：
 python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 ```
 
-命令会创建 `assets/` 和 `lessons/`，并复制锁定的课程样式。已有课程的样式不一致时命令会停止；完成迁移评估后才能显式使用 `--refresh-style`，且旧样式会被保留为备份。
+命令会创建 `assets/` 和 `lessons/`，并复制锁定的课程样式与交互脚本。已有课程的资源不一致时命令会停止；完成迁移评估后才能显式使用 `--refresh-style`，且旧资源会被保留为备份。
 
-从 2.0.0 恢复旧课程时，不要只改版本号：
+从 2.0.0 或 2.1.0 恢复旧课程时，不要只改版本号：
 
-1. 运行 `init --refresh-style` 更新并备份样式。
-2. 将页面模板标记更新为 2.1.0。
+1. 运行 `init --refresh-style` 更新并备份课程资源。
+2. 将页面模板标记更新为 2.2.0。
 3. 给小课声明 `data-source-mode="general"` 或 `"code"`。
-4. 补写 `.plain-first`，把源码行号和多余代码名从主叙事移入 `.source-detail`。
-5. 按通俗写作规范改掉未解释的翻译腔术语和过长复句，再运行校验。
+4. 给小课声明 `data-visual-type`；三个以上步骤、参与者、分支或状态选择合适的图，不能写 `none`。
+5. 补写 `.plain-first`，把源码行号和多余代码名从主叙事移入 `.source-detail`。
+6. 按通俗写作规范改掉未解释的翻译腔术语和过长复句，再运行校验。
 
 分别以以下文件作为结构基线：
 
@@ -45,6 +46,7 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 页面的 `lang`、栏目、导航、状态和说明跟随学习者的主要语言。中文课程默认 `zh-CN`。
 
 编写小课正文前完整读取 [通俗教学写作规范](plain-language.md)。页面必须把默认展开的“教学层”和折叠的“源码证据层”分开。
+遇到多步互动、分支、状态变化、层级或可试错参数时，还必须完整读取 [图解教学规范](visual-explanation.md)。
 
 中文页面不得显示下列英文模板栏目：
 
@@ -65,6 +67,7 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 - 这节课在全局中的位置
 - 学完你能做到
 - 先建立一个模型
+- 先看一张图
 - 它如何运作
 - 跟着完整示例走一遍
 - 理解检查
@@ -111,12 +114,13 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 3. “学完你能做到”：一个可观察结果。
 4. `.plain-first`“一句话先懂”：不用源码路径、行号或新术语，说清“谁做什么、为什么、结果怎样”。
 5. “先建立一个模型”：从熟悉场景进入，只引入当前判断需要的最少概念。
-6. “它如何运作”：先写普通话动作链；源码型课程把每一步的源码位置与内部原名放入 `<details class="source-detail">`。
-7. “跟着完整示例走一遍”：先走业务或任务故事，再折叠展示源码对照；不省略关键选择。
-8. “理解检查”：一个机制问题和一个迁移问题；各自的提示或标准放入折叠的 `<details>`。
-9. “要点回顾”：核心判断和常见边界或误区。
-10. “参考资料”：关键论断附近有直接来源，底部只保留实际使用的精简来源。
-11. 上一课、课程全览和下一课导航；下一课不存在时只说明原因，不创建空链接。
+6. “先看一张图”：图前的 `.visual-intro` 说明看什么，图后的 `.visual-takeaway` 点出关键关系；图型必须匹配内容。
+7. “它如何运作”：先写普通话动作链；源码型课程把每一步的源码位置与内部原名放入 `<details class="source-detail">`。
+8. “跟着完整示例走一遍”：先走业务或任务故事，再折叠展示源码对照；不省略关键选择。
+9. “理解检查”：一个机制问题和一个迁移问题；各自的提示或标准放入折叠的 `<details>`。
+10. “要点回顾”：核心判断和常见边界或误区。
+11. “参考资料”：关键论断附近有直接来源，底部只保留实际使用的精简来源。
+12. 上一课、课程全览和下一课导航；下一课不存在时只说明原因，不创建空链接。
 
 主叙事隐藏所有 `<code>` 和 `.source-detail` 后仍须完整。普通段落一段只讲一条因果关系，最多保留两个必要代码标识符；文件路径和行号不得直接塞入教学段落。步骤标题写成中文动作句，不写成模块名、API 名和英文内部词的拼盘。
 
@@ -128,22 +132,35 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
 
 ## 视觉系统
 
-- 只能链接初始化生成的 `assets/course.css`。
+- 只能链接初始化生成的 `assets/course.css` 和 `assets/course.js`。
 - 不得使用内联 `<style>`、远程字体、CDN、框架或必需的远程脚本。
-- 不得在课程目录中重写基础 CSS。需要新组件时先改本 Skill 的 CSS 和模板，并通过版本迁移同步。
+- 不得在课程目录中重写基础 CSS 或脚本。需要新组件时先改本 Skill 的资源和模板，并通过版本迁移同步。
 - 正文行长保持约 65–75 个字符，默认使用模板的 68ch。
 - 表格、代码、知识图可以用 `.wide` 扩展，普通正文不得铺满宽屏。
 - 用连接线、证据轨迹和留白表达结构，避免同尺寸卡片墙和装饰性阴影。
 - 保持语义化 HTML、UTF-8、viewport、正确标题顺序、键盘焦点、触控目标、移动端重排、减少动态效果和打印样式。
+
+图解遵循“关系类型决定图型”：
+
+- 三个以上角色按时间交互：`sequence` 时序图。
+- 条件分支：`flow` 流程图。
+- 生命周期和可恢复状态：`state` 状态图。
+- 组成、层级和依赖：`structure` 结构图。
+- 改变输入并观察结果：`interactive` 交互图。
+- 一步或两步的简单事实：`none`，不为了形式强行配图。
+
+静态图使用语义化 HTML 或带 `<title>`、`<desc>` 的内嵌 SVG。交互图使用 `.visual-stepper`、原生按钮和锁定的本地脚本；不能把关键知识藏在脚本里。每张图前后分别提供“看图提示”和“读图重点”，中文标签保持短而具体。
 
 ## 机器可读标记
 
 用于防止状态漂移：
 
 - `overview.html` 的 `<body>` 包含 `data-current-node` 和 `data-course-progress`。
-- 小课 `<body>` 包含 `data-node-id`、`data-state`、`data-progress` 和 `data-source-mode`。
+- 小课 `<body>` 包含 `data-node-id`、`data-state`、`data-progress`、`data-source-mode` 和 `data-visual-type`。
 - `data-source-mode` 使用 `general` 或 `code`；`code` 模式必须提供折叠的源码证据，`general` 模式可以删除模板中的 `.source-detail`。
-- 所有页面包含 `<meta name="teach-me-template" content="2.1.0">`。
+- `data-visual-type` 使用 `none`、`flow`、`sequence`、`state`、`structure` 或 `interactive`。
+- 三个以上 `.step-flow article` 不得声明 `none`；非 `none` 页面必须有 `.visual-explainer`、`.visual-intro` 和 `.visual-takeaway`。
+- 所有页面包含 `<meta name="teach-me-template" content="2.2.0">`。
 - `data-progress` 必须与 `data-state` 的固定映射一致。
 - `course.md` frontmatter 的 `current_node` 必须与全览一致。
 
@@ -158,7 +175,7 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
    python3 "{本 Skill 目录}/scripts/course_tool.py" validate "{课程目录}" --locale zh-CN
    ```
 
-3. 修复所有校验错误。校验覆盖模板版本、CSS 漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、源码坐标下沉、术语解释、句子长度和代码名密度。
+3. 修复所有校验错误。校验覆盖模板版本、资源漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、图型与复杂度、图前后说明、源码坐标下沉、术语解释、句子长度和代码名密度。
 4. 使用绝对路径打开页面：
    - macOS：`open "/绝对路径/overview.html" "/绝对路径/lessons/0001-node.html"`
    - Linux：每个文件运行一次 `xdg-open`
