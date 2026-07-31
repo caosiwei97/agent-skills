@@ -1,4 +1,4 @@
-/* teach-me-courseware: 2.2.0 | 离线图解交互，不承载课程知识 */
+/* teach-me-courseware: 2.3.0 | 离线图解交互，不承载课程知识 */
 (() => {
   "use strict";
 

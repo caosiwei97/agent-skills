@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="teach-me-template" content="2.2.0">
+  <meta name="teach-me-template" content="2.3.0">
   <title>{{课程名称}}｜课程全览</title>
   <link rel="stylesheet" href="assets/course.css">
 </head>
-<body data-current-node="{{当前节点 ID}}" data-course-progress="{{课程进度}}">
+<body data-current-node="{{当前节点 ID}}" data-course-progress="{{课程进度}}" data-interaction-state="{{teaching、awaiting-section-choice、paused 或 completed}}" data-pending-node="{{候选下一节点 ID；没有则留空}}">
   <a class="skip-link" href="#课程正文">跳到课程正文</a>
 
   <div class="course-shell">
@@ -46,6 +46,7 @@
           <span class="state-badge" data-state="{{当前状态}}">{{当前中文状态}} · 阶段进度 {{当前节点进度}}%</span>
           <h2 id="当前位置标题">{{当前节点名称}}</h2>
           <p>{{当前节点为何重要，以及本轮具体要完成什么}}</p>
+          <p class="checkpoint-note">{{当前交互阶段，以及正在教学、等待选择、暂停或完成时的下一步}}</p>
         </div>
         <dl class="position-meta">
           <div>

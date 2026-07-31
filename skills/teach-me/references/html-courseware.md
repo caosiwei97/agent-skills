@@ -2,6 +2,16 @@
 
 创建、恢复或推进 `teach-me` 课程时必须完整读取本规范。
 
+## 目录
+
+- [产物合同](#产物合同)
+- [初始化与迁移](#初始化)
+- [课程全览](#课程全览)
+- [一页式小课](#一页式小课)
+- [视觉系统](#视觉系统)
+- [机器可读标记](#机器可读标记)
+- [生成、校验和打开](#生成校验和打开)
+
 ## 产物合同
 
 HTML 是持久课程与复习界面，不是实时教学的主流程：
@@ -25,14 +35,15 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 
 命令会创建 `assets/` 和 `lessons/`，并复制锁定的课程样式与交互脚本。已有课程的资源不一致时命令会停止；完成迁移评估后才能显式使用 `--refresh-style`，且旧资源会被保留为备份。
 
-从 2.0.0 或 2.1.0 恢复旧课程时，不要只改版本号：
+从 2.2.0 或更早版本恢复旧课程时，不要只改版本号：
 
 1. 运行 `init --refresh-style` 更新并备份课程资源。
-2. 将页面模板标记更新为 2.2.0。
-3. 给小课声明 `data-source-mode="general"` 或 `"code"`。
-4. 给小课声明 `data-visual-type`；三个以上步骤、参与者、分支或状态选择合适的图，不能写 `none`。
-5. 补写 `.plain-first`，把源码行号和多余代码名从主叙事移入 `.source-detail`。
-6. 按通俗写作规范改掉未解释的翻译腔术语和过长复句，再运行校验。
+2. 将页面模板标记更新为 2.3.0。
+3. 在 `course.md` frontmatter 增加 `interaction_state` 和 `pending_node`；无法从事实判断上次是否已通过闸门时，使用 `paused` 并等待学习者确认。
+4. 给全览 `<body>` 增加与课程状态一致的 `data-interaction-state` 和 `data-pending-node`。
+5. 2.1.0 及更早小课补充 `data-source-mode`、`data-visual-type` 和 `.plain-first`，把源码行号和多余代码名移入 `.source-detail`。
+6. 三个以上步骤、参与者、分支或状态选择合适的图，不能写 `none`。
+7. 按通俗写作规范改掉未解释的翻译腔术语和过长复句，再运行校验。
 
 分别以以下文件作为结构基线：
 
@@ -101,8 +112,9 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 2. 全部 3–7 个原子知识节点及明确的有向依赖。
 3. 每个节点的中文状态、阶段进度和可观察学习结果。
 4. 清楚的“当前位置”以及当前节点为何重要。
-5. 已生成小课的链接；没有小课的节点不可点击，并按状态显示“正在学习”或“尚未学习”。
-6. 精简的来源时效说明和最后更新时间。
+5. 当前交互阶段：教学中、等待小节选择、已暂停或已完成；等待选择时显示候选下一节点。
+6. 已生成小课的链接；没有小课的节点不可点击，并按状态显示“正在学习”或“尚未学习”。
+7. 精简的来源时效说明和最后更新时间。
 
 知识路线必须使用连接线或等价的结构表达依赖，不能只是无关卡片的网格。状态不能只靠颜色区分。
 
@@ -157,20 +169,20 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
 
 用于防止状态漂移：
 
-- `overview.html` 的 `<body>` 包含 `data-current-node` 和 `data-course-progress`。
+- `overview.html` 的 `<body>` 包含 `data-current-node`、`data-course-progress`、`data-interaction-state` 和 `data-pending-node`；没有候选下一节点时后者为空字符串。
 - 小课 `<body>` 包含 `data-node-id`、`data-state`、`data-progress`、`data-source-mode` 和 `data-visual-type`。
 - `data-source-mode` 使用 `general` 或 `code`；`code` 模式必须提供折叠的源码证据，`general` 模式可以删除模板中的 `.source-detail`。
 - `data-visual-type` 使用 `none`、`flow`、`sequence`、`state`、`structure` 或 `interactive`。
 - 三个以上 `.step-flow article` 不得声明 `none`；非 `none` 页面必须有 `.visual-explainer`、`.visual-intro` 和 `.visual-takeaway`。
-- 所有页面包含 `<meta name="teach-me-template" content="2.2.0">`。
+- 所有页面包含 `<meta name="teach-me-template" content="2.3.0">`。
 - `data-progress` 必须与 `data-state` 的固定映射一致。
-- `course.md` frontmatter 的 `current_node` 必须与全览一致。
+- `course.md` frontmatter 的 `current_node`、`interaction_state` 和 `pending_node` 必须与全览一致。
 
 ## 生成、校验和打开
 
 完成开课摸底后、提出第一道正式教学问题之前：
 
-1. 初始化课程目录，把学习情境、能力样本和个性化决定写入 `course.md`，再生成定制全览；尚未开始教学时当前节点保持 `planned`，小课路径为 `-`。
+1. 初始化课程目录，把学习情境、能力样本和个性化决定写入 `course.md`，设置 `interaction_state: teaching`、`pending_node: null`，再生成定制全览；尚未开始教学时 `current_node` 可以保持 `planned`，小课路径为 `-`。
 2. 首次建课时使用绝对路径打开 `overview.html`；环境需要授权时请求授权，打开失败时提供绝对路径并继续教学。
 
 发生阶段晋级、学习者暂停、重要纠偏或明确查看请求时：
@@ -182,7 +194,7 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
    python3 "{本 Skill 目录}/scripts/course_tool.py" validate "{课程目录}" --locale zh-CN
    ```
 
-3. 修复所有校验错误。校验覆盖模板版本、资源漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、图型与复杂度、图前后说明、源码坐标下沉、术语解释、句子长度和代码名密度。
+3. 修复所有校验错误。校验覆盖摸底字段、节点 ID 与无环依赖、状态所需证据、交互阶段、模板版本、资源漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、图型与复杂度、图前后说明、源码坐标下沉、术语解释、句子长度和代码名密度。
 4. 默认静默保存并提供小课路径；只有学习者明确要求、暂停或到达重要里程碑时才打开，不能让浏览器动作打断问题循环。
 
 回答轮次后同步证据和全览状态，但不必每轮重写或打开小课。
