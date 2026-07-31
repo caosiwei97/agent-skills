@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""course_tool 可读性规则的最小回归测试。"""
+"""course_tool 的课程状态、依赖和可读性回归测试。"""
 
 from __future__ import annotations
 
+import io
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import course_tool
 
@@ -13,6 +19,114 @@ def parsed(html: str) -> course_tool.CourseHTMLParser:
     parser = course_tool.CourseHTMLParser()
     parser.feed(html)
     return parser
+
+
+def course_markdown(
+    *,
+    interaction_state: str = "teaching",
+    current_node: str = "n02-mechanism",
+    pending_node: str = "null",
+    dependencies: tuple[str, str, str] = (
+        "-",
+        "n01-foundation",
+        "n02-mechanism",
+    ),
+    include_application: bool = True,
+) -> str:
+    application_row = (
+        "| n01-foundation | application | 能在新场景中完成任务 | sound "
+        "| 2026-07-31 | 2026-08-07 |\n"
+        if include_application
+        else ""
+    )
+    return f"""---
+locale: zh-CN
+current_node: {current_node}
+interaction_state: {interaction_state}
+pending_node: {pending_node}
+---
+
+# 课程：测试课程
+
+## 学习任务
+能在真实情境中解释并应用三个相互依赖的概念。
+
+## 开课摸底
+- 学习情境：用于解决一个真实测试任务
+- 可观察终点：独立完成测试任务并解释原因
+- 路线约束：无
+- 情境问题与回答：由初始请求提供
+- 能力样本：解释一个最小例子会发生什么
+- 样本回答与证据：学习者给出可检验解释（demonstrated）
+- 个性化决定：从机制节点展开，并使用代码测试作为练习
+
+## 知识地图
+| 节点 ID | 节点 | 依赖 | 状态 | 小课 HTML | 证据 |
+|---|---|---|---|---|---|
+| n01-foundation | 解释基础机制 | {dependencies[0]} | `can-apply` | lessons/0001-foundation.html | 三个 sound 维度 |
+| n02-mechanism | 预测机制变化 | {dependencies[1]} | `planned` | - | - |
+| n03-application | 应用完整机制 | {dependencies[2]} | `planned` | - | - |
+
+当前位置：{current_node} — 继续当前课程状态
+
+## 概念证据
+| 节点 ID | 维度 | 证据 | 质量 | 展示日期 | 建议复习 |
+|---|---|---|---|---|---|
+| n01-foundation | mechanism | 能解释关键因果 | sound | 2026-07-31 | 2026-08-07 |
+| n01-foundation | prediction | 能预测条件变化 | sound | 2026-07-31 | 2026-08-07 |
+{application_row}
+## 下一步
+根据 interaction_state 决定继续教学或等待选择。
+"""
+
+
+def overview_html(
+    *,
+    current_node: str = "n02-mechanism",
+    interaction_state: str = "teaching",
+    pending_node: str = "",
+) -> str:
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="teach-me-template" content="2.3.0">
+  <link rel="stylesheet" href="assets/course.css">
+  <title>测试课程｜课程全览</title>
+</head>
+<body data-current-node="{current_node}" data-course-progress="25"
+  data-interaction-state="{interaction_state}" data-pending-node="{pending_node}">
+  <main>
+    <ol>
+      <li data-node-id="n01-foundation"><span>会应用 · 75%</span></li>
+      <li data-node-id="n02-mechanism"><span>尚未学习 · 0%</span></li>
+      <li data-node-id="n03-application"><span>尚未学习 · 0%</span></li>
+    </ol>
+  </main>
+</body>
+</html>
+"""
+
+
+def lesson_html() -> str:
+    return """<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="teach-me-template" content="2.3.0">
+  <link rel="stylesheet" href="../assets/course.css">
+  <title>基础机制｜测试课程</title>
+</head>
+<body data-node-id="n01-foundation" data-state="can-apply"
+  data-progress="75" data-source-mode="general" data-visual-type="none">
+  <main id="小课正文">
+    <p>会应用 · 75%</p>
+    <div class="plain-first"><p>学习者能解释机制，并把它用于新任务。</p></div>
+  </main>
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>
+"""
 
 
 class ReadabilityValidationTests(unittest.TestCase):
@@ -159,6 +273,187 @@ class LessonTimingTests(unittest.TestCase):
 
         self.assertEqual(1, len(errors))
         self.assertIn("没有阶段性小课", errors[0])
+
+
+class CourseValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.course_dir = Path(self.temp_dir.name)
+        with redirect_stdout(io.StringIO()):
+            result = course_tool.init_course(self.course_dir, False)
+        self.assertEqual(0, result)
+        (self.course_dir / "course.md").write_text(
+            course_markdown(),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(),
+            encoding="utf-8",
+        )
+        (self.course_dir / "lessons" / "0001-foundation.html").write_text(
+            lesson_html(),
+            encoding="utf-8",
+        )
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def validate(self) -> tuple[int, str]:
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            result = course_tool.validate_course(self.course_dir, "zh-CN")
+        return result, output.getvalue()
+
+    def test_accepts_planned_current_node_before_first_lesson(self) -> None:
+        result, output = self.validate()
+
+        self.assertEqual(0, result, output)
+
+    def test_accepts_persisted_section_gate(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-section-choice",
+                current_node="n01-foundation",
+                pending_node="n02-mechanism",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(
+                current_node="n01-foundation",
+                interaction_state="awaiting-section-choice",
+                pending_node="n02-mechanism",
+            ),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(0, result, output)
+
+    def test_rejects_can_apply_without_application_evidence(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(include_application=False),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("缺少 application/transfer 的 sound 证据", output)
+
+    def test_rejects_missing_intake_decision(self) -> None:
+        text = course_markdown().replace(
+            "- 个性化决定：从机制节点展开，并使用代码测试作为练习\n",
+            "",
+        )
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("开课摸底缺少有效的“个性化决定”", output)
+
+    def test_rejects_dependency_cycle(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                dependencies=(
+                    "n03-application",
+                    "n01-foundation",
+                    "n02-mechanism",
+                )
+            ),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("知识地图依赖成环", output)
+
+    def test_rejects_duplicate_node_ids(self) -> None:
+        text = course_markdown().replace(
+            "| n03-application | 应用完整机制",
+            "| n02-mechanism | 应用完整机制",
+        )
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("节点 ID 重复：n02-mechanism", output)
+
+    def test_rejects_gate_without_pending_node(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-section-choice",
+                current_node="n01-foundation",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(
+                current_node="n01-foundation",
+                interaction_state="awaiting-section-choice",
+            ),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn(
+            "awaiting-section-choice 必须提供 pending_node",
+            output,
+        )
+
+    def test_rejects_overview_interaction_state_drift(self) -> None:
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="paused"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn(
+            "data-interaction-state 与 course.md 的 interaction_state 不一致",
+            output,
+        )
+
+    def test_rejects_lesson_path_outside_lessons_directory(self) -> None:
+        text = course_markdown().replace(
+            "lessons/0001-foundation.html",
+            "../0001-foundation.html",
+        )
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("小课路径必须直接位于 lessons/", output)
+
+    def test_init_copies_current_courseware_version(self) -> None:
+        self.assertIn(
+            "teach-me-courseware: 2.3.0",
+            (self.course_dir / "assets" / "course.css").read_text(
+                encoding="utf-8"
+            ),
+        )
+        self.assertIn(
+            "teach-me-courseware: 2.3.0",
+            (self.course_dir / "assets" / "course.js").read_text(
+                encoding="utf-8"
+            ),
+        )
+
+
+class PackageBoundaryTests(unittest.TestCase):
+    def test_skill_root_does_not_bundle_learner_profile(self) -> None:
+        self.assertFalse(
+            (course_tool.SKILL_ROOT / "learner-profile.md").exists(),
+            "学习画像必须保存在课程工作区，不能打包进 Skill",
+        )
 
 
 if __name__ == "__main__":

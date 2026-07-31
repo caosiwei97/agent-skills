@@ -20,7 +20,7 @@ BUNDLED_CSS = SKILL_ROOT / "assets" / "course.css"
 BUNDLED_JS = SKILL_ROOT / "assets" / "course.js"
 OVERVIEW_TEMPLATE = SKILL_ROOT / "assets" / "overview.template.html"
 LESSON_TEMPLATE = SKILL_ROOT / "assets" / "lesson.template.html"
-TEMPLATE_VERSION = "2.2.0"
+TEMPLATE_VERSION = "2.3.0"
 
 STATE_PROGRESS = {
     "planned": 0,
@@ -92,6 +92,45 @@ VISUAL_TYPES = {
     "interactive",
 }
 
+INTERACTION_STATES = {
+    "teaching",
+    "awaiting-section-choice",
+    "paused",
+    "completed",
+}
+
+EMPTY_NODE_VALUES = {"", "-", "—", "null", "~", "none"}
+NODE_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
+
+MECHANISM_DIMENSIONS = {"mechanism", "explanation", "机制", "解释"}
+SECONDARY_DIMENSIONS = {
+    "prediction",
+    "boundary",
+    "comparison",
+    "discrimination",
+    "预测",
+    "边界",
+    "比较",
+    "辨别",
+}
+APPLICATION_DIMENSIONS = {
+    "application",
+    "transfer",
+    "应用",
+    "迁移",
+    "真实作品",
+}
+DURABLE_DIMENSIONS = {
+    "durable",
+    "retention",
+    "review",
+    "巩固",
+    "保持",
+    "复习",
+    "间隔",
+}
+SOUND_QUALITIES = {"sound", "strong", "reliable", "可靠", "强"}
+
 
 def lesson_required_for_state(state: str) -> bool:
     return state in LESSON_REQUIRED_STATES
@@ -104,6 +143,7 @@ def validate_node_lesson_paths(
     errors: list[str],
 ) -> None:
     lesson_paths: set[str] = set()
+    lessons_root = (course_dir / "lessons").resolve()
     for node in nodes:
         lesson_value = node["lesson"]
         if node["state"] == "planned":
@@ -123,7 +163,13 @@ def validate_node_lesson_paths(
         if lesson_value in lesson_paths:
             errors.append(f"{course_file}: 多个节点共用小课 {lesson_value}")
         lesson_paths.add(lesson_value)
-        if not (course_dir / lesson_value).is_file():
+        lesson_target = (course_dir / lesson_value).resolve()
+        if lesson_target.parent != lessons_root:
+            errors.append(
+                f"{course_file}: 小课路径必须直接位于 lessons/：{lesson_value}"
+            )
+            continue
+        if not lesson_target.is_file():
             errors.append(f"{course_file}: 小课文件不存在：{lesson_value}")
 
 
@@ -433,6 +479,56 @@ def extract_frontmatter_value(course_text: str, key: str) -> str | None:
     return value_match.group(1).strip() if value_match else None
 
 
+def extract_markdown_section(course_text: str, heading: str) -> str:
+    match = re.search(
+        rf"^##\s+{re.escape(heading)}\s*$\n(?P<body>.*?)(?=^##\s+|\Z)",
+        course_text,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    return match.group("body") if match else ""
+
+
+def extract_list_field(section_text: str, label: str) -> str | None:
+    match = re.search(
+        rf"^\s*-\s*{re.escape(label)}\s*[：:]\s*(.*?)\s*$",
+        section_text,
+        flags=re.MULTILINE,
+    )
+    return match.group(1).strip() if match else None
+
+
+def has_meaningful_value(value: str | None) -> bool:
+    if value is None:
+        return False
+    compact = value.strip()
+    if compact.lower() in EMPTY_NODE_VALUES or compact in {"尚未填写", "待填写"}:
+        return False
+    return not re.fullmatch(r"\{[^{}]*\}|\{\{[^{}]*\}\}", compact)
+
+
+def validate_intake(
+    course_file: Path,
+    course_text: str,
+    errors: list[str],
+) -> None:
+    section = extract_markdown_section(course_text, "开课摸底")
+    if not section:
+        errors.append(f"{course_file}: 缺少“开课摸底”章节")
+        return
+
+    required_fields = (
+        "学习情境",
+        "可观察终点",
+        "能力样本",
+        "样本回答与证据",
+        "个性化决定",
+    )
+    for field in required_fields:
+        value = extract_list_field(section, field)
+        if not has_meaningful_value(value):
+            errors.append(f"{course_file}: 开课摸底缺少有效的“{field}”")
+
+
 def parse_learning_map(course_text: str) -> list[dict[str, str]]:
     nodes: list[dict[str, str]] = []
     in_map = False
@@ -468,6 +564,232 @@ def parse_learning_map(course_text: str) -> list[dict[str, str]]:
             }
         )
     return nodes
+
+
+def parse_evidence_table(course_text: str) -> list[dict[str, str]]:
+    entries: list[dict[str, str]] = []
+    section = extract_markdown_section(course_text, "概念证据")
+    for raw_line in section.splitlines():
+        line = raw_line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) < 6:
+            continue
+        if cells[0] in {"节点 ID", "---"} or set(cells[0]) <= {"-", ":"}:
+            continue
+        entries.append(
+            {
+                "id": cells[0].strip("`"),
+                "dimension": cells[1].strip("`"),
+                "evidence": cells[2],
+                "quality": cells[3].strip("`").lower(),
+                "date": cells[4],
+                "review": cells[5],
+            }
+        )
+    return entries
+
+
+def parse_dependencies(value: str) -> list[str]:
+    compact = value.strip().strip("`")
+    if compact.lower() in EMPTY_NODE_VALUES:
+        return []
+    return [
+        item.strip().strip("`")
+        for item in re.split(r"[,，、\s]+", compact)
+        if item.strip().strip("`")
+    ]
+
+
+def validate_learning_map(
+    course_file: Path,
+    nodes: list[dict[str, str]],
+    errors: list[str],
+) -> dict[str, dict[str, str]]:
+    node_ids = [node["id"] for node in nodes]
+    duplicates = sorted(
+        node_id for node_id in set(node_ids) if node_ids.count(node_id) > 1
+    )
+    for node_id in duplicates:
+        errors.append(f"{course_file}: 节点 ID 重复：{node_id}")
+
+    node_by_id = {node["id"]: node for node in nodes}
+    for node in nodes:
+        if not NODE_ID_PATTERN.fullmatch(node["id"]):
+            errors.append(
+                f"{course_file}: 节点 ID 只能使用小写 ASCII 字母、数字和连字符："
+                f"{node['id']!r}"
+            )
+        dependencies = parse_dependencies(node["depends_on"])
+        for dependency in dependencies:
+            if dependency == node["id"]:
+                errors.append(f"{course_file}: 节点 {node['id']} 不能依赖自身")
+            elif dependency not in node_by_id:
+                errors.append(
+                    f"{course_file}: 节点 {node['id']} 依赖不存在的节点 "
+                    f"{dependency}"
+                )
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(node_id: str, trail: list[str]) -> None:
+        if node_id in visiting:
+            cycle_start = trail.index(node_id) if node_id in trail else 0
+            cycle = trail[cycle_start:] + [node_id]
+            errors.append(
+                f"{course_file}: 知识地图依赖成环：{' -> '.join(cycle)}"
+            )
+            return
+        if node_id in visited or node_id not in node_by_id:
+            return
+        visiting.add(node_id)
+        trail.append(node_id)
+        for dependency in parse_dependencies(node_by_id[node_id]["depends_on"]):
+            visit(dependency, trail)
+        trail.pop()
+        visiting.remove(node_id)
+        visited.add(node_id)
+
+    for node_id in node_by_id:
+        visit(node_id, [])
+    return node_by_id
+
+
+def evidence_matches(dimension: str, aliases: set[str]) -> bool:
+    lowered = dimension.lower()
+    return any(alias.lower() in lowered for alias in aliases)
+
+
+def validate_evidence(
+    course_file: Path,
+    nodes: list[dict[str, str]],
+    entries: list[dict[str, str]],
+    errors: list[str],
+) -> None:
+    node_ids = {node["id"] for node in nodes}
+    for entry in entries:
+        if entry["id"] not in node_ids:
+            errors.append(
+                f"{course_file}: 概念证据引用不存在的节点 {entry['id']}"
+            )
+        if not has_meaningful_value(entry["evidence"]):
+            errors.append(
+                f"{course_file}: 节点 {entry['id']} 的证据内容为空或仍是占位符"
+            )
+
+    for node in nodes:
+        state = node["state"]
+        if state in {"planned", "introduced"}:
+            continue
+        sound_entries = [
+            entry
+            for entry in entries
+            if entry["id"] == node["id"]
+            and entry["quality"] in SOUND_QUALITIES
+            and has_meaningful_value(entry["evidence"])
+        ]
+        requirements: list[tuple[str, set[str]]] = [
+            ("mechanism", MECHANISM_DIMENSIONS),
+            ("prediction/boundary/comparison/discrimination", SECONDARY_DIMENSIONS),
+        ]
+        if state in {"can-apply", "durable"}:
+            requirements.append(("application/transfer", APPLICATION_DIMENSIONS))
+        if state == "durable":
+            requirements.append(("durable/retention/review", DURABLE_DIMENSIONS))
+
+        for label, aliases in requirements:
+            if not any(
+                evidence_matches(entry["dimension"], aliases)
+                for entry in sound_entries
+            ):
+                errors.append(
+                    f"{course_file}: 节点 {node['id']} 状态为 {state}，"
+                    f"缺少 {label} 的 sound 证据"
+                )
+
+
+def normalized_node_value(value: str | None) -> str | None:
+    if value is None:
+        return None
+    compact = value.strip().strip("\"'")
+    return None if compact.lower() in EMPTY_NODE_VALUES else compact
+
+
+def validate_interaction_state(
+    course_file: Path,
+    nodes: list[dict[str, str]],
+    node_by_id: dict[str, dict[str, str]],
+    current_node: str | None,
+    interaction_state: str | None,
+    pending_node: str | None,
+    errors: list[str],
+) -> None:
+    if interaction_state not in INTERACTION_STATES:
+        errors.append(
+            f"{course_file}: interaction_state 必须是 "
+            "teaching、awaiting-section-choice、paused 或 completed，"
+            f"实际为 {interaction_state!r}"
+        )
+        return
+
+    if pending_node and pending_node not in node_by_id:
+        errors.append(
+            f"{course_file}: pending_node {pending_node!r} 不在知识地图中"
+        )
+
+    if interaction_state == "teaching" and pending_node:
+        errors.append(f"{course_file}: teaching 状态下 pending_node 必须为空")
+
+    if interaction_state == "awaiting-section-choice":
+        if not current_node or current_node not in node_by_id:
+            return
+        if node_by_id[current_node]["state"] not in {"can-apply", "durable"}:
+            errors.append(
+                f"{course_file}: awaiting-section-choice 要求当前节点至少 "
+                "达到 can-apply"
+            )
+        if not pending_node:
+            errors.append(
+                f"{course_file}: awaiting-section-choice 必须提供 pending_node"
+            )
+        elif pending_node in node_by_id:
+            if pending_node == current_node:
+                errors.append(
+                    f"{course_file}: pending_node 不能与 current_node 相同"
+                )
+            if node_by_id[pending_node]["state"] != "planned":
+                errors.append(
+                    f"{course_file}: pending_node {pending_node} 必须仍为 planned"
+                )
+            unmet = [
+                dependency
+                for dependency in parse_dependencies(
+                    node_by_id[pending_node]["depends_on"]
+                )
+                if dependency in node_by_id
+                and node_by_id[dependency]["state"]
+                not in {"can-apply", "durable"}
+            ]
+            if unmet:
+                errors.append(
+                    f"{course_file}: pending_node {pending_node} 仍有未满足依赖："
+                    f"{', '.join(unmet)}"
+                )
+
+    if interaction_state == "completed":
+        if pending_node:
+            errors.append(f"{course_file}: completed 状态下 pending_node 必须为空")
+        incomplete = [
+            node["id"]
+            for node in nodes
+            if node["state"] not in {"can-apply", "durable"}
+        ]
+        if incomplete:
+            errors.append(
+                f"{course_file}: completed 仍有未完成节点：{', '.join(incomplete)}"
+            )
 
 
 def is_remote_reference(value: str) -> bool:
@@ -628,6 +950,12 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
     course_text = course_file.read_text(encoding="utf-8")
     locale = extract_frontmatter_value(course_text, "locale")
     current_node = extract_frontmatter_value(course_text, "current_node")
+    interaction_state = extract_frontmatter_value(
+        course_text, "interaction_state"
+    )
+    pending_node = normalized_node_value(
+        extract_frontmatter_value(course_text, "pending_node")
+    )
     if locale != expected_locale:
         errors.append(
             f"{course_file}: frontmatter locale 应为 {expected_locale!r}，"
@@ -636,16 +964,28 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
     if not current_node:
         errors.append(f"{course_file}: frontmatter 缺少 current_node")
 
+    validate_intake(course_file, course_text, errors)
+
     nodes = parse_learning_map(course_text)
     if not 3 <= len(nodes) <= 7:
         errors.append(
             f"{course_file}: 知识地图应有 3–7 个可独立验证节点，实际解析到 {len(nodes)} 个"
         )
-    node_by_id = {node["id"]: node for node in nodes}
+    node_by_id = validate_learning_map(course_file, nodes, errors)
     if current_node and current_node not in node_by_id:
         errors.append(f"{course_file}: current_node {current_node!r} 不在知识地图中")
-    elif current_node and node_by_id[current_node]["state"] == "planned":
-        errors.append(f"{course_file}: current_node 不能指向尚未学习节点 {current_node}")
+
+    evidence_entries = parse_evidence_table(course_text)
+    validate_evidence(course_file, nodes, evidence_entries, errors)
+    validate_interaction_state(
+        course_file,
+        nodes,
+        node_by_id,
+        current_node,
+        interaction_state,
+        pending_node,
+        errors,
+    )
 
     validate_node_lesson_paths(course_dir, course_file, nodes, errors)
 
@@ -662,6 +1002,23 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
         if current_node and overview_parser.body_attrs.get("data-current-node") != current_node:
             errors.append(
                 f"{overview}: data-current-node 与 course.md 的 current_node 不一致"
+            )
+        if (
+            interaction_state
+            and overview_parser.body_attrs.get("data-interaction-state")
+            != interaction_state
+        ):
+            errors.append(
+                f"{overview}: data-interaction-state 与 course.md 的 "
+                "interaction_state 不一致"
+            )
+        overview_pending_node = normalized_node_value(
+            overview_parser.body_attrs.get("data-pending-node")
+        )
+        if overview_pending_node != pending_node:
+            errors.append(
+                f"{overview}: data-pending-node 与 course.md 的 pending_node "
+                "不一致"
             )
 
         if nodes:
@@ -699,7 +1056,9 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
         lesson_value = node["lesson"]
         if lesson_value in {"-", "—", ""}:
             continue
-        lesson_path = course_dir / lesson_value
+        lesson_path = (course_dir / lesson_value).resolve()
+        if lesson_path.parent != lessons_dir.resolve():
+            continue
         if not lesson_path.is_file():
             continue
         parser = validate_html_file(
@@ -737,6 +1096,8 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
             (course_dir / node["lesson"]).resolve()
             for node in nodes
             if node["lesson"] not in {"-", "—", ""}
+            and (course_dir / node["lesson"]).resolve().parent
+            == lessons_dir.resolve()
         }
         for lesson in lessons_dir.glob("*.html"):
             if lesson.resolve() not in registered:
