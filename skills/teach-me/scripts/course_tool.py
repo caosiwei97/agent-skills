@@ -94,9 +94,17 @@ VISUAL_TYPES = {
 
 INTERACTION_STATES = {
     "teaching",
+    "awaiting-ready",
+    "awaiting-answer",
     "awaiting-section-choice",
     "paused",
     "completed",
+}
+
+PENDING_PROMPT_TYPES = {
+    "readiness",
+    "capability-question",
+    "section-choice",
 }
 
 EMPTY_NODE_VALUES = {"", "-", "—", "null", "~", "none"}
@@ -724,12 +732,14 @@ def validate_interaction_state(
     current_node: str | None,
     interaction_state: str | None,
     pending_node: str | None,
+    pending_prompt: str | None,
     errors: list[str],
 ) -> None:
     if interaction_state not in INTERACTION_STATES:
         errors.append(
             f"{course_file}: interaction_state 必须是 "
-            "teaching、awaiting-section-choice、paused 或 completed，"
+            "teaching、awaiting-ready、awaiting-answer、"
+            "awaiting-section-choice、paused 或 completed，"
             f"实际为 {interaction_state!r}"
         )
         return
@@ -739,8 +749,13 @@ def validate_interaction_state(
             f"{course_file}: pending_node {pending_node!r} 不在知识地图中"
         )
 
-    if interaction_state == "teaching" and pending_node:
-        errors.append(f"{course_file}: teaching 状态下 pending_node 必须为空")
+    if (
+        interaction_state in {"teaching", "awaiting-ready", "awaiting-answer"}
+        and pending_node
+    ):
+        errors.append(
+            f"{course_file}: {interaction_state} 状态下 pending_node 必须为空"
+        )
 
     if interaction_state == "awaiting-section-choice":
         if not current_node or current_node not in node_by_id:
@@ -790,6 +805,81 @@ def validate_interaction_state(
             errors.append(
                 f"{course_file}: completed 仍有未完成节点：{', '.join(incomplete)}"
             )
+
+
+def validate_pending_interaction(
+    course_file: Path,
+    course_text: str,
+    interaction_state: str | None,
+    pending_prompt: str | None,
+    errors: list[str],
+) -> None:
+    section = extract_markdown_section(course_text, "待处理交互")
+    if not section:
+        errors.append(f"{course_file}: 缺少“待处理交互”章节")
+        return
+
+    prompt_id = normalized_node_value(extract_list_field(section, "ID"))
+    prompt_type = extract_list_field(section, "类型")
+    prompt_text = extract_list_field(section, "提示")
+    target_evidence = extract_list_field(section, "目标证据")
+
+    expected_type = {
+        "awaiting-ready": "readiness",
+        "awaiting-answer": "capability-question",
+        "awaiting-section-choice": "section-choice",
+    }.get(interaction_state)
+
+    if expected_type and not pending_prompt:
+        errors.append(
+            f"{course_file}: {interaction_state} 必须提供 pending_prompt"
+        )
+        return
+
+    if not pending_prompt:
+        if (
+            prompt_id
+            or has_meaningful_value(prompt_type)
+            or has_meaningful_value(prompt_text)
+            or has_meaningful_value(target_evidence)
+        ):
+            errors.append(
+                f"{course_file}: pending_prompt 为空，但“待处理交互”仍有"
+                "未关闭的提示"
+            )
+        return
+
+    if not NODE_ID_PATTERN.fullmatch(pending_prompt):
+        errors.append(
+            f"{course_file}: pending_prompt 只能使用小写 ASCII 字母、"
+            f"数字和连字符：{pending_prompt!r}"
+        )
+    if prompt_id != pending_prompt:
+        errors.append(
+            f"{course_file}: pending_prompt 与“待处理交互”的 ID 不一致"
+        )
+    if prompt_type not in PENDING_PROMPT_TYPES:
+        errors.append(
+            f"{course_file}: 待处理交互类型必须是 readiness、"
+            "capability-question 或 section-choice"
+        )
+    if expected_type and prompt_type != expected_type:
+        errors.append(
+            f"{course_file}: {interaction_state} 要求待处理交互类型为 "
+            f"{expected_type}"
+        )
+    if not has_meaningful_value(prompt_text):
+        errors.append(f"{course_file}: 待处理交互缺少有效的“提示”")
+    if prompt_type == "capability-question" and not has_meaningful_value(
+        target_evidence
+    ):
+        errors.append(
+            f"{course_file}: capability-question 缺少有效的“目标证据”"
+        )
+    if interaction_state in {"teaching", "completed"}:
+        errors.append(
+            f"{course_file}: {interaction_state} 状态下 pending_prompt 必须为空"
+        )
 
 
 def is_remote_reference(value: str) -> bool:
@@ -956,6 +1046,8 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
     pending_node = normalized_node_value(
         extract_frontmatter_value(course_text, "pending_node")
     )
+    pending_prompt_raw = extract_frontmatter_value(course_text, "pending_prompt")
+    pending_prompt = normalized_node_value(pending_prompt_raw)
     if locale != expected_locale:
         errors.append(
             f"{course_file}: frontmatter locale 应为 {expected_locale!r}，"
@@ -963,6 +1055,8 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
         )
     if not current_node:
         errors.append(f"{course_file}: frontmatter 缺少 current_node")
+    if pending_prompt_raw is None:
+        errors.append(f"{course_file}: frontmatter 缺少 pending_prompt")
 
     validate_intake(course_file, course_text, errors)
 
@@ -984,6 +1078,14 @@ def validate_course(course_dir: Path, expected_locale: str) -> int:
         current_node,
         interaction_state,
         pending_node,
+        pending_prompt,
+        errors,
+    )
+    validate_pending_interaction(
+        course_file,
+        course_text,
+        interaction_state,
+        pending_prompt,
         errors,
     )
 

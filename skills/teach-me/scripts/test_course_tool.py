@@ -26,6 +26,10 @@ def course_markdown(
     interaction_state: str = "teaching",
     current_node: str = "n02-mechanism",
     pending_node: str = "null",
+    pending_prompt: str = "null",
+    pending_type: str | None = None,
+    pending_text: str = "先看完这一小段；看完回复继续，有疑问直接问。",
+    target_evidence: str = "-",
     dependencies: tuple[str, str, str] = (
         "-",
         "n01-foundation",
@@ -39,11 +43,18 @@ def course_markdown(
         if include_application
         else ""
     )
+    pending_section = "无"
+    if pending_prompt != "null":
+        pending_section = f"""- ID：{pending_prompt}
+- 类型：{pending_type or "readiness"}
+- 提示：{pending_text}
+- 目标证据：{target_evidence}"""
     return f"""---
 locale: zh-CN
 current_node: {current_node}
 interaction_state: {interaction_state}
 pending_node: {pending_node}
+pending_prompt: {pending_prompt}
 ---
 
 # 课程：测试课程
@@ -75,6 +86,9 @@ pending_node: {pending_node}
 | n01-foundation | mechanism | 能解释关键因果 | sound | 2026-07-31 | 2026-08-07 |
 | n01-foundation | prediction | 能预测条件变化 | sound | 2026-07-31 | 2026-08-07 |
 {application_row}
+## 待处理交互
+{pending_section}
+
 ## 下一步
 根据 interaction_state 决定继续教学或等待选择。
 """
@@ -315,6 +329,9 @@ class CourseValidationTests(unittest.TestCase):
                 interaction_state="awaiting-section-choice",
                 current_node="n01-foundation",
                 pending_node="n02-mechanism",
+                pending_prompt="section-n01-foundation-001",
+                pending_type="section-choice",
+                pending_text="这一节还有疑问吗？没有的话继续下一节。",
             ),
             encoding="utf-8",
         )
@@ -330,6 +347,142 @@ class CourseValidationTests(unittest.TestCase):
         result, output = self.validate()
 
         self.assertEqual(0, result, output)
+
+    def test_accepts_persisted_readiness_gate(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-ready",
+                pending_prompt="ready-n02-mechanism-001",
+                pending_type="readiness",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="awaiting-ready"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(0, result, output)
+
+    def test_accepts_persisted_capability_question(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-answer",
+                pending_prompt="q-n02-mechanism-001",
+                pending_type="capability-question",
+                pending_text="如果输入条件改变，系统下一步会怎样？为什么？",
+                target_evidence="prediction",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="awaiting-answer"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(0, result, output)
+
+    def test_rejects_awaiting_answer_without_pending_prompt(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(interaction_state="awaiting-answer"),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="awaiting-answer"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("awaiting-answer 必须提供 pending_prompt", output)
+
+    def test_rejects_missing_pending_prompt_frontmatter(self) -> None:
+        text = course_markdown().replace("pending_prompt: null\n", "")
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("frontmatter 缺少 pending_prompt", output)
+
+    def test_rejects_missing_pending_interaction_section(self) -> None:
+        text = course_markdown().replace(
+            "## 待处理交互\n无\n\n",
+            "",
+        )
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn("缺少“待处理交互”章节", output)
+
+    def test_rejects_closed_prompt_with_leftover_interaction(self) -> None:
+        text = course_markdown().replace(
+            "## 待处理交互\n无",
+            """## 待处理交互
+- 类型：readiness
+- 提示：先看完再继续。""",
+        )
+        (self.course_dir / "course.md").write_text(text, encoding="utf-8")
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn(
+            "pending_prompt 为空，但“待处理交互”仍有未关闭的提示",
+            output,
+        )
+
+    def test_rejects_capability_question_without_target_evidence(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-answer",
+                pending_prompt="q-n02-mechanism-001",
+                pending_type="capability-question",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="awaiting-answer"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn(
+            "capability-question 缺少有效的“目标证据”",
+            output,
+        )
+
+    def test_rejects_readiness_gate_with_question_type(self) -> None:
+        (self.course_dir / "course.md").write_text(
+            course_markdown(
+                interaction_state="awaiting-ready",
+                pending_prompt="ready-n02-mechanism-001",
+                pending_type="capability-question",
+                target_evidence="prediction",
+            ),
+            encoding="utf-8",
+        )
+        (self.course_dir / "overview.html").write_text(
+            overview_html(interaction_state="awaiting-ready"),
+            encoding="utf-8",
+        )
+
+        result, output = self.validate()
+
+        self.assertEqual(1, result)
+        self.assertIn(
+            "awaiting-ready 要求待处理交互类型为 readiness",
+            output,
+        )
 
     def test_rejects_can_apply_without_application_evidence(self) -> None:
         (self.course_dir / "course.md").write_text(
@@ -388,6 +541,9 @@ class CourseValidationTests(unittest.TestCase):
             course_markdown(
                 interaction_state="awaiting-section-choice",
                 current_node="n01-foundation",
+                pending_prompt="section-n01-foundation-001",
+                pending_type="section-choice",
+                pending_text="这一节还有疑问吗？没有的话继续下一节。",
             ),
             encoding="utf-8",
         )
