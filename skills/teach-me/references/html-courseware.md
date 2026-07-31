@@ -39,7 +39,7 @@ python3 "{本 Skill 目录}/scripts/course_tool.py" init "{课程目录}"
 
 1. 运行 `init --refresh-style` 更新并备份课程资源。
 2. 将页面模板标记更新为 2.3.0。
-3. 在 `course.md` frontmatter 增加 `interaction_state` 和 `pending_node`；无法从事实判断上次是否已通过闸门时，使用 `paused` 并等待学习者确认。
+3. 在 `course.md` frontmatter 增加 `interaction_state`、`pending_node` 和 `pending_prompt`，并增加“待处理交互”章节；无法判断学习者是否已读完上次内容时，创建 `readiness` 提示并使用 `awaiting-ready`。
 4. 给全览 `<body>` 增加与课程状态一致的 `data-interaction-state` 和 `data-pending-node`。
 5. 2.1.0 及更早小课补充 `data-source-mode`、`data-visual-type` 和 `.plain-first`，把源码行号和多余代码名移入 `.source-detail`。
 6. 三个以上步骤、参与者、分支或状态选择合适的图，不能写 `none`。
@@ -176,13 +176,13 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
 - 三个以上 `.step-flow article` 不得声明 `none`；非 `none` 页面必须有 `.visual-explainer`、`.visual-intro` 和 `.visual-takeaway`。
 - 所有页面包含 `<meta name="teach-me-template" content="2.3.0">`。
 - `data-progress` 必须与 `data-state` 的固定映射一致。
-- `course.md` frontmatter 的 `current_node`、`interaction_state` 和 `pending_node` 必须与全览一致。
+- `course.md` frontmatter 的 `current_node`、`interaction_state` 和 `pending_node` 必须与全览一致；`pending_prompt` 及其完整内容只保存在 `course.md` 的“待处理交互”中。
 
 ## 生成、校验和打开
 
 完成开课摸底后、提出第一道正式教学问题之前：
 
-1. 初始化课程目录，把学习情境、能力样本和个性化决定写入 `course.md`，设置 `interaction_state: teaching`、`pending_node: null`，再生成定制全览；尚未开始教学时 `current_node` 可以保持 `planned`，小课路径为 `-`。
+1. 初始化课程目录，把学习情境、能力样本和个性化决定写入 `course.md`，设置 `interaction_state: teaching`、`pending_node: null`、`pending_prompt: null` 和“待处理交互：无”，再生成定制全览；尚未开始教学时 `current_node` 可以保持 `planned`，小课路径为 `-`。
 2. 首次建课时使用绝对路径打开 `overview.html`；环境需要授权时请求授权，打开失败时提供绝对路径并继续教学。
 
 发生阶段晋级、学习者暂停、重要纠偏或明确查看请求时：
@@ -194,7 +194,7 @@ HTML 中的折叠题用于离线复习。页面必须明确说明：查看提示
    python3 "{本 Skill 目录}/scripts/course_tool.py" validate "{课程目录}" --locale zh-CN
    ```
 
-3. 修复所有校验错误。校验覆盖摸底字段、节点 ID 与无环依赖、状态所需证据、交互阶段、模板版本、资源漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、图型与复杂度、图前后说明、源码坐标下沉、术语解释、句子长度和代码名密度。
+3. 修复所有校验错误。校验覆盖摸底字段、节点 ID 与无环依赖、状态所需证据、交互阶段、待处理提示及其类型、模板版本、资源漂移、语言、英文模板栏目、状态/百分比映射、节点/小课对应、当前位置、本地链接、图型与复杂度、图前后说明、源码坐标下沉、术语解释、句子长度和代码名密度。
 4. 默认静默保存并提供小课路径；只有学习者明确要求、暂停或到达重要里程碑时才打开，不能让浏览器动作打断问题循环。
 
 回答轮次后同步证据和全览状态，但不必每轮重写或打开小课。
