@@ -1,303 +1,55 @@
 ---
 name: teaching-viz
-description: "Generate interactive teaching cases from markdown source documents. Splits markdown into progressive cases with 5 output files each: executable code (index.mjs for WebContainer), knowledge articles, Mermaid diagrams, Markmap mindmaps, and standalone interactive HTML demos. For Astro + React + WebContainer teaching platforms. Triggers: 'generate teaching cases', 'create cases from markdown', 'split markdown into cases', 'visualize teaching content', 'render teaching notes', 'teaching demo', '生成教学案例', '教学可视化', '从文档生成案例', '拆分教学内容', 'generate interactive demos', 'create code examples from docs'. Actions: generate, split, create, build, render, visualize. Objects: teaching cases, knowledge articles, mermaid diagrams, mindmaps, interactive demos, executable examples, markdown source."
+description: Turn documents and system designs into progressive interactive lessons, executable simulations and a locally runnable teaching site. Use for 教学可视化、分步理解方案 and 可运行教学案例.
 ---
 
 # Teaching Viz
 
-IRON LAW: EVERY GENERATED index.mjs MUST USE mock-model — NEVER CALL A REAL LLM API. A case that requires API keys is a broken case.
-
-## Workflow
-
-```
-Teaching Viz Progress:
-
-- [ ] Step 0: Scaffold Project ⛔ BLOCKING
-  - [ ] 0.1 Check if output is inside an existing Astro project
-  - [ ] 0.2 If not: clone template and pnpm install
-- [ ] Step 1: Parse Input ⚠️ REQUIRED
-  - [ ] 1.1 Resolve source path from $ARGUMENTS
-  - [ ] 1.2 Resolve output path (default: same directory)
-  - [ ] 1.3 Handle flags: --output, --dry-run, --only <caseId>
-- [ ] Step 2: Analyze Source ⚠️ REQUIRED
-  - [ ] 2.1 Read markdown file(s)
-  - [ ] 2.2 Split by ## headings into sections
-  - [ ] 2.3 For each section: determine slug, title, group
-  - [ ] 2.4 Identify preamble (content before first ##)
-- [ ] Step 3: Confirm Plan ⚠️ REQUIRED
-  - [ ] Present case breakdown to user
-  - [ ] Show: case count, slugs, groups, files to generate
-  - [ ] Wait for explicit approval before writing
-- [ ] Step 4: Generate Cases
-  - [ ] 4.1 Create output directory structure
-  - [ ] 4.2 Copy lib/ shared modules (if not present)
-  - [ ] 4.3 For each case (in order):
-    - [ ] Generate knowledge.md
-    - [ ] Generate mindmap.md (mechanical)
-    - [ ] Generate diagram.mmd
-    - [ ] Generate index.mjs ⚠️ CRITICAL
-    - [ ] Generate interactive.html ⚠️ CRITICAL
-- [ ] Step 5: Validate ⚠️ REQUIRED
-  - [ ] 5.1 node --check every index.mjs
-  - [ ] 5.2 Verify knowledge.md is non-empty
-  - [ ] 5.3 Verify diagram.mmd is valid mermaid syntax
-  - [ ] 5.4 Verify interactive.html is well-formed HTML
-- [ ] Step 6: Report
-  - [ ] List all generated files
-  - [ ] Report any validation failures
-  - [ ] Suggest next steps (pnpm build / pnpm dev)
-- [ ] Step 0: Scaffold Project ⛔ BLOCKING
-  - [ ] 0.1 Check if output is inside an existing Astro project
-  - [ ] 0.2 If not: clone template repo and install dependencies
-```
-
-## Parameters
-
-- `$ARGUMENTS` — path to source markdown file or directory (required)
-- `--output <path>` — where to write cases (default: `cases/` sibling to source)
-- `--dry-run` — analyze and show plan only, don't write files
-- `--only <NN-slug>` — regenerate only one specific case
-
-## Step 0: Scaffold Project ⛔ BLOCKING
-
-Check if the output directory is already inside a project with `package.json` + `astro.config.mjs` + `src/`.
-
-If NOT (user is starting from scratch):
-```bash
-git clone --depth 1 https://github.com/caosiwei97/teaching-viz-template.git <output-dir>
-rm -rf <output-dir>/.git
-cd <output-dir> && pnpm install
-```
-
-If YES (user is in an existing project): skip this step, generate directly into `cases/`.
-
-After scaffold, the output directory must have:
-- `package.json` with `astro` and `react` dependencies
-- `astro.config.mjs` with COOP/COEP headers
-- `src/` with components and WebContainer hook
-- `cases/lib/` with shared mock modules
-
-## Step 1: Parse Input
-
-Ask: Does the user provide a source path? If not, ask for one.
-
-Resolve paths:
-- Source: absolute path to .md file or directory containing .md files
-- Output: `--output` flag, or `<source-parent>/cases/`
-
-## Step 2: Analyze Source
-
-Read each .md file. Split on `## ` headings (h2 level).
-
-For each section:
-1. Extract title from `## <title>` line
-2. Generate slug: `NN-english-kebab-case` (e.g., `01-sse-streaming`, `05-retry-backoff`)
-3. Determine group from content topic
-
-Ask: Does this section teach a distinct, executable concept? If it's meta-content (references, exercise lists, preamble), it still gets a case but mark it as secondary.
-
-Slug rules:
-- Two-digit prefix: `01`, `02`, ... `12`
-- English lowercase kebab-case (no Chinese in directory names)
-- Max 30 characters after prefix
-- Descriptive of the core concept
-
-Group assignment — ask: What is the primary mechanism this section teaches?
-- "流式响应" — SSE, streaming, tool call parsing, concurrent execution
-- "容错机制" — retry, backoff, heartbeat, degradation, failover
-- "运行时安全" — loop detection, token budget, truncation, agent loop skeleton
+Teach mechanisms through observable experiments. Preserve the distinction between implemented behavior, a proposal, and a simplified simulation.
 
-## Step 3: Confirm Plan ⚠️ REQUIRED
+## Establish the teaching task
 
-Present:
-```
-Source: /path/to/file.md
-Output: /path/to/cases/
-Mode: Split 1 file → N cases
+Infer source paths, learner needs and output location from the conversation before asking. Read authoritative sources and their status. Keep sources unchanged. Record precise section/line references per lesson. Never present a proposed API or table as shipped.
 
-Cases to generate:
-  01-sse-streaming        [流式响应]  "SSE 流式响应基础"
-  02-tool-call-parsing    [流式响应]  "Tool Call 流式解析"
-  ...
+Organize by prerequisite and learner question, not mechanically by Markdown headings. Combine duplicate sections and keep reference lists as supporting material. Every lesson needs a concrete situation, a question the learner can answer afterward, one principal mechanism, a normal path, a changed condition, computed results, a causal explanation and a transfer question with feedback.
 
-Files per case: index.mjs, knowledge.md, diagram.mmd, mindmap.md, interactive.html
-Shared lib: mock-model.mjs, mock-tools.mjs, utils.mjs, retry.mjs, loop-detection.mjs
+Show the course outline briefly. If autonomous generation/revision is already authorized, proceed without another approval gate. Ask only when a missing scope choice materially affects the result. --dry-run is analysis only: no writes, clone or installation.
 
-Proceed? [y/n]
-```
+## Choose a reliable runtime
 
-⚠️ Do NOT generate any files without explicit user approval.
+Read [runtime.md](references/runtime.md).
 
-## Step 4: Generate Cases
+- Portable (default): dependency-free ESM for Node and browser, static HTML/CSS/JS and a local Node HTTP server. Use for business flows, permissions, state machines and architecture.
+- Astro/WebContainer (optional): reuse compatible projects or inspect and pin the external template. Read [index-mjs-spec.md](references/index-mjs-spec.md). Do not force an Agent Loop or AI SDK onto unrelated subjects.
 
-### 4.1 knowledge.md
+No live LLM calls, secrets, business writes or shared database access in teaching simulations. Preserve existing framework choices when practical. Never remove an existing .git or replace a nonempty output directory.
 
-Extract the corresponding section from source markdown. Promote `## Title` to `# Title`.
+Run python3 scripts/scaffold.py --output /absolute/new-course from this skill directory. The bundled portable starter refuses nonempty destinations. Author course.json and cases/lib/engine.mjs. The engine exposes simulate(lessonId,input), with deterministic computed events, state, outcome and named checks. CLI and browser share that same engine.
 
-Ask: Is the content deep enough for a standalone knowledge article (500+ words)?
-- If yes: use as-is with minor formatting cleanup
-- If thin: expand with additional explanation of the concepts
+## Author the course
 
-### 4.2 mindmap.md (mechanical — no LLM judgment needed)
+Read [content-spec.md](references/content-spec.md) and [interactive-html-spec.md](references/interactive-html-spec.md). Follow the working schema in assets/portable/course.json.
 
-Extract all headings from knowledge.md. Write as pure heading hierarchy:
-```markdown
-# Root Topic
-## Sub-topic A
-### Detail A1
-### Detail A2
-## Sub-topic B
-```
+Use concise explanations in the learner’s language; do not pad to word or line quotas. Walk one example from situation through decisions to outcome. Put concrete API input/output and data relationships next to the action, with complete structures available on demand.
 
-No body text — headings only. Markmap renders this as a tree.
+Choose a visual form that exposes the mechanism: a shared commit boundary for atomic state changes, parallel copy/permission chains for sharing, or explicit identity and reference links for debug flows. Use lesson.visual in the portable starter for source-grounded object groups or computed comparisons; do not use the same generic event list as the sole explanation for every topic.
 
-### 4.3 diagram.mmd
+An injected failure must change the computed result and reveal the protected invariant. Do not disguise prerecorded output as execution. Show limits beside results: an in-memory transaction illustrates a rule, not PostgreSQL concurrency correctness.
 
-Ask: What is the best Mermaid diagram type for this concept?
-- Interaction flow → `sequenceDiagram`
-- Decision logic → `flowchart TD`
-- State transitions → `stateDiagram-v2`
-- Timeline/phases → `gantt` or `flowchart LR`
+Generate per lesson: knowledge.md (situation/mechanism/example/limits/sources), index.mjs (all experiments and assertions, nonzero exit on failure), diagram.mmd (focused Mermaid export), mindmap.md (actual article headings), interactive.html (standalone simulation and explanatory feedback). Extra support files are allowed. Use stable ASCII slugs. On --only, regenerate only the named case and required indexes, preserving authored files.
 
-Requirements:
-- Node labels in Chinese
-- Edge labels concise (2-6 chars)
-- 8-20 nodes (not too sparse, not too dense)
-- Must be valid Mermaid syntax
+Run node tools/build.mjs, node tools/validate.mjs and npm start in the generated project.
 
-### 4.4 index.mjs ⚠️ CRITICAL
+## Verify behavior and learning effect
 
-Load `references/index-mjs-spec.md` for the full specification.
+Read [validation.md](references/validation.md). Run every lesson, failure case and assertion, then production build. Check input changes, reset, repeated runs, quiz explanations, keyboard use (two consecutive steps, condition change and reset without losing focus), direct links and narrow screens in a real browser. Inspect desktop/mobile screenshots. A successful build alone is not teaching evidence.
 
-**UNIFIED SKELETON RULE**: All cases share the SAME `while(true)` agent-loop skeleton. Each case adds EXACTLY ONE new feature (a function, an `if` block, or a check). The diff between case N and case N+1 should be < 30 lines.
-
-Mark new additions with `// ═══ 本案例新增 ═══` comments.
+Parse Mermaid with a real parser/renderer when claiming Mermaid validity. The portable site draws an explicit lesson step graph; the .mmd export is separate, not a rendered Mermaid view. State untested capabilities honestly.
 
-Core rules:
-- Header JSDoc with @title, @group, @description
-- Import only from: `ai`, `zod`, `../lib/mock-model.mjs`, `../lib/mock-tools.mjs`, `../lib/utils.mjs`
-- Use `createMockModel()` or `createMultiTurnModel()` — NEVER real API calls
-- Use `streamText` from `ai` package
-- Console.log with standard prefixes: `[用户]`, `[工具调用]`, `[退出]`, `[完成]`
-- 80-200 lines
-- Wrap in `async function agentLoop() { ... } agentLoop().catch(console.error);`
-
-Ask: What ONE new mechanism does this case demonstrate?
-- Design the simplest possible addition to the base skeleton
-- A reader who understood the previous case should only need to read the new block
-
-### 4.5 interactive.html ⚠️ CRITICAL
-
-Load `references/interactive-html-spec.md` for the full specification.
-
-Core rules:
-- Single file, zero external dependencies
-- Dark theme: background #1e1e1e, text #cccccc, mono font
-- 100% height layout, no scrollbar on body
-- Button-driven simulation (user clicks to trigger)
-- Visual feedback: animations, color transitions, progress bars
-- 200-600 lines
-
-Ask: What interactive simulation would help a learner understand this concept?
-- Retry → show exponential delay growth with bar chart
-- Streaming → show tokens appearing one by one
-- Concurrency → show timeline of parallel vs serial execution
-- Loop detection → show fingerprint matching animation
-
-## Step 5: Validate ⚠️ REQUIRED
-
-```bash
-# Syntax check all generated code
-for f in <output>/*/index.mjs; do node --check "$f"; done
-```
-
-If validation fails:
-1. Fix the syntax error
-2. Re-validate
-3. Repeat until all pass
-
-Also verify:
-- Every knowledge.md has `# ` title on line 1
-- Every diagram.mmd starts with a valid diagram type keyword
-- Every interactive.html has `<!DOCTYPE html>` and `</html>`
-
-### 5.5 Self-Verification (Functional Check)
-
-After syntax passes, verify in the Astro platform:
-
-1. If Step 0 scaffolded a new project: `cd <output> && pnpm dev`
-   If inside existing project: `pnpm dev`
-2. Open http://localhost:5173
-3. For 2-3 sample cases, verify in browser:
-   - Knowledge tree shows the case with correct title/group
-   - "代码" tab displays the index.mjs with syntax highlighting
-   - Click "运行" → WebContainer produces console output
-   - "流程图" tab renders the Mermaid diagram
-   - "思维导图" tab renders the Markmap tree
-   - "交互演示" tab loads the HTML and buttons are clickable
-
-If any tab fails to render, fix the source file and re-validate.
-
-Also verify:
-- Every knowledge.md has `# ` title on line 1
-- Every diagram.mmd starts with a valid diagram type keyword
-- Every interactive.html has `<!DOCTYPE html>` and `</html>`
-
-## Anti-Patterns
-
-- **Calling real APIs in index.mjs** — IRON LAW violation. Use mock-model always.
-- **Chinese in directory names** — breaks path handling. Use English kebab-case slugs.
-- **External CDN links in interactive.html** — must be fully self-contained.
-- **Copy-pasting source markdown as knowledge.md without promotion** — must promote ## to #.
-- **Mindmap with body text** — mindmap.md is headings ONLY, no paragraphs.
-- **Diagram with >20 nodes** — becomes unreadable. Focus on the core flow.
-- **index.mjs without console.log** — the output IS the teaching. Silent code teaches nothing.
-- **interactive.html with white background** — must match dark theme (#1e1e1e).
-- **Generating Excalidraw files** — too fragile, skip. User provides these manually.
-- **Skipping the confirmation gate** — always show plan and wait for approval.
-
-## Red Flags (return to Step 2 if any appear)
-
-- "I'll just generate all files without checking..." — NO. Validate after generation.
-- "Let me call the OpenAI API to demonstrate..." — NO. Mock model only.
-- "I'll use a CDN for the chart library..." — NO. Self-contained HTML.
-- "The directory name can use Chinese..." — NO. English slugs only.
-- "I'll skip the interactive demo, it's too complex..." — NO. Every case needs one.
-
-## Pre-Delivery Checklist
-
-### Structure
-- [ ] Output has `lib/` directory with all 5 shared modules
-- [ ] Each case directory named `NN-english-slug` (2-digit prefix)
-- [ ] Each case has exactly 5 files: index.mjs, knowledge.md, diagram.mmd, mindmap.md, interactive.html
-
-### index.mjs
-- [ ] Has @title, @group, @description in JSDoc header
-- [ ] Imports only from `ai`, `zod`, `../lib/*.mjs`
-- [ ] Uses createMockModel or createMultiTurnModel (no real API)
-- [ ] Passes `node --check` without error
-- [ ] Has console.log output explaining concepts
-- [ ] 80-400 lines
-
-### knowledge.md
-- [ ] Starts with `# Title` (not `## Title`)
-- [ ] 500+ words of substantive content
-- [ ] Has code blocks with language tags
-
-### diagram.mmd
-- [ ] Valid Mermaid syntax (sequenceDiagram / flowchart / stateDiagram)
-- [ ] Chinese node labels
-- [ ] 8-20 nodes
-
-### mindmap.md
-- [ ] Only contains headings (# ## ### ####)
-- [ ] No body text between headings
-- [ ] Matches knowledge.md structure
-
-### interactive.html
-- [ ] Valid HTML5 with DOCTYPE
-- [ ] Dark theme (background: #1e1e1e)
-- [ ] No external dependencies (no CDN, no imports)
-- [ ] Has at least one interactive button
-- [ ] 200-600 lines
-- [ ] Body overflow: hidden, height: 100%
+When independent review is requested, give a fresh reviewer the actual site, source references and learner tasks. Ask them to solve a normal case and an unseen variant and explain the causal rule. Save concrete findings. Feed general generation failures back into the skill/starter, fix course facts in the course, and rerun affected checks.
+
+## Deliver
+
+Deliver a running local URL, source project, built site, standalone HTML, start/build/validation commands and evidence with known limits. Test the built directory using the documented production server. Use host-managed persistent services, record exact process identity and check existing listeners before starting duplicates.
+
+Document network/hosting requirements and offline behavior. Portable mode needs no package installation. Do not promise file:// compatibility for the whole site; only standalone HTML supports it. Localhost is local delivery, not public hosting. Publishing private source material requires authorization for that destination.
