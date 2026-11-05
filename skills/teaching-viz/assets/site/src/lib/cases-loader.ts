@@ -126,6 +126,7 @@ export async function lessonsLoader() {
     const db = lesson.db ?? null;
     return {
       id: String(lesson.id ?? ''),
+      views: lesson.views && typeof lesson.views === 'object' && !Array.isArray(lesson.views) ? lesson.views : undefined,
       api: api ? {
         method: String(api.method ?? ''),
         path: String(api.path ?? ''),

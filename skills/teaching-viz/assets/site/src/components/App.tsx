@@ -20,7 +20,7 @@ interface AppProps {
   overviewTitle: string;
   overviewMarkdown: string | null;
   runtimeDependencies: Record<string, string>;
-  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null }>;
+  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null; views?: Record<string, boolean> }>;
 }
 
 export default function App({
@@ -104,13 +104,10 @@ export default function App({
       if (!c) return;
       setSelectedCase(c);
       setSelectedFile(`cases/${c.id}/index.mjs`);
-      const lesson = lessonMap[caseId];
-      const hasApiDb = !!(lesson && (lesson.api || lesson.db));
-      const defaultTab = c.content?.excalidraw ? 'excalidraw' : hasApiDb ? 'api' : 'knowledge';
-      setActiveTab(defaultTab);
+      setActiveTab('knowledge');
       if (window.matchMedia('(max-width: 960px)').matches) setSiderCollapsed(true);
     },
-    [caseData, lessonMap],
+    [caseData],
   );
 
   const handleSelectFile = useCallback(

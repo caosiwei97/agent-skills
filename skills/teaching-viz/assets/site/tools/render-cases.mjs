@@ -18,12 +18,16 @@ const jsonShort = (v) => {
 };
 
 function knowledgeMd(l) {
+  const points = Array.isArray(l.points) && l.points.length
+    ? l.points.map((p) => [`## ${p.title}`, "", String(p.body).trim(), ""].join("\n"))
+    : [[
+        "## 关键规则", "", l.mechanism, "",
+        "## 条件变化", "", l.workedExample, "",
+      ].join("\n")];
   return [
-    `# ${l.title}`, "", l.question + "", "",
-    "## 场景", "", l.story, "",
-    "## 关键规则", "", l.mechanism, "",
-    "## 条件变化", "", l.workedExample, "",
-    "## 数据关系", "", l.relationships, "",
+    `# ${l.title}`, "", l.question, "",
+    String(l.intro || l.story).trim(), "",
+    ...points,
     "## 验证边界", "", l.limitations, "",
     "## 来源", "", ...l.sources.map((s) => `- ${s.label}：${s.ref}`), "",
   ].join("\n");
@@ -31,8 +35,8 @@ function knowledgeMd(l) {
 
 function indexMjs(l) {
   const cases = l.experiments
-    .map((e) => `{label:${JSON.stringify(e.label)},input:${JSON.stringify(e.input)},expected:${JSON.stringify(e.expected)}}`)
-    .join(",");
+    .map((e) => `  { label: ${JSON.stringify(e.label)}, input: ${JSON.stringify(e.input)}, expected: ${JSON.stringify(e.expected)} },`)
+    .join("\n");
   return [
     "/**",
     ` * @title ${l.title}`,
@@ -41,8 +45,19 @@ function indexMjs(l) {
     " */",
     'import assert from "node:assert/strict";',
     'import { simulate } from "../lib/engine.mjs";',
-    `const cases=[${cases}];`,
-    'for(const c of cases){const r=simulate(' + JSON.stringify(l.id) + ',c.input);assert.equal(r.outcome,c.expected,c.label);assert.ok(r.events.length>0);assert.ok(r.checks.length>0);for(const check of r.checks)assert.equal(check.pass,true,check.name);console.log(JSON.stringify({case:c.label,input:c.input,result:r},null,2));}',
+    "",
+    "const cases = [",
+    cases,
+    "];",
+    "",
+    `for (const c of cases) {`,
+    `  const r = simulate(${JSON.stringify(l.id)}, c.input);`,
+    "  assert.equal(r.outcome, c.expected, c.label);",
+    "  assert.ok(r.events.length > 0, c.label + ': events');",
+    "  assert.ok(r.checks.length > 0, c.label + ': checks');",
+    "  for (const check of r.checks) assert.equal(check.pass, true, check.name);",
+    '  console.log(JSON.stringify({ case: c.label, input: c.input, result: r }, null, 2));',
+    "}",
     "",
   ].join("\n");
 }

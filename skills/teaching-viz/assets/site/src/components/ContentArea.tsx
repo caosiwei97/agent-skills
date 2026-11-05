@@ -7,6 +7,7 @@ import {
   DesktopOutlined,
   BorderOutlined,
   ApiOutlined,
+  DatabaseOutlined,
 } from '@ant-design/icons';
 import type { FullCaseData, LessonApi, LessonDb } from '@/lib/types';
 import CodeTab from '../tabs/CodeTab';
@@ -15,6 +16,7 @@ import KnowledgeTab from '../tabs/KnowledgeTab';
 import DiagramTab from '../tabs/DiagramTab';
 import InteractiveTab from '../tabs/InteractiveTab';
 import ApiTab from '../tabs/ApiTab';
+import DbTab from '../tabs/DbTab';
 
 interface ContentAreaProps {
   selectedCase: FullCaseData | null;
@@ -26,17 +28,27 @@ interface ContentAreaProps {
   getFileSource: (filePath: string) => string | null;
   libData: Record<string, string>;
   runtimeDependencies: Record<string, string>;
-  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null }>;
+  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null; views?: Record<string, boolean> }>;
 }
 
 const TAB_DEFS = [
-  { id: 'api', label: '接口与数据', icon: <ApiOutlined /> },
   { id: 'knowledge', label: '知识点', icon: <ReadOutlined /> },
+  { id: 'api', label: '接口', icon: <ApiOutlined /> },
+  { id: 'db', label: '数据库', icon: <DatabaseOutlined /> },
   { id: 'excalidraw', label: '全景图', icon: <BorderOutlined /> },
   { id: 'diagram', label: '流程图', icon: <ApartmentOutlined /> },
   { id: 'interactive', label: '交互演示', icon: <DesktopOutlined /> },
   { id: 'code', label: '代码', icon: <CodeOutlined /> },
 ];
+
+const DEFAULT_VIEWS: Record<string, boolean> = {
+  knowledge: true,
+  api: true,
+  db: true,
+  sequence: true,
+  interactive: true,
+  code: false,
+};
 
 const OVERVIEW_CASE_ID = '__overview__';
 
@@ -66,14 +78,16 @@ export default function ContentArea({
     }
     const content = selectedCase.content;
     const lesson = lessonMap[selectedCase.id];
+    const views = { ...DEFAULT_VIEWS, ...(lesson?.views ?? {}) };
     const hasApi = !!(lesson && lesson.api);
     const hasDb = !!(lesson && lesson.db);
     return TAB_DEFS.filter((t) => {
-      if (t.id === 'code') return true;
-      if (t.id === 'api') return hasApi || hasDb;
-      if (t.id === 'knowledge') return content.knowledge || content.mindmap;
-      if (t.id === 'diagram') return content.diagram;
-      if (t.id === 'interactive') return content.interactive;
+      if (t.id === 'knowledge') return (content.knowledge || content.mindmap) && views.knowledge !== false;
+      if (t.id === 'api') return hasApi && views.api !== false;
+      if (t.id === 'db') return hasDb && views.db !== false;
+      if (t.id === 'diagram') return content.diagram && views.sequence !== false;
+      if (t.id === 'interactive') return content.interactive && views.interactive !== false;
+      if (t.id === 'code') return views.code === true;
       if (t.id === 'excalidraw') return content.excalidraw;
       return false;
     });
@@ -101,7 +115,10 @@ export default function ContentArea({
     children: (
       <div style={{ height: 'calc(100vh - 40px - 46px)', overflow: 'hidden', position: 'relative' }}>
         {tab.id === 'api' && !isOverview && selectedCase && (
-          <ApiTab api={lessonMap[selectedCase.id]?.api ?? null} db={lessonMap[selectedCase.id]?.db ?? null} />
+          <ApiTab api={lessonMap[selectedCase.id]?.api ?? null} db={null} />
+        )}
+        {tab.id === 'db' && !isOverview && selectedCase && (
+          <DbTab db={lessonMap[selectedCase.id]?.db ?? null} />
         )}
         {tab.id === 'code' && selectedFile && (
           <CodeTab selectedCase={selectedCase} selectedFile={selectedFile} onSelectFile={onSelectFile} getFileSource={getFileSource} libData={libData} runtimeDependencies={runtimeDependencies} />
