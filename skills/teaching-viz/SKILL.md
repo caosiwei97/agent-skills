@@ -1,64 +1,68 @@
 ---
 name: teaching-viz
-description: Turn documents and system designs into progressive interactive lessons, executable simulations and a locally runnable teaching site. Use for 教学可视化、分步理解方案 and 可运行教学案例.
+description: Turn documents and system designs into progressive interactive lessons, executable simulations and a locally runnable teaching site. Use for 教学可视化、分步理解方案、可运行教学案例、做成教学站、生成课程、interactive lessons, executable simulations or a teaching site from docs.
 ---
 
 # Teaching Viz
 
-Teach mechanisms through observable experiments. Preserve the distinction between implemented behavior, a proposal, and a simplified simulation.
+IRON LAW: A green build and passing CLI are not teaching evidence — every "学会了" claim must point to a browser-executed interaction or an independently solved learner task. Never present a proposed API or table as shipped.
 
-## Establish the teaching task
+```
+Teaching Viz Progress:
 
-Infer source paths, learner needs and output location from the conversation before asking. Read authoritative sources and their status. Keep sources unchanged. Record precise section/line references per lesson. Never present a proposed API or table as shipped.
+- [ ] 1. 建立教学任务 ⛔ 源文档未读、状态未标（提案/已实现）前不开工
+  - [ ] 1.1 推断来源路径、学习者问题、输出位置（推断不足再问）
+  - [ ] 1.2 逐课记录来源 section/line 引用；来源文件保持只读
+  - [ ] 1.3 课程大纲展示给用户（已获自主生成/修订授权则跳过确认门）
+- [ ] 2. 选定运行时
+  - [ ] 2.1 读 [runtime.md](references/runtime.md)；默认 assets/site 模板（agent-loop-demo 同款 UI）
+  - [ ] 2.2 scaffold 到空目录；无共享库写入、无真实凭据、无业务副作用
+- [ ] 3. 编写课程 ⚠️ 大纲未确认且未获生成授权前，不写课程文件
+  - [ ] 3.1 course.json：lessons + sequence + api + db + views（字段见 content-spec）
+  - [ ] 3.2 cases/lib/engine.mjs：simulate(lessonId,input) 确定性引擎
+  - [ ] 3.3 知识点文章按 ez-explain 工作流原创写作（intro 场景 + points 每知识点一节）
+  - [ ] 3.4 node tools/render-cases.mjs 生成五件套
+- [ ] 4. 验证行为与学习效果 ⚠️ 浏览器验证完成前不交付
+  - [ ] 4.1 node tools/validate.mjs 全绿（含每个实验 CLI 运行）
+  - [ ] 4.2 pnpm build && 真实浏览器逐课走查（读 [validation.md](references/validation.md)）
+  - [ ] 4.3 独立审查（被要求时）：真实站点 + 学习者任务，保存发现
+- [ ] 5. 交付
+  - [ ] 5.1 运行中 URL、源码、构建产物、启动命令、已知限制
+  - [ ] 5.2 pnpm preview 验证构建目录（COOP/COEP 头）
+```
 
-Organize by prerequisite and learner question, not mechanically by Markdown headings. Combine duplicate sections and keep reference lists as supporting material. Every lesson needs a concrete situation, a question the learner can answer afterward, one principal mechanism, a normal path, a changed condition, computed results, a causal explanation and a transfer question with feedback.
+## 1. 建立教学任务
 
-Show the course outline briefly. If autonomous generation/revision is already authorized, proceed without another approval gate. Ask only when a missing scope choice materially affects the result. --dry-run is analysis only: no writes, clone or installation.
+Infer source paths, learner needs and output location from the conversation before asking. Organize by prerequisite and learner question, not mechanically by Markdown headings. Every lesson needs a concrete situation, a question the learner can answer afterward, one principal mechanism, a normal path, a changed condition, computed results, a causal explanation and a transfer question with feedback. --dry-run is analysis only: no writes, clone or installation.
 
-## Choose a reliable runtime
+## 2. 选定运行时
 
-Read [runtime.md](references/runtime.md).
+Read [runtime.md](references/runtime.md). Default: the bundled Astro starter in `assets/site` — the reference agent-loop-demo UI. Content plugs in through `cases/` and `course.json`; the frontend loads them at build time, no UI code changes per course. Case scripts are dependency-free ESM by default; declare extra npm deps in course.json `runtimeDependencies` only when the topic truly needs them. Do not force an Agent Loop or AI SDK onto unrelated subjects. Never remove an existing .git or replace a nonempty output directory. No live LLM calls, secrets, business writes or shared database access in teaching simulations.
 
-Default: the bundled Astro site starter in `assets/site` — the same UI as the reference agent-loop-demo (dark theme, knowledge tree, per-case tabs: 知识点/全景图/流程图/交互演示/代码, in-browser execution via WebContainer). Content plugs in through `cases/` and `course.json`; the frontend loads them at build time, so no UI code changes per course.
+## 3. 编写课程
 
-- Site: `pnpm install && pnpm dev / build / preview`. `tools/render-cases.mjs` renders the five per-case artifacts from course.json; `tools/validate.mjs` is offline CLI validation.
-- Case scripts are dependency-free ESM by default; declare extra npm deps in course.json `runtimeDependencies` only when the topic truly needs them (WebContainer then installs them at run time).
-- Do not force an Agent Loop or AI SDK onto unrelated subjects. Preserve existing framework choices when practical. Never remove an existing .git or replace a nonempty output directory.
+Read [content-spec.md](references/content-spec.md) (data fields), [index-mjs-spec.md](references/index-mjs-spec.md) (executable-case rules) and [interactive-html-spec.md](references/interactive-html-spec.md) (animation rules). Follow the working schema in assets/site/course.json.
 
-Run python3 scripts/scaffold.py --output /absolute/new-course from this skill directory. The bundled starter refuses nonempty destinations. Author course.json and cases/lib/engine.mjs. The engine exposes simulate(lessonId,input), with deterministic computed events, state, outcome and named checks. CLI and browser share that same engine.
+Every lesson carries a `sequence` spec (actors + per-event-message routes keyed by engine event titles) driving both the static sequenceDiagram (common prefix factored, branches as alt/else) and the animated swimlane — author it from the real interaction order, not from headings. The 接口 and 数据库 tabs carry the concrete request/response payloads and touched table designs from the authoritative documents, proposal status visible. Tabs are dynamic via lesson `views` (defaults: all on except `code`; enable code only when learners must read/run the case source; knowledge tab always first; an enabled tab's data must exist).
 
-No live LLM calls, secrets, business writes or shared database access in teaching simulations.
+Knowledge articles follow the ez-explain workflow (load `$ez-explain:SKILL.md` behavior): intro scene of 2–3 paragraphs, one section per knowledge point (3–5 paragraphs: setup → mechanism → caveat), fresh wording and reconstructed examples sharing no sentence with the source docs, no AI-filler phrases, 验证边界/来源 kept. interactive.html is animation-first, not prose-first: swimlane arrows drawn step by step, state cards flashing changed fields, side-by-side compare for two conditions, prose folded away. An injected failure must change the computed result and reveal the protected invariant; an in-memory transaction illustrates a rule, not PostgreSQL concurrency correctness.
 
-## Author the course
+Generate per lesson via `node tools/render-cases.mjs`; regenerate selectively with --only. Use stable ASCII slugs.
 
-Read [content-spec.md](references/content-spec.md) and [interactive-html-spec.md](references/interactive-html-spec.md). Follow the working schema in assets/site/course.json.
+## 4. 验证行为与学习效果
 
-Use concise explanations in the learner’s language; do not pad to word or line quotas. Walk one example from situation through decisions to outcome. Put concrete API input/output and data relationships next to the action, with complete structures available on demand.
+Read [validation.md](references/validation.md). Beyond CLI green: check input changes, reset, repeated runs, quiz feedback, keyboard continuity, narrow screens in a real browser; verify each lesson's sequenceDiagram actually renders in the 流程图 tab and the 交互演示 animation tracks the engine steps. State untested capabilities honestly. Independent review = fresh reviewer solves a normal case and an unseen variant and explains the causal rule; feed general failures back into the skill/starter.
 
-Every lesson carries a `sequence` spec (actors + per-event-message routes keyed by engine event titles). It drives two views from one source: the static Mermaid `sequenceDiagram` (common prefix factored, divergent branches as alt/else) and the animated swimlane in interactive.html. Author it from the real interaction order, not from headings.
+## 5. 交付
 
-Each lesson's `api` (method/path, request/response notes, full JSON examples) and `db` (field tables with PK/FK/UQ badges, relations prose, a lesson-scoped mermaid erDiagram) render in the separate 接口 and 数据库 tabs — put the concrete request parameters, return payloads and touched table designs there, sourced from the authoritative documents with the proposal status visible.
+Deliver a running local URL, source project, built site, standalone HTML, commands and evidence with known limits. Use host-managed persistent services; check existing listeners before starting duplicates. The site needs `pnpm install` once; WebContainer boots from the network and Monaco loads from a CDN, other views work offline; standalone interactive.html opens from disk. Localhost is local delivery, not public hosting; publishing private source material requires authorization.
 
-Tabs are dynamic: each lesson declares `views` (knowledge/api/db/sequence/interactive/code booleans; defaults are all true except `code`, which a teaching course opts into only when learners must read or run the case source). The knowledge tab always comes first. When a tab is enabled, its data must exist.
+## Anti-Patterns
 
-Knowledge articles are written with the ez-explain workflow (load the `$ez-explain:SKILL.md` behavior): read the source docs, extract the knowledge skeleton, split the lesson into one section per knowledge point (`points: [{title, body}]`, 3–5 paragraphs each: setup → mechanism → caveat), rewrite everything in fresh wording with new analogies and reconstructed examples (no sentence shared with the source docs), open with a 2–3 paragraph concrete scene (`intro`), no AI-filler phrases, and keep the 验证边界/来源 sections. Mermaid aids follow ez-explain rules (sequenceDiagram for multi-actor interaction, flowchart for branching, stateDiagram for state transitions; label messages with numbers).
-
-interactive.html is animation-first, not prose-first: participants on swimlanes, message arrows drawn step by step, object state cards flashing changed fields, a side-by-side compare mode for two conditions, prose folded into a collapsed "why" section. An injected failure must change the computed result and reveal the protected invariant. Do not disguise prerecorded output as execution. Show limits beside results: an in-memory transaction illustrates a rule, not PostgreSQL concurrency correctness.
-
-Generate per lesson via `node tools/render-cases.mjs`: knowledge.md (situation/mechanism/example/limits/sources), index.mjs (all experiments and assertions, nonzero exit on failure), diagram.mmd (sequenceDiagram export), mindmap.md (actual article headings), interactive.html (standalone animated simulation). Extra support files are allowed. Use stable ASCII slugs. On --only, regenerate only the named case and required indexes, preserving authored files.
-
-Run node tools/render-cases.mjs, node tools/validate.mjs, pnpm build and pnpm preview in the generated project.
-
-## Verify behavior and learning effect
-
-Read [validation.md](references/validation.md). Run every lesson, failure case and assertion, then production build. Check input changes, reset, repeated runs, quiz explanations, keyboard use (two consecutive steps, condition change and reset without losing focus), direct links and narrow screens in a real browser. Inspect desktop/mobile screenshots. A successful build alone is not teaching evidence.
-
-Verify each lesson's sequenceDiagram renders in the site's 流程图 tab (a real Mermaid render, not just an exported .mmd). In 交互演示, play the animation, confirm arrows and state cards track the engine steps, and run the compare mode on two conditions. State untested capabilities honestly.
-
-When independent review is requested, give a fresh reviewer the actual site, source references and learner tasks. Ask them to solve a normal case and an unseen variant and explain the causal rule. Save concrete findings. Feed general generation failures back into the skill/starter, fix course facts in the course, and rerun affected checks.
-
-## Deliver
-
-Deliver a running local URL, source project, built site, standalone HTML, start/build/validation commands and evidence with known limits. Test the built directory using `pnpm preview` (it sends the COOP/COEP headers WebContainer needs). Use host-managed persistent services, record exact process identity and check existing listeners before starting duplicates.
-
-Document network/hosting requirements and offline behavior. The site needs `pnpm install` once; WebContainer boots from the network on first run and the code editor loads from a CDN, while knowledge/diagram/interactive/mindmap views work offline. Standalone interactive.html files open from disk. Localhost is local delivery, not public hosting. Publishing private source material requires authorization for that destination.
+- **文字稿冒充交互**：下拉+折叠+长文不是交互演示；没有逐步动画、状态联动和条件对比就是退稿。
+- **构建绿=教会了**：validate/build 通过只证明代码跑得动；教学证据只在浏览器交互或独立解题里。
+- **提案当已实现**：新增 API/表必须带提案标记；任何"已支持"表述要能指向真实代码。
+- **机械拆课**：按文档标题切课、每课同构列表；课程按前置依赖和学习问题组织。
+- **模板漂移**：改 assets/site 的 UI 皮肤而不经参考对比；配色/布局以 agent-loop-demo 为准。
+- **代码 Tab 默认开**：教学课程默认不展示源码；views.code 只在需要读/跑代码时显式开。
+- **Mermaid 导出当渲染**：.mmd 文件存在不等于图可见；必须在浏览器里渲染出来才算。
