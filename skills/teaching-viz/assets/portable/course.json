@@ -1,0 +1,109 @@
+{
+  "title": "一次发布为什么需要一起提交",
+  "description": "一个小实验，理解先检查、后原子提交。",
+  "status": "示例模拟，不代表真实产品",
+  "limitations": "只使用内存状态，不验证真实数据库。",
+  "lessons": [
+    {
+      "id": "01-atomic-change",
+      "title": "发布与授权",
+      "group": "一致性",
+      "question": "如果授权失败，新的正式版本能不能生效？",
+      "goal": "解释两个关联动作为什么必须一起生效。",
+      "prerequisites": [],
+      "story": "示例应用想发布 v2，并获得使用权。正式版本当前是 v1。",
+      "mechanism": "先检查授权条件。只有条件满足才同时提交发布与授权。失败保留候选，正式版本仍为 v1。",
+      "workedExample": "授权通过时，正式版本变成 v2，同时增加应用授权。把授权条件切换为拒绝，两项正式状态都保持原样。",
+      "limitations": "这是内存中的规则模型，无法证明数据库锁或故障恢复。",
+      "sources": [
+        {
+          "label": "示例规则",
+          "ref": "本模板 course.json，仅用于说明格式"
+        }
+      ],
+      "steps": ["接受候选", "检查授权", "提交或保留"],
+      "tables": ["Release", "Grant"],
+      "inputs": [
+        {
+          "key": "grant",
+          "label": "授权检查",
+          "options": [
+            {
+              "value": "allow",
+              "label": "通过"
+            },
+            {
+              "value": "deny",
+              "label": "拒绝"
+            }
+          ]
+        }
+      ],
+      "experiments": [
+        {
+          "label": "正常提交",
+          "input": {
+            "grant": "allow"
+          },
+          "expected": "published"
+        },
+        {
+          "label": "授权失败",
+          "input": {
+            "grant": "deny"
+          },
+          "expected": "candidate"
+        }
+      ],
+      "api": {
+        "method": "POST",
+        "path": "/example/publish",
+        "request": {
+          "version": "v2"
+        },
+        "response": {
+          "published": "v2",
+          "granted": true
+        }
+      },
+      "quiz": {
+        "question": "授权失败后，候选还能保留吗？",
+        "choices": ["可以，正式版本不变", "不可以，必须删除全部历史"],
+        "correct": 0,
+        "feedback": [
+          "正确。候选和正式版本是不同状态。",
+          "历史不应该被一次失败的请求删除。"
+        ]
+      },
+      "visual": {
+        "title": "两个状态，一起提交",
+        "note": "右边虚线范围内的两个状态一起变化。",
+        "groups": [
+          {
+            "title": "候选可保留",
+            "fields": [
+              {
+                "label": "候选版本",
+                "key": "candidate"
+              }
+            ]
+          },
+          {
+            "title": "原子提交边界",
+            "commit": true,
+            "fields": [
+              {
+                "label": "正式版本",
+                "key": "published"
+              },
+              {
+                "label": "应用使用权",
+                "key": "granted"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
