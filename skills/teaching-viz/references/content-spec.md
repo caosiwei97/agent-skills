@@ -4,6 +4,8 @@ Each lesson cites authoritative sources, marks proposal/implemented/mixed status
 
 Course data in course.json contains title, description, status, limitations and lessons. See the bundled working example for field shapes. Each lesson has id/title/group/question/goal/prerequisites, story/mechanism/workedExample/limitations/sources, labeled inputs with explicit values, experiments with expected outcomes, steps, tables, api examples and a quiz with feedback for every choice.
 
+Each lesson also carries a `sequence` spec: `actors: [{id,label,kind}]` (human/app/service/db/scan/tx/ext/task/pkg/ctx/run/client/key) and `arrows: {engineEventTitle: [fromId, toId]}`. Arrow keys must match engine event titles exactly (same title across branches may map differently); unmapped events render as notes. This one spec drives both the static sequenceDiagram (common prefix factored, branches as alt/else, outcome responses) and the animated swimlane view. Derive actors from the real interaction topology — who calls whom, where state lives — not from document headings.
+
 simulate(id,input) returns {outcome,summary,events,state,checks}. Each event has {title,detail,before,after}; each check has {name,pass}. Browser and CLI share the same engine. Expected outcomes are declared independently in experiments and asserted by the CLI.
 
 The article explains the problem, actor, changed condition, reason, persistent state and simulation limits. No minimum length. Mindmap headings reflect the article. Optional Astro loaders may require @title/@group/@description metadata; inspect their actual implementation rather than assuming discovery or sanitization.

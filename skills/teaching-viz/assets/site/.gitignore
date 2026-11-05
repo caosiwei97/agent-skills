@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.pnpm-store/
+*.tsbuildinfo
+.playwright-mcp
+_run_*.mjs
+.sisyphus/
+tmp/
+.DS_Store

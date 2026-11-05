@@ -6,7 +6,7 @@
 4. Browser: production site, changed inputs, step/run/reset, quiz feedback, direct links/reload, desktop/mobile/keyboard, console/network errors and standalone files from disk.
 5. Teaching: a fresh reviewer solves normal and unseen cases, explains the rule and identifies simulation limits. Save failed tasks, not just quality scores.
 
-The portable graph is an explicit step graph, not a Mermaid renderer. Validate Mermaid exports with a real parser when available, otherwise report unparsed. Mindmap headings match knowledge headings.
+Verify the sequenceDiagram for each lesson renders in the site's 流程图 tab (a real Mermaid render in a browser, not just an exported .mmd file). Mindmap headings match knowledge headings.
 
 Record commands, exit codes, source identity, viewports, screenshots and limits. File existence/syntax is not browser execution or learning-effect evidence. Recheck affected behavior after repair.
 
