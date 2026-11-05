@@ -6,13 +6,15 @@ import {
   ApartmentOutlined,
   DesktopOutlined,
   BorderOutlined,
+  ApiOutlined,
 } from '@ant-design/icons';
-import type { FullCaseData } from '@/lib/types';
+import type { FullCaseData, LessonApi, LessonDb } from '@/lib/types';
 import CodeTab from '../tabs/CodeTab';
 import ExcalidrawTab from '../tabs/ExcalidrawTab';
 import KnowledgeTab from '../tabs/KnowledgeTab';
 import DiagramTab from '../tabs/DiagramTab';
 import InteractiveTab from '../tabs/InteractiveTab';
+import ApiTab from '../tabs/ApiTab';
 
 interface ContentAreaProps {
   selectedCase: FullCaseData | null;
@@ -24,9 +26,11 @@ interface ContentAreaProps {
   getFileSource: (filePath: string) => string | null;
   libData: Record<string, string>;
   runtimeDependencies: Record<string, string>;
+  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null }>;
 }
 
 const TAB_DEFS = [
+  { id: 'api', label: '接口与数据', icon: <ApiOutlined /> },
   { id: 'knowledge', label: '知识点', icon: <ReadOutlined /> },
   { id: 'excalidraw', label: '全景图', icon: <BorderOutlined /> },
   { id: 'diagram', label: '流程图', icon: <ApartmentOutlined /> },
@@ -46,6 +50,7 @@ export default function ContentArea({
   getFileSource,
   libData,
   runtimeDependencies,
+  lessonMap,
 }: ContentAreaProps) {
   const isOverview = selectedCase?.id === OVERVIEW_CASE_ID;
 
@@ -60,15 +65,19 @@ export default function ContentArea({
       });
     }
     const content = selectedCase.content;
+    const lesson = lessonMap[selectedCase.id];
+    const hasApi = !!(lesson && lesson.api);
+    const hasDb = !!(lesson && lesson.db);
     return TAB_DEFS.filter((t) => {
       if (t.id === 'code') return true;
+      if (t.id === 'api') return hasApi || hasDb;
       if (t.id === 'knowledge') return content.knowledge || content.mindmap;
       if (t.id === 'diagram') return content.diagram;
       if (t.id === 'interactive') return content.interactive;
       if (t.id === 'excalidraw') return content.excalidraw;
       return false;
     });
-  }, [selectedCase, isOverview]);
+  }, [selectedCase, isOverview, lessonMap]);
 
   if (!selectedCase) {
     return (
@@ -91,6 +100,9 @@ export default function ContentArea({
     ),
     children: (
       <div style={{ height: 'calc(100vh - 40px - 46px)', overflow: 'hidden', position: 'relative' }}>
+        {tab.id === 'api' && !isOverview && selectedCase && (
+          <ApiTab api={lessonMap[selectedCase.id]?.api ?? null} db={lessonMap[selectedCase.id]?.db ?? null} />
+        )}
         {tab.id === 'code' && selectedFile && (
           <CodeTab selectedCase={selectedCase} selectedFile={selectedFile} onSelectFile={onSelectFile} getFileSource={getFileSource} libData={libData} runtimeDependencies={runtimeDependencies} />
         )}

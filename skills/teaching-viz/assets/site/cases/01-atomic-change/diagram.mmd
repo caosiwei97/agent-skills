@@ -1,6 +1,15 @@
-flowchart TD
-  S0["接受候选"]
-  S1["检查授权"]
-  S2["提交或保留"]
-  S0 --> S1
-  S1 --> S2
+sequenceDiagram
+autonumber
+participant app as 调用应用
+participant api as 平台 API
+participant tx as 短事务
+participant db as 版本+授权
+  api->>db: 接受候选
+  api->>tx: 检查授权
+  alt 正常提交
+    tx->>db: 原子提交
+    db-->>app: published：v2 发布并授权。
+  else 授权失败
+    tx->>app: 保留原状态
+    api-->>app: candidate：授权失败，正式版本仍为 v1。
+  end

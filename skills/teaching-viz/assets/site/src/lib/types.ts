@@ -41,3 +41,32 @@ export interface CourseMeta {
   overviewMd: string | null;
   runtimeDependencies: Record<string, string>;
 }
+
+export interface LessonApi {
+  method: string;
+  path: string;
+  auth?: string;
+  surface?: string;
+  section?: string;
+  status?: string;
+  query?: string;
+  requestNote?: string;
+  responseNote?: string;
+  requestExample?: unknown;
+  requestSpecification?: unknown;
+  responseExample?: unknown;
+  completeExamples?: Array<{ label: string; value: unknown }>;
+}
+
+export interface LessonDbTable {
+  name: string;
+  note?: string;
+  fields: Array<{ name: string; type: string; key?: string; note?: string }>;
+}
+
+export interface LessonDb {
+  note?: string;
+  relations?: string;
+  diagram?: string | null;
+  tables?: LessonDbTable[];
+}

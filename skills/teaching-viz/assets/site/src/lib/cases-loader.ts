@@ -110,6 +110,42 @@ export async function overviewLoader() {
   return [{ id: 'overview', excalidrawScene: null, markdown: null }];
 }
 
+export async function lessonsLoader() {
+  const casesDir = resolveCasesDir();
+  const projectRoot = path.dirname(casesDir);
+  const metaPath = path.join(projectRoot, 'course.json');
+  if (!fs.existsSync(metaPath)) return [];
+
+  let raw: Record<string, unknown> = {};
+  try { raw = JSON.parse(fs.readFileSync(metaPath, 'utf-8')); } catch { return []; }
+  const lessons = Array.isArray(raw.lessons) ? raw.lessons : [];
+
+  return lessons.map((l) => {
+    const lesson = l as Record<string, any>;
+    const api = lesson.api ?? null;
+    const db = lesson.db ?? null;
+    return {
+      id: String(lesson.id ?? ''),
+      api: api ? {
+        method: String(api.method ?? ''),
+        path: String(api.path ?? ''),
+        auth: api.auth, surface: api.surface, section: api.section, status: api.status,
+        query: api.query, requestNote: api.requestNote ?? (typeof api.request === 'string' ? api.request : undefined),
+        responseNote: api.responseNote ?? (typeof api.response === 'string' ? api.response : undefined),
+        requestExample: api.request && typeof api.request === 'object' ? api.request : undefined,
+        responseExample: api.response && typeof api.response === 'object' ? api.response : undefined,
+        requestSpecification: api.requestSpecification,
+        completeExamples: Array.isArray(api.completeExamples) ? api.completeExamples : undefined,
+      } : null,
+      db: db ? {
+        note: db.note, relations: db.relations,
+        diagram: typeof db.diagram === 'string' ? db.diagram : null,
+        tables: Array.isArray(db.tables) ? db.tables : undefined,
+      } : null,
+    };
+  });
+}
+
 export async function courseMetaLoader() {
   const casesDir = resolveCasesDir();
   const projectRoot = path.dirname(casesDir);

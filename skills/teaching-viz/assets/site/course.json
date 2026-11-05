@@ -24,8 +24,15 @@
           "ref": "本模板 course.json，仅用于说明格式"
         }
       ],
-      "steps": ["接受候选", "检查授权", "提交或保留"],
-      "tables": ["Release", "Grant"],
+      "steps": [
+        "接受候选",
+        "检查授权",
+        "提交或保留"
+      ],
+      "tables": [
+        "Release",
+        "Grant"
+      ],
       "inputs": [
         {
           "key": "grant",
@@ -67,11 +74,41 @@
         "response": {
           "published": "v2",
           "granted": true
-        }
+        },
+        "auth": "Application API Key（示例）",
+        "surface": "公开 API",
+        "status": "示例提案",
+        "query": "无",
+        "requestNote": "multipart：file 必填 ZIP；options 可选 JSON 字符串，publish 默认 true，grantApplicationIds 默认 []。",
+        "responseNote": "201 发布成功；409 候选保留；400 硬失败。完整结构见折叠示例。",
+        "completeExamples": [
+          {
+            "label": "201：发布成功（示例）",
+            "value": {
+              "data": {
+                "skillId": "skill_demo",
+                "releaseId": "rel_new",
+                "published": true
+              }
+            }
+          },
+          {
+            "label": "409：候选保留（示例）",
+            "value": {
+              "error": {
+                "code": "PUBLISH_BLOCKED",
+                "message": "候选保留，正式版本不变"
+              }
+            }
+          }
+        ]
       },
       "quiz": {
         "question": "授权失败后，候选还能保留吗？",
-        "choices": ["可以，正式版本不变", "不可以，必须删除全部历史"],
+        "choices": [
+          "可以，正式版本不变",
+          "不可以，必须删除全部历史"
+        ],
         "correct": 0,
         "feedback": [
           "正确。候选和正式版本是不同状态。",
@@ -106,6 +143,90 @@
             ]
           }
         ]
+      },
+      "db": {
+        "note": "示例数据库设计，仅演示字段表格与 ER 关系的呈现方式。",
+        "relations": "Release 保存版本，Grant 保存授权，两者在一次提交中一起生效。",
+        "diagram": "erDiagram\n SkillDefinition ||--o{ SkillRelease : versions\n Application ||--o{ ApplicationGrant : uses\n SkillRelease ||--o{ ApplicationGrant : grants",
+        "tables": [
+          {
+            "name": "SkillRelease",
+            "note": "版本记录",
+            "fields": [
+              {
+                "name": "definitionId",
+                "type": "string",
+                "key": "FK",
+                "note": "同 Tenant"
+              },
+              {
+                "name": "artifactId",
+                "type": "string",
+                "key": "FK",
+                "note": "准确内容"
+              }
+            ]
+          },
+          {
+            "name": "ApplicationGrant",
+            "note": "使用授权",
+            "fields": [
+              {
+                "name": "skillDefinitionId",
+                "type": "string?",
+                "key": "FK",
+                "note": "typed 目标"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "note": "FOLLOW_PUBLISHED / PINNED"
+              }
+            ]
+          }
+        ]
+      },
+      "sequence": {
+        "actors": [
+          {
+            "id": "app",
+            "label": "调用应用",
+            "kind": "app"
+          },
+          {
+            "id": "api",
+            "label": "平台 API",
+            "kind": "service"
+          },
+          {
+            "id": "tx",
+            "label": "短事务",
+            "kind": "tx"
+          },
+          {
+            "id": "db",
+            "label": "版本+授权",
+            "kind": "db"
+          }
+        ],
+        "arrows": {
+          "接受候选": [
+            "api",
+            "db"
+          ],
+          "检查授权": [
+            "api",
+            "tx"
+          ],
+          "原子提交": [
+            "tx",
+            "db"
+          ],
+          "保留原状态": [
+            "tx",
+            "app"
+          ]
+        }
       }
     }
   ]

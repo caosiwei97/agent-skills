@@ -8,6 +8,8 @@ const libFiles = await getCollection('libFiles');
 const courseMeta = (await getCollection('course')).find(e => e.id === 'meta')?.data ?? null;
 const overviewEntries = await getCollection('overview');
 const overviewScene = overviewEntries.find(e => e.id === 'overview')?.excalidrawScene ?? courseMeta?.excalidrawScene ?? null;
+const lessonEntries = await getCollection('lessonData');
+const lessonMap = Object.fromEntries(lessonEntries.map(e => [e.data.id, e.data]));
 
 const caseList = allCases.map(c => ({
   id: c.data.id,
@@ -50,6 +52,7 @@ const runtimeDependencies = courseMeta?.runtimeDependencies ?? {};
       overviewTitle={overviewTitle}
       overviewMarkdown={overviewMarkdown}
       runtimeDependencies={runtimeDependencies}
+      lessonMap={lessonMap}
     />
   </div>
 </body>

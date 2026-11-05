@@ -37,6 +37,8 @@ Use concise explanations in the learner’s language; do not pad to word or line
 
 Every lesson carries a `sequence` spec (actors + per-event-message routes keyed by engine event titles). It drives two views from one source: the static Mermaid `sequenceDiagram` (common prefix factored, divergent branches as alt/else) and the animated swimlane in interactive.html. Author it from the real interaction order, not from headings.
 
+Each lesson's `api` (method/path, request/response notes, full JSON examples) and `db` (field tables with PK/FK/UQ badges, relations prose, a lesson-scoped mermaid erDiagram) render in the 接口与数据 tab — put the concrete request parameters, return payloads and touched table designs there, sourced from the authoritative documents with the proposal status visible.
+
 interactive.html is animation-first, not prose-first: participants on swimlanes, message arrows drawn step by step, object state cards flashing changed fields, a side-by-side compare mode for two conditions, prose folded into a collapsed "why" section. An injected failure must change the computed result and reveal the protected invariant. Do not disguise prerecorded output as execution. Show limits beside results: an in-memory transaction illustrates a rule, not PostgreSQL concurrency correctness.
 
 Generate per lesson via `node tools/render-cases.mjs`: knowledge.md (situation/mechanism/example/limits/sources), index.mjs (all experiments and assertions, nonzero exit on failure), diagram.mmd (sequenceDiagram export), mindmap.md (actual article headings), interactive.html (standalone animated simulation). Extra support files are allowed. Use stable ASCII slugs. On --only, regenerate only the named case and required indexes, preserving authored files.

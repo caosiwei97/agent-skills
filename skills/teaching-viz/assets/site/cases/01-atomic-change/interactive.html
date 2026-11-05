@@ -1,62 +1,315 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一次发布为什么需要一起提交</title><style>:root{font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;color:#202a31;background:#f6f5f1;line-height:1.7;font-synthesis:none;--accent:#156c5b;--line:#d8ded8;--muted:#53636b;--paper:#fffefa}*{box-sizing:border-box}body{margin:0}button,select{font:inherit}button,a,select{outline-offset:4px}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #147c69}button{cursor:pointer;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:inherit;padding:9px 15px}button:hover{background:#e8eeea}button:disabled{opacity:.48;cursor:default}button.primary{background:var(--accent);border-color:var(--accent);color:white}a{color:var(--accent);text-underline-offset:4px}header{padding:22px 34px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px}header strong{font-size:20px}header span{font-size:13px;color:var(--muted)}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1600px;margin:auto}.sidebar{padding:28px 18px;border-right:1px solid var(--line);align-self:start;position:sticky;top:0;max-height:100vh;overflow:auto}.sidebar p{font-size:13px;color:var(--muted);padding:0 10px}.lesson-link{display:block;width:100%;text-align:left;border:0;background:transparent;padding:12px;margin-bottom:4px}.lesson-link small{display:block;color:var(--muted);font-size:12px}.lesson-link[aria-current=page]{background:#deebe4;color:#0f5146}.content{min-width:0;padding:32px 42px 70px}h1{font-size:clamp(27px,3vw,40px);line-height:1.35;margin:8px 0 18px;letter-spacing:-.03em}h2{font-size:21px;margin:30px 0 12px}h3{font-size:16px;margin:18px 0 8px}p{max-width:74ch;margin:10px 0}.question{font-size:20px;font-weight:600}.muted{color:var(--muted)}.status{font-size:13px;color:#5c4814;background:#f4ead0;padding:8px 12px;display:inline-block;border-radius:4px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:25px 0;border-bottom:1px solid var(--line);padding-bottom:12px}.tabs button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}.workbench{display:grid;grid-template-columns:minmax(210px, .8fr) minmax(280px,1.5fr);border:1px solid var(--line);background:var(--paper);border-radius:8px;overflow:hidden}.controls{padding:24px;border-right:1px solid var(--line)}label{display:block;font-size:14px;margin:0 0 18px}select{display:block;width:100%;max-width:100%;margin-top:7px;padding:10px;background:white;color:inherit;border:1px solid #96a69d;border-radius:4px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.result{min-width:0;padding:24px}.result>p{font-weight:600;font-size:18px}.event{border-top:1px solid var(--line);padding:16px 0}.event h3{margin:0 0 5px}.event p{font-size:14px}.state-change{display:grid;grid-template-columns:1fr 1fr;gap:12px}.state-change>div{min-width:0}.state-change small{color:var(--muted)}pre{font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf1ed;padding:16px;border-radius:4px;overflow:auto;max-width:100%;margin:8px 0;tab-size:2}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.explanation{margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}.check{font-size:14px}.quiz{border-top:1px solid var(--line);margin-top:30px;padding-top:8px}.quiz button{display:block;text-align:left;margin:8px 0;max-width:100%}.feedback{padding:12px;background:#e6eee9;min-height:48px}.graph{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:22px 0}.graph-node{padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:4px;flex:1;min-width:130px}.graph-node span{display:block;font-size:12px;color:var(--muted)}.graph-node.active{background:#dcebe2;border-color:var(--accent)}.entity{display:inline-block;border:1px solid var(--line);padding:7px 12px;margin:4px;overflow-wrap:anywhere;max-width:100%}.sources{margin-top:30px;font-size:13px;color:var(--muted)}.sources li{overflow-wrap:anywhere;margin:8px 0}details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}.map-list{list-style:none;padding:0}.map-list li{border-bottom:1px solid var(--line);padding:18px 0}.map-list button{border:0;background:transparent;padding:0;text-align:left;font-size:19px;color:var(--accent)}.map-list small{display:block}.pager{display:flex;justify-content:space-between;gap:12px;margin-top:32px}::selection{background:#b9dbca}*{scrollbar-color:#a0b3a7 #edf1ed;scrollbar-width:thin}.hidden{display:none!important}@media(max-width:900px){.layout{grid-template-columns:210px minmax(0,1fr)}.content{padding:24px}.workbench{grid-template-columns:1fr}.controls{border-right:0;border-bottom:1px solid var(--line)}}@media(max-width:620px){header{padding:16px 20px;display:block}header span{display:block;margin-top:7px}.layout{display:block}.sidebar{position:static;border-right:0;border-bottom:1px solid var(--line);max-height:210px;padding:12px}.sidebar .lesson-link{padding:8px 12px}.content{padding:20px}.question{font-size:18px}.state-change{grid-template-columns:1fr}.controls,.result{padding:18px}.graph{display:block}.graph-node{margin:8px 0}h1{font-size:28px}}@media(prefers-reduced-motion:no-preference){.event{animation:arrive .25s ease-out}@keyframes arrive{from{background:#dcebe2}to{background:transparent}}}
-</style></head><body><div id="app"></div><script type="module">const COURSE={"title":"一次发布为什么需要一起提交","description":"一个小实验，理解先检查、后原子提交。","status":"示例模拟，不代表真实产品","limitations":"只使用内存状态，不验证真实数据库。","lessons":[{"id":"01-atomic-change","title":"发布与授权","group":"一致性","question":"如果授权失败，新的正式版本能不能生效？","goal":"解释两个关联动作为什么必须一起生效。","prerequisites":[],"story":"示例应用想发布 v2，并获得使用权。正式版本当前是 v1。","mechanism":"先检查授权条件。只有条件满足才同时提交发布与授权。失败保留候选，正式版本仍为 v1。","workedExample":"授权通过时，正式版本变成 v2，同时增加应用授权。把授权条件切换为拒绝，两项正式状态都保持原样。","limitations":"这是内存中的规则模型，无法证明数据库锁或故障恢复。","sources":[{"label":"示例规则","ref":"本模板 course.json，仅用于说明格式"}],"steps":["接受候选","检查授权","提交或保留"],"tables":["Release","Grant"],"inputs":[{"key":"grant","label":"授权检查","options":[{"value":"allow","label":"通过"},{"value":"deny","label":"拒绝"}]}],"experiments":[{"label":"正常提交","input":{"grant":"allow"},"expected":"published"},{"label":"授权失败","input":{"grant":"deny"},"expected":"candidate"}],"api":{"method":"POST","path":"/example/publish","request":{"version":"v2"},"response":{"published":"v2","granted":true}},"quiz":{"question":"授权失败后，候选还能保留吗？","choices":["可以，正式版本不变","不可以，必须删除全部历史"],"correct":0,"feedback":["正确。候选和正式版本是不同状态。","历史不应该被一次失败的请求删除。"]}}]};const STANDALONE=true;function simulate(id, input) {
-  if (id !== '01-atomic-change') throw new Error('Unknown lesson: ' + id);
-  if (!['allow', 'deny'].includes(input.grant)) throw new Error('Invalid grant');
-  const state = { published: 'v1', granted: false, candidate: 'v2' };
-  const events = [];
-  const event = (title, detail, update = {}) => {
-    const before = structuredClone(state);
-    Object.assign(state, update);
-    events.push({ title, detail, before, after: structuredClone(state) });
-  };
-  event('接受候选', '先保存候选，不修改正式版本。');
-  event('检查授权', input.grant === 'allow' ? '当前主体可以分配给该应用。' : '授权检查拒绝。');
-  if (input.grant === 'allow') event('原子提交', '发布和授权一起生效。', { published: 'v2', granted: true });
-  else event('保留原状态', '候选仍在，正式版本和授权不变。');
-  return { outcome: input.grant === 'allow' ? 'published' : 'candidate', summary: state.granted ? 'v2 发布并授权。' : '授权失败，正式版本仍为 v1。', events, state, checks: [{ name: '发布与授权保持一致', pass: (state.published === 'v2') === state.granted }] };
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>发布与授权 · 时序实验</title>
+<style>
+:root{--bg:#1e1e1e;--panel:#252526;--panel2:#2d2d2d;--line:#333;--text:#ccc;--dim:#8a8a8a;--faint:#666;--accent:#4ec9b0;--blue:#569cd6;--yellow:#dcdcaa;--red:#f44747;--green:#6a9955}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+header.top{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+h1{font-size:18px;color:#fff;font-weight:600}
+.q{color:var(--dim);font-size:13px;margin-top:2px}
+.statusline{color:var(--faint);font-size:11px;margin-top:4px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:14px;position:sticky;top:0;z-index:5}
+.ctl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;font-family:inherit}
+button{background:#0e639c;color:#fff;border:none;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:12px;font-family:inherit}
+button:hover{background:#1177bb}
+button.ghost{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+button.ghost:hover{color:var(--text)}
+button:disabled{background:#333;color:#777;cursor:not-allowed}
+.mode{display:flex;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.mode button{border-radius:0;background:var(--panel2);color:var(--dim)}
+.mode button.on{background:#0e639c;color:#fff}
+.runinfo{font-size:12px;color:var(--yellow);margin-left:auto}
+.seqwrap{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;margin-bottom:14px}
+.seqhint{display:none;font-size:11px;color:var(--faint);margin-bottom:6px}
+@media(max-width:640px){.seqhint{display:block}}
+.seq-title{font-size:11px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+svg.seq{display:block;min-width:640px}
+.lifeline{stroke:#3a3a3a;stroke-dasharray:4 4}
+.actorbox{fill:var(--panel2);stroke:var(--line);rx:4}
+.actorname{fill:#ddd;font-size:12px;text-anchor:middle}
+.actorkind{fill:var(--faint);font-size:9px;text-anchor:middle;text-transform:uppercase;letter-spacing:.05em}
+.msg{stroke:var(--accent);stroke-width:1.6;fill:none;marker-end:url(#arrow)}
+.msg.anim{stroke-dasharray:260;stroke-dashoffset:260;animation:draw .5s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.msglabel{fill:#ddd;font-size:11px;text-anchor:middle}
+.msgdetail{fill:var(--faint);font-size:9.5px;text-anchor:middle}
+.selfloop{stroke:var(--blue);stroke-width:1.4;fill:none}
+.selflabel{fill:#bbb;font-size:11px}
+.resp{stroke:var(--yellow);stroke-dasharray:5 4;stroke-width:1.4}
+.resplabel{fill:var(--yellow);font-size:11px;text-anchor:middle}
+.stepbadge{fill:var(--panel2);stroke:#3a3a3a}
+.steptext{fill:var(--faint);font-size:9px;text-anchor:middle}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.statecard{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:14px}
+.statecard h3{font-size:13px;color:#fff;margin-bottom:2px}
+.statecard .note{font-size:11px;color:var(--faint);margin-bottom:10px}
+.grp{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,0.015)}
+.grp.commit{border-color:rgba(78,201,176,.45);border-style:dashed}
+.grp h4{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.fld{display:flex;justify-content:space-between;gap:10px;padding:4px 6px;border-radius:3px;font-size:12px}
+.fld .k{color:var(--dim)}
+.fld .v{font-family:'Menlo',Monaco,monospace;font-size:11.5px;color:var(--yellow);text-align:right;word-break:break-all}
+.fld.changed{background:rgba(78,201,176,.14);animation:flash 1s ease}
+@keyframes flash{0%{background:rgba(78,201,176,.38)}100%{background:rgba(78,201,176,.14)}}
+.fld .old{color:var(--red);text-decoration:line-through;margin-right:6px;font-size:10.5px}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:'Menlo',Monaco,monospace;font-size:11.5px;line-height:1.7;max-height:220px;overflow-y:auto}
+.log .t{color:var(--accent)}
+.log .ok{color:var(--green)}
+.log .bad{color:var(--red)}
+.log .dim{color:var(--faint)}
+.log div{animation:fadeUp .3s ease}
+details.why{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-bottom:12px}
+details.why summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:500;user-select:none}
+details.why[open] summary{margin-bottom:8px}
+details.why h4{font-size:12.5px;color:#ddd;margin:10px 0 4px}
+details.why p{font-size:13px;color:var(--text)}
+.quiz{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.quiz h3{font-size:13.5px;color:#fff;margin-bottom:8px}
+.quiz .opts{display:flex;flex-direction:column;gap:6px}
+.quiz button{background:var(--panel2);color:var(--text);border:1px solid var(--line);text-align:left}
+.quiz button:hover{border-color:var(--accent)}
+.quiz button.right{border-color:var(--green);color:var(--green)}
+.quiz button.wrong{border-color:var(--red);color:var(--red)}
+.fb{margin-top:8px;font-size:12.5px;color:var(--dim);min-height:20px}
+.api{margin-top:10px;font-family:'Menlo',Monaco,monospace;font-size:11px;color:var(--faint)}
+.api b{color:var(--yellow)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:960px){.compare{grid-template-columns:1fr}}
+.cmp-col{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px}
+.cmp-col h4{font-size:12px;color:#fff;margin-bottom:6px}
+.cmp-col .exp{font-size:11px;color:var(--accent);font-family:Menlo,monospace;margin-bottom:4px}
+footer{margin-top:18px;color:var(--faint);font-size:11px;border-top:1px solid var(--line);padding-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<h1>发布与授权</h1>
+<div class="q">如果授权失败，新的正式版本能不能生效？</div>
+<div class="statusline">示例模拟，不代表真实产品 · 本页所有数据为本地模拟，可直接从磁盘打开</div>
+</header>
+<div class="controls" id="controls"></div>
+<div id="single">
+<div class="seqwrap"><div class="seq-title">时序视图 · 每一步对应一次真实调用或检查</div><div class="seqhint">时序图较宽，左右滑动查看完整过程。</div><div id="seqhost"></div></div>
+<div class="grid">
+<div>
+<div class="statecard" id="statecard"></div>
+<div class="log" id="log" aria-live="polite"></div>
+</div>
+<div>
+<details class="why" open><summary>为什么会这样</summary>
+<h4>关键规则</h4><p>先检查授权条件。只有条件满足才同时提交发布与授权。失败保留候选，正式版本仍为 v1。</p>
+<h4>条件变化</h4><p>授权通过时，正式版本变成 v2，同时增加应用授权。把授权条件切换为拒绝，两项正式状态都保持原样。</p>
+<h4>验证边界</h4><p>这是内存中的规则模型，无法证明数据库锁或故障恢复。</p>
+</details>
+<div class="quiz" id="quiz"></div>
+<div class="api" id="apibox"></div>
+</div>
+</div>
+</div>
+<div id="compareview" style="display:none">
+<div class="compare" id="comparegrid"></div>
+<details class="why" style="margin-top:14px"><summary>两条路径差在哪里</summary><div id="cmpwhy"></div></details>
+</div>
+<footer>教学模拟 · teaching-viz · 数据来自 course.json 与共享引擎 engine.mjs</footer>
+</div>
+<script>
+const D={"id":"01-atomic-change","title":"发布与授权","question":"如果授权失败，新的正式版本能不能生效？","goal":"解释两个关联动作为什么必须一起生效。","mechanism":"先检查授权条件。只有条件满足才同时提交发布与授权。失败保留候选，正式版本仍为 v1。","workedExample":"授权通过时，正式版本变成 v2，同时增加应用授权。把授权条件切换为拒绝，两项正式状态都保持原样。","limitations":"这是内存中的规则模型，无法证明数据库锁或故障恢复。","status":"示例模拟，不代表真实产品","actors":[{"id":"app","label":"调用应用","kind":"app"},{"id":"api","label":"平台 API","kind":"service"},{"id":"tx","label":"短事务","kind":"tx"},{"id":"db","label":"版本+授权","kind":"db"}],"arrows":{"接受候选":["api","db"],"检查授权":["api","tx"],"原子提交":["tx","db"],"保留原状态":["tx","app"]},"inputs":[{"key":"grant","label":"授权检查","options":[{"value":"allow","label":"通过"},{"value":"deny","label":"拒绝"}]}],"runs":[{"label":"正常提交","input":{"grant":"allow"},"result":{"outcome":"published","summary":"v2 发布并授权。","events":[{"title":"接受候选","detail":"先保存候选，不修改正式版本。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v1","granted":false,"candidate":"v2"}},{"title":"检查授权","detail":"当前主体可以分配给该应用。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v1","granted":false,"candidate":"v2"}},{"title":"原子提交","detail":"发布和授权一起生效。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v2","granted":true,"candidate":"v2"}}],"state":{"published":"v2","granted":true,"candidate":"v2"},"checks":[{"name":"发布与授权保持一致","pass":true}]}},{"label":"授权失败","input":{"grant":"deny"},"result":{"outcome":"candidate","summary":"授权失败，正式版本仍为 v1。","events":[{"title":"接受候选","detail":"先保存候选，不修改正式版本。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v1","granted":false,"candidate":"v2"}},{"title":"检查授权","detail":"授权检查拒绝。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v1","granted":false,"candidate":"v2"}},{"title":"保留原状态","detail":"候选仍在，正式版本和授权不变。","before":{"published":"v1","granted":false,"candidate":"v2"},"after":{"published":"v1","granted":false,"candidate":"v2"}}],"state":{"published":"v1","granted":false,"candidate":"v2"},"checks":[{"name":"发布与授权保持一致","pass":true}]}}],"visual":{"title":"两个状态，一起提交","note":"右边虚线范围内的两个状态一起变化。","groups":[{"title":"候选可保留","fields":[{"label":"候选版本","key":"candidate"}]},{"title":"原子提交边界","commit":true,"fields":[{"label":"正式版本","key":"published"},{"label":"应用使用权","key":"granted"}]}]},"quiz":{"question":"授权失败后，候选还能保留吗？","choices":["可以，正式版本不变","不可以，必须删除全部历史"],"correct":0,"feedback":["正确。候选和正式版本是不同状态。","历史不应该被一次失败的请求删除。"]},"api":{"method":"POST","path":"/example/publish","request":{"version":"v2"},"response":{"published":"v2","granted":true},"auth":"Application API Key（示例）","surface":"公开 API","status":"示例提案","query":"无","requestNote":"multipart：file 必填 ZIP；options 可选 JSON 字符串，publish 默认 true，grantApplicationIds 默认 []。","responseNote":"201 发布成功；409 候选保留；400 硬失败。完整结构见折叠示例。","completeExamples":[{"label":"201：发布成功（示例）","value":{"data":{"skillId":"skill_demo","releaseId":"rel_new","published":true}}},{"label":"409：候选保留（示例）","value":{"error":{"code":"PUBLISH_BLOCKED","message":"候选保留，正式版本不变"}}}]}};
+</script>
+<script>
+"use strict";
+const $=(s,el)=> (el||document).querySelector(s);
+const fmt=v=>{const s=JSON.stringify(v);return s===undefined?"undefined":s===null?"null":s.length>60?s.slice(0,59)+"…":s;};
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// ---- controls ----
+const controls=$("#controls");
+const inputState={};D.inputs.forEach(f=>{inputState[f.key]=f.options[0].value;});
+D.inputs.forEach(f=>{
+ const wrap=document.createElement("label");wrap.className="ctl";
+ const sel=document.createElement("select");sel.id="in_"+f.key;sel.setAttribute("aria-label",f.label);
+ f.options.forEach(o=>{const op=document.createElement("option");op.value=o.value;op.textContent=f.label+"："+o.label;sel.appendChild(op);});
+ sel.addEventListener("change",()=>{inputState[f.key]=sel.value;reset();});
+ wrap.appendChild(sel);controls.appendChild(wrap);
+});
+const modeEl=document.createElement("div");modeEl.className="mode";modeEl.setAttribute("role","group");modeEl.setAttribute("aria-label","视图模式");
+const bSeq=document.createElement("button");bSeq.textContent="单路时序";bSeq.className="on";
+const bCmp=document.createElement("button");bCmp.textContent="并排对比";
+modeEl.append(bSeq,bCmp);controls.appendChild(modeEl);
+const bStep=document.createElement("button");bStep.textContent="单步 ▸";
+const bPlay=document.createElement("button");bPlay.textContent="播放 ▶";
+const bReset=document.createElement("button");bReset.className="ghost";bReset.textContent="重置";
+controls.append(bStep,bPlay,bReset);
+const runinfo=document.createElement("span");runinfo.className="runinfo";runinfo.setAttribute("aria-live","polite");controls.appendChild(runinfo);
+bSeq.addEventListener("click",()=>{mode="single";bSeq.classList.add("on");bCmp.classList.remove("on");$("#single").style.display="";$("#compareview").style.display="none";reset();});
+bCmp.addEventListener("click",()=>{mode="compare";bCmp.classList.add("on");bSeq.classList.remove("on");$("#single").style.display="none";$("#compareview").style.display="";renderCompare();});
+// ---- state ----
+let mode="single",run=null,step=-1,timer=null;
+function currentRun(){return D.runs.find(r=>D.inputs.every(f=>r.input[f.key]===inputState[f.key]))||D.runs[0];}
+function pickCompareRuns(){
+ const a=currentRun();let b=D.runs.find(r=>r!==a&&Object.keys(r.input).some(k=>r.input[k]!==a.input[k]))||D.runs[1]||a;
+ return [a,b];
 }
-
-const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-const json=value=>JSON.stringify(value,null,2);
-const app=document.querySelector('#app');
-let lesson=null,tab='理解与实验',result=null,position=0,input={};
-function selectLesson(id){lesson=COURSE.lessons.find(x=>x.id===id)||null;tab='理解与实验';resetState();render();}
-function resetState(){result=null;position=0;input=Object.fromEntries((lesson?.inputs||[]).map(x=>[x.key,x.options[0].value]));}
-function navigate(id){if(STANDALONE){selectLesson(id);return}location.hash=id||'map';}
-function button(text,action,cls){const b=node('button',text,cls);b.type='button';b.onclick=action;return b;}
-function section(parent,title,body){parent.append(node('h2',title),node('p',body));}
-function code(parent,title,value){parent.append(node('h3',title),node('pre',typeof value==='string'?value:json(value)));}
-function render(){
- app.replaceChildren();
- const head=node('header');head.append(button(COURSE.title,()=>navigate(null)),node('span',COURSE.status));app.append(head);
- const layout=node('div',undefined,'layout');app.append(layout);
- if(!STANDALONE){const nav=node('nav',undefined,'sidebar');nav.setAttribute('aria-label','课程目录');nav.append(button('课程全貌',()=>navigate(null)),node('p','按顺序学习，也可从具体问题进入。'));COURSE.lessons.forEach((l,i)=>{const b=button((i+1)+'. '+l.title,()=>navigate(l.id),'lesson-link');b.append(node('small',l.group));if(l===lesson)b.setAttribute('aria-current','page');nav.append(b)});layout.append(nav);}else layout.style.gridTemplateColumns='1fr';
- const main=node('main',undefined,'content');layout.append(main);
- if(!lesson){renderMap(main);return;}
- main.append(node('span','方案教学 · 本地模拟','status'),node('h1',lesson.title),node('p',lesson.question,'question'),node('p',lesson.goal,'muted'));
- if(lesson.prerequisites.length){const p=node('p','先理解：','muted');lesson.prerequisites.forEach(id=>{const l=COURSE.lessons.find(x=>x.id===id);if(l)p.append(button(l.title,()=>navigate(id)))});main.append(p);}
- const tabs=node('div',undefined,'tabs');tabs.setAttribute('aria-label','教学视图');['理解与实验','流程与数据','接口与依据','代码与导出'].forEach(t=>{const b=button(t,()=>{tab=t;render()});b.setAttribute('aria-pressed',String(t===tab));tabs.append(b)});main.append(tabs);
- if(tab==='理解与实验')renderExperiment(main);
- if(tab==='流程与数据')renderGraph(main);
- if(tab==='接口与依据')renderSources(main);
- if(tab==='代码与导出')renderExports(main);
- if(!STANDALONE){const i=COURSE.lessons.indexOf(lesson),pager=node('div',undefined,'pager');if(i>0)pager.append(button('上一课：'+COURSE.lessons[i-1].title,()=>navigate(COURSE.lessons[i-1].id)));if(i<COURSE.lessons.length-1)pager.append(button('下一课：'+COURSE.lessons[i+1].title,()=>navigate(COURSE.lessons[i+1].id)));main.append(pager);}
+// ---- sequence svg ----
+function el(n,attrs){const e=document.createElementNS("http://www.w3.org/2000/svg",n);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function drawSeq(host,runData,upto,scale){
+ const actors=D.actors,W=Math.max(640,actors.length*168),headH=46,gap=54;
+ const events=runData.result.events;
+ const H=headH+ (events.length+2)*gap+30;
+ const svg=el("svg",{class:"seq",viewBox:"0 0 "+W+" "+H,width:W* (scale||1),height:H*(scale||1),role:"img","aria-label":"时序图："+D.title});
+ svg.innerHTML='<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4ec9b0"/></marker></defs>';
+ const xs=actors.map((_,i)=> (W/actors.length)*(i+0.5));
+ actors.forEach((a,i)=>{
+  const x=xs[i];
+  svg.append(el("rect",{class:"actorbox",x:x-64,y:8,width:128,height:headH-16,rx:4}));
+  const nm=el("text",{class:"actorname",x:x,y:26});nm.textContent=a.label;svg.append(nm);
+  const kd=el("text",{class:"actorkind",x:x,y:40});kd.textContent=a.kind;svg.append(kd);
+  svg.append(el("line",{class:"lifeline",x1:x,y1:headH,x2:x,y2:H-10}));
+ });
+ events.forEach((ev,i)=>{
+  const y=headH+ (i+1)*gap;
+  const shown=i<=upto;
+  const g=el("g",{opacity:shown?"1":"0.06"});
+  const bd=el("circle",{class:shown?"stepbadge":"",cx:10,cy:y-8,r:8});g.append(bd);
+  const st=el("text",{class:"steptext",x:10,y:y-5});st.textContent=i+1;g.append(st);
+  const route=D.arrows[ev.title];
+  if(route){
+   const fi=actors.findIndex(a=>a.id===route[0]),ti=actors.findIndex(a=>a.id===route[1]);
+   if(fi>=0&&ti>=0){
+    if(fi===ti){
+     const x=xs[fi];
+     g.append(el("path",{class:"selfloop"+(shown&&!reduced?" anim":""),d:"M "+(x)+" "+y+" c 26 0 26 22 0 22"}));
+     const t=el("text",{class:"selflabel",x:x+40,y:y+14});t.textContent=ev.title;g.append(t);
+    }else{
+     const line=el("line",{class:"msg"+(shown&&!reduced?" anim":""),x1:xs[fi]+(ti>fi?66:-66),y1:y,x2:xs[ti]+(ti>fi?-66:66),y2:y});
+     g.append(line);
+     const mid=(xs[fi]+xs[ti])/2;
+     const t=el("text",{class:"msglabel",x:mid,y:y-8});t.textContent=ev.title;g.append(t);
+     if(ev.detail){const d=el("text",{class:"msgdetail",x:mid,y:y+14});d.textContent=ev.detail.length>34?ev.detail.slice(0,33)+"…":ev.detail;g.append(d);}
+    }
+   }
+  }else{
+   const t=el("text",{class:"selflabel",x:xs[0]+16,y:y+2});t.textContent="· "+ev.title;g.append(t);
+  }
+  svg.append(g);
+ });
+ if(upto>=events.length-1){
+  const y=headH+(events.length+1)*gap;
+  const last=D.arrows[events.at(-1).title];
+  const fi=last?actors.findIndex(a=>a.id===last[1]):1;
+  const g=el("g",{});
+  g.append(el("line",{class:"resp",x1:xs[fi>0?fi:1],y1:y,x2:xs[0],y2:y}));
+  const t=el("text",{class:"resplabel",x:(xs[fi>0?fi:1]+xs[0])/2,y:y-6});t.textContent=runData.result.outcome;g.append(t);
+  const s=el("text",{class:"msgdetail",x:(xs[fi>0?fi:1]+xs[0])/2,y:y+14});s.textContent=runData.result.summary.slice(0,40);g.append(s);
+  svg.append(g);
+ }
+ host.innerHTML="";host.appendChild(svg);
 }
-function renderMap(main){main.append(node('h1',COURSE.title),node('p',COURSE.description,'question'),node('p',COURSE.limitations,'muted'));const list=node('ol',undefined,'map-list');COURSE.lessons.forEach((l,i)=>{const li=node('li');li.append(button((i+1)+'. '+l.title,()=>navigate(l.id)),node('p',l.question),node('small',l.goal,'muted'));list.append(li)});main.append(list);}
-function execute(all){try{if(!result)result=simulate(lesson.id,input);position=all?result.events.length:Math.min(position+1,result.events.length);render();}catch(error){const p=node('p','模拟无法运行：'+error.message);p.setAttribute('role','alert');document.querySelector('main').append(p);}}
-function renderExperiment(main){
- section(main,'从这个场景开始',lesson.story);
- const box=node('div',undefined,'workbench'),controls=node('div',undefined,'controls'),out=node('div',undefined,'result');box.append(controls,out);main.append(box);
- controls.append(node('h3','先改变一个条件'));
- lesson.inputs.forEach(field=>{const label=node('label',field.label),select=node('select');select.name=field.key;field.options.forEach(o=>{const opt=node('option',o.label);opt.value=o.value;select.append(opt)});select.value=input[field.key];select.onchange=()=>{input[field.key]=select.value;result=null;position=0;render()};label.append(select);controls.append(label)});
- const actions=node('div',undefined,'actions');actions.append(button('下一步',()=>execute(false),'primary'),button('运行全部',()=>execute(true)),button('重置实验',()=>{resetState();render()}));controls.append(actions,node('p','先预测结果，再逐步执行。切换条件会清除上一次结果。','muted'));
- const status=node('p',result?(position===result.events.length?result.summary:'已执行 '+position+' / '+result.events.length+' 步'):'尚未执行。当前正式状态还没有改变。');status.setAttribute('role','status');status.setAttribute('aria-live','polite');out.append(status);
- if(result){result.events.slice(0,position).forEach((event,i)=>{const wrap=node('article',undefined,'event');wrap.append(node('h3',(i+1)+'. '+event.title),node('p',event.detail));const state=node('div',undefined,'state-change');['before','after'].forEach(key=>{const col=node('div');col.append(node('small',key==='before'?'执行前':'执行后'),node('pre',json(event[key])));state.append(col)});wrap.append(state);out.append(wrap)});if(position===result.events.length){result.checks.forEach(c=>out.append(node('p',(c.pass?'通过：':'失败：')+c.name,'check')));}}
- const explain=node('div',undefined,'explanation');section(explain,'为什么会这样',lesson.mechanism);section(explain,'用一个例子记住它',lesson.workedExample);section(explain,'这个实验没有证明什么',lesson.limitations);main.append(explain);renderQuiz(main);
+// ---- state card ----
+function stateCard(){
+ const host=$("#statecard");
+ const runData=run; if(!runData){host.innerHTML="<h3>当前状态</h3><div class='note'>重置后等待执行。</div>";return;}
+ const st=step>=0?runData.result.events[Math.min(step,runData.result.events.length-1)].after:{};
+ const before=step>0?runData.result.events[step-1].after:null;
+ const groups=[];
+ if(D.visual&&D.visual.groups){groups.push(...D.visual.groups);}
+ else{groups.push({title:"引擎状态（随步骤变化）",fields:Object.keys(st).map(k=>({label:k,key:k}))});}
+ let html="<h3>"+(D.visual?D.visual.title:"当前状态")+"</h3><div class='note'>"+(D.visual?D.visual.note:"字段变化高亮显示。")+"</div>";
+ for(const g of groups){
+  html+="<div class='grp"+(g.commit?" commit":"")+"'><h4>"+g.title+"</h4>";
+  for(const f of g.fields){
+   const cur=st[f.key];const old=before?(f.key in before?before[f.key]:undefined):undefined;
+   const changed=before!==null&&JSON.stringify(old)!==JSON.stringify(cur);
+   html+="<div class='fld"+(changed?" changed":"")+"'><span class='k'>"+f.label+"</span><span class='v'>"+(changed&&old!==undefined?"<span class='old'>"+fmt(old)+"</span>":"")+fmt(cur)+"</span></div>";
+  }
+  html+="</div>";
+ }
+ host.innerHTML=html;
 }
-function renderQuiz(main){const quiz=node('section',undefined,'quiz');quiz.append(node('h2','换个情况，你怎么判断？'),node('p',lesson.quiz.question));const feedback=node('p','选择后会解释理由。','feedback');feedback.setAttribute('role','status');lesson.quiz.choices.forEach((choice,i)=>quiz.append(button(choice,()=>{feedback.textContent=(i===lesson.quiz.correct?'判断正确。':'再想一步。')+lesson.quiz.feedback[i];})));quiz.append(feedback);main.append(quiz);}
-function renderGraph(main){section(main,'先看动作顺序',lesson.mechanism);const graph=node('div',undefined,'graph');lesson.steps.forEach((step,i)=>{const n=node('div',step,'graph-node'+(result&&i<position?' active':''));n.prepend(node('span','步骤 '+(i+1)));graph.append(n)});main.append(graph);main.append(node('h2','涉及的数据实体'));lesson.tables.forEach(t=>main.append(node('span',t,'entity')));if(lesson.relationships)section(main,'它们如何关联',lesson.relationships);main.append(node('p','流程图表达教学步骤。真实约束与事务实现仍须独立验证。','muted'));const map=node('ul');['场景','关键规则','条件变化','数据关系','验证边界'].forEach(x=>map.append(node('li',x)));main.append(node('h2','本课知识结构'),map);}
-function renderSources(main){section(main,'接口示例', '以下为本课方案示例，请按标注区分提案与现状。');main.append(node('p',lesson.api.method+' '+lesson.api.path));code(main,'请求示例',lesson.api.request);code(main,'正常成功返回示例',lesson.api.response);main.append(node('p','这是静态 API 规范示例。条件变化的模拟结果请在“理解与实验”中查看。','muted'));if(lesson.relationships)section(main,'数据关系',lesson.relationships);const sources=node('div',undefined,'sources');sources.append(node('h2','依据与状态'));lesson.sources.forEach(s=>{sources.append(node('h3',s.label),node('p',s.ref))});section(sources,'模拟边界',lesson.limitations);main.append(sources);}
-function renderExports(main){section(main,'同一份逻辑，浏览器与 Node 都能运行','当前页面运行的就是共享模拟引擎。命令行会运行本课的全部正常与失败用例，并检查预期结果。');code(main,'本课命令','node cases/'+lesson.id+'/index.mjs');if(STANDALONE){main.append(node('p','你正在独立 HTML 中，本文件已包含本课数据与执行逻辑，可离线打开。'));return;}const links=node('div',undefined,'actions');['knowledge.md','index.mjs','diagram.mmd','mindmap.md','interactive.html'].forEach(name=>{const a=node('a',name);a.href='cases/'+lesson.id+'/'+name;a.download=name;links.append(a)});main.append(links);const d=node('details'),s=node('summary','查看共享模拟逻辑');d.append(s,node('pre',simulate.toString()));main.append(d);}
-if(!STANDALONE){addEventListener('hashchange',()=>selectLesson(location.hash.slice(1)));selectLesson(location.hash.slice(1));}else selectLesson(COURSE.lessons[0].id);
-</script></body></html>
+// ---- log ----
+function logLine(){
+ const host=$("#log");
+ if(step<0){host.innerHTML="<div class='dim'>尚未执行。选择条件后按“单步”或“播放”。</div>";return;}
+ const ev=run.result.events[step];
+ const div=document.createElement("div");
+ div.innerHTML="<span class='t'>["+(step+1)+"] "+ev.title+"</span> <span class='dim'>"+ev.detail+"</span>";
+ host.appendChild(div);host.scrollTop=host.scrollHeight;
+}
+function logResult(){
+ const host=$("#log");
+ const r=run.result;
+ const div=document.createElement("div");
+ const ok=r.checks.every(c=>c.pass);
+ div.innerHTML="<span class='"+(ok?"ok":"bad")+"'>结果："+r.outcome+" — "+r.summary+"</span> <span class='dim'>检查："+r.checks.map(c=>c.name+(c.pass?"✓":"✗")).join("，")+"</span>";
+ host.appendChild(div);host.scrollTop=host.scrollHeight;
+}
+// ---- flow ----
+function reset(){
+ if(timer){clearInterval(timer);timer=null;bPlay.textContent="播放 ▶";}
+ run=mode==="single"?currentRun():null;step=-1;
+ $("#log").innerHTML="";runinfo.textContent="";
+ if(mode==="single"){drawSeq($("#seqhost"),run,-1);stateCard();}
+}
+function doStep(){
+ if(!run)run=currentRun();
+ if(step>=run.result.events.length){return false;}
+ step++;logLine();stateCard();drawSeq($("#seqhost"),run,step);
+ if(step===run.result.events.length-1){logResult();runinfo.textContent=run.label+" → "+run.result.outcome;}
+ return step<run.result.events.length;
+}
+bStep.addEventListener("click",()=>{if(mode!=="single")bSeq.click();doStep();});
+bPlay.addEventListener("click",()=>{
+ if(mode!=="single")bSeq.click();
+ if(timer){clearInterval(timer);timer=null;bPlay.textContent="播放 ▶";return;}
+ bPlay.textContent="暂停 ❚❚";
+ if(step>=run.result.events.length-1)reset();
+ const tick=()=>{if(!doStep()){clearInterval(timer);timer=null;bPlay.textContent="播放 ▶";}};
+ timer=setInterval(tick,reduced?250:900);tick();
+});
+bReset.addEventListener("click",reset);
+// ---- quiz ----
+(function(){
+ const host=$("#quiz");
+ host.innerHTML="<h3>"+D.quiz.question+"</h3><div class='opts'></div><div class='fb' aria-live='polite'></div>";
+ const opts=$(".opts",host),fb=$(".fb",host);
+ D.quiz.choices.forEach((c,i)=>{
+  const b=document.createElement("button");b.textContent=c;
+  b.addEventListener("click",()=>{
+   [...opts.children].forEach(x=>x.classList.remove("right","wrong"));
+   if(i===D.quiz.correct)b.classList.add("right");else b.classList.add("wrong");
+   fb.textContent=(i===D.quiz.correct?"✓ ":"✗ ")+D.quiz.feedback[i];
+  });
+  opts.appendChild(b);
+ });
+})();
+$("#apibox").innerHTML="<b>"+D.api.method+"</b> "+D.api.path;
+// ---- compare ----
+function miniSeq(host,r){
+ drawSeq(host,r,r.result.events.length-1,0.82);
+}
+function renderCompare(){
+ const [a,b]=pickCompareRuns();
+ const grid=$("#comparegrid");grid.innerHTML="";
+ for(const r of [a,b]){
+  const col=document.createElement("div");col.className="cmp-col";
+  col.innerHTML="<h4>"+r.label+"</h4><div class='exp'>"+JSON.stringify(r.input)+" → "+r.outcome+"</div><div class='seqhost'></div>";
+  grid.appendChild(col);
+  miniSeq($(".seqhost",col),r);
+ }
+ const why=$("#cmpwhy");
+ const diffKeys=[...new Set([...Object.keys(a.result.state),...Object.keys(b.result.state)])].filter(k=>JSON.stringify(a.result.state[k])!==JSON.stringify(b.result.state[k]));
+ why.innerHTML="<p style='font-size:13px;margin:6px 0'>两条路径只改变一个条件，最终差异字段：</p>"+diffKeys.map(k=>"<div class='fld'><span class='k'>"+k+"</span><span class='v'>"+fmt(a.result.state[k])+" ⟶ "+fmt(b.result.state[k])+"</span></div>").join("")+"<p style='font-size:12px;color:#8a8a8a;margin-top:8px'>"+a.result.summary+" / "+b.result.summary+"</p>";
+}
+reset();
+</script>
+</body>
+</html>

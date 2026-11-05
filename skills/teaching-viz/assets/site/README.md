@@ -5,10 +5,15 @@
 ## 内容格式
 
 - `course.json`：`title`（顶栏与页面标题）、`status`（顶栏右侧提示）、`description`、`limitations`、`overviewTitle`（总览节点名）、`overviewFile`（总览 Markdown，相对项目根）、`runtimeDependencies`（案例运行需要的 npm 依赖，留空则跳过安装）、`lessons[]`（完整课程数据，供校验与交互演示生成）。
+- 每课 `sequence`：`actors` + `arrows`（按引擎事件标题映射消息路由），同时驱动静态时序图与交互动画。
+- 每课 `api`：method/path 与请求/返回说明、完整 JSON 示例（completeExamples），渲染进「接口与数据」Tab。
+- 每课 `db`：表字段（带 PK/FK/UQ 标记）、表间关系、仅含本课涉及表的 mermaid `erDiagram`，渲染进「接口与数据」Tab。
 - `cases/<id>/index.mjs`：文件头注释 `@title` / `@group` / `@description` 驱动知识树分组与编号；代码本身是可执行实验，全部断言通过时退出码 0。
-- `cases/<id>/knowledge.md`、`diagram.mmd`、`mindmap.md`、`interactive.html`：知识点、流程图、思维导图、独立交互演示。
+- `cases/<id>/knowledge.md`、`diagram.mmd`、`mindmap.md`、`interactive.html`：知识点、时序图、思维导图、独立交互演示。
 - `cases/lib/*.mjs`：共享模拟引擎，出现在代码视图的 lib/ 目录并进入浏览器沙盒。
 - 可选 `source/assets/overview.excalidraw`：存在时总览节点用全景画板，否则用 `overviewFile` Markdown。
+
+每课 Tab：接口与数据 / 知识点 / 全景图（有 Excalidraw 时）/ 流程图 / 交互演示 / 代码。
 
 ## 命令
 

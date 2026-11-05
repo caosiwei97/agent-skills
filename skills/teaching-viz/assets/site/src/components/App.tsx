@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Layout, ConfigProvider, theme, Button } from 'antd';
 import { MenuOutlined } from '@ant-design/icons';
-import type { CaseListItem, FullCaseData } from '@/lib/types';
+import type { CaseListItem, FullCaseData, LessonApi, LessonDb } from '@/lib/types';
 import TopBar from './TopBar';
 import KnowledgeTree from './KnowledgeTree';
 import ContentArea from './ContentArea';
@@ -20,6 +20,7 @@ interface AppProps {
   overviewTitle: string;
   overviewMarkdown: string | null;
   runtimeDependencies: Record<string, string>;
+  lessonMap: Record<string, { id: string; api: LessonApi | null; db: LessonDb | null }>;
 }
 
 export default function App({
@@ -32,6 +33,7 @@ export default function App({
   overviewTitle,
   overviewMarkdown,
   runtimeDependencies,
+  lessonMap,
 }: AppProps) {
   const [selectedCase, setSelectedCase] = useState<FullCaseData | null>(null);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -102,11 +104,13 @@ export default function App({
       if (!c) return;
       setSelectedCase(c);
       setSelectedFile(`cases/${c.id}/index.mjs`);
-      const defaultTab = c.content?.excalidraw ? 'excalidraw' : 'knowledge';
+      const lesson = lessonMap[caseId];
+      const hasApiDb = !!(lesson && (lesson.api || lesson.db));
+      const defaultTab = c.content?.excalidraw ? 'excalidraw' : hasApiDb ? 'api' : 'knowledge';
       setActiveTab(defaultTab);
       if (window.matchMedia('(max-width: 960px)').matches) setSiderCollapsed(true);
     },
-    [caseData],
+    [caseData, lessonMap],
   );
 
   const handleSelectFile = useCallback(
@@ -200,6 +204,7 @@ export default function App({
             getFileSource={getFileSource}
             libData={libData}
             runtimeDependencies={runtimeDependencies}
+            lessonMap={lessonMap}
           />
         </Content>
       </Layout>
