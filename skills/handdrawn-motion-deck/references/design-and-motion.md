@@ -5,6 +5,7 @@ Table of Contents:
 2. Layout & Embedded-Host Guardrails
 3. Rough.js & GSAP Motion Recipes
 4. Six High-Value Slide Patterns
+5. Concrete Artifact Translation Playbook (Anti-Wireframe-Summary)
 
 ---
 
@@ -95,3 +96,23 @@ Pacing rules:
    - Right (`52–56%`): Upgraded state or System B (interactive UI mock, capsule pills, approval card, event pipeline, layered architecture).
 5. **Symmetric 3-Column Roadmap / Comparison Matrix** — `data-max-step="3"`: Top timeline arrow + 3 equal columns (e.g., 3×3 or 3×4 cards), ensuring every card title fits on a single line without orphan characters.
 6. **Interactive Q&A Ending Slide** — `data-auto="true"`: 4×2 button grid (`1–8` shortcuts) + hand-drawn answer box backed by `qaData` (editable in `E` mode).
+
+---
+
+## 5. Concrete Artifact Translation Playbook (Anti-Wireframe-Summary)
+
+**Core diagnosis**: LLMs default to "summarizing concepts inside 3–4 hand-drawn boxes (`r-card`) + connecting arrows." Even with Rough.js borders, that is still a static bullet summary, not visual explanation.
+
+**Translation rule**: Map every abstract mechanism onto a **tangible object + physical motion**:
+
+| Abstract Mechanism | Bad (Wireframe Text Summary) | Good (Concrete Moving Artifact) |
+|---|---|---|
+| Message handoff / queuing | Box saying "Supports FIFO message queue" | Realistic chat window: message hits red `409` wall on left; right side slides into "Pending Queue" above input, then physically flies into chat stream when Run #1 bar turns green |
+| Permission / rule filtering | 3 stacked boxes: Source → Gate → Eval | 3 event cards fly in: unauthorized card **hits red gate and bounces back** with `✕`; authorized card glides through and gets a **stamped `MANDATE` seal**; follow-up zooms along bottom green bypass lane |
+| Async offload / timeout | Bullet: "Moves slow shell jobs to background after 5s" | Progress bar hits `5s` mark → command chip **physically detaches and drops into lower "Background Job Tray"**, lighting up "Main Thread Free" badge |
+| Priority scheduling | Card: "Human messages get +1 dedicated slot" | Full 2/2 worker rack: CI event stays in `Queued` box while gold human card **jumps into side `+1 VIP Slot`** |
+| Session handoff / rerouting | Text: "Updates routing table on session switch" | Context bar rises to `60%` red → old dashed cable dims out, **new green cable connects to fresh window**, router label flips from `#A` to `#B` |
+| Budget cap / circuit breaker | List of 4 numerical caps | Animated meter bars hit `12/12` red → **physical red breaker lever rotates downward (`⚡ Tripped`)** and pops up an escalation card |
+| Bidirectional feature trade-offs | 3-column text comparison | **Dual counter-moving conveyor belts** sliding concrete module blocks from System A to System B and vice versa |
+
+**Anti-overlap landing rule**: When animating moving artifacts (`x/y` tweens for envelopes, cards, stamps, levers), always verify their **final resting coordinates** sit in a dedicated lane/slot and never cover underlying node titles — check via `audit-deck.mjs` final-state screenshots.

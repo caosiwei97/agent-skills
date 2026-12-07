@@ -283,27 +283,26 @@
         <div class="s-foot"><span>注：在此标明数据来源与快照时间</span><span class="foot-right"></span></div>
       </section>
 
-      <!-- P03 左右对比互动页示例 -->
-      <section class="slide" data-slide-id="compare" data-title="03 · 机制对比" data-max-step="2" data-note="左现状/方案 A，右改造后/方案 B，空格键分步推进。">
+      <!-- P03 具象物理动效对照页示例（不是静态文字框！左飞信派单 vs 右事件过闸弹回与盖章） -->
+      <section class="slide" data-slide-id="compare" data-title="03 · 机制对比（具象物理动效范例）" data-max-step="2" data-note="左现状/方案 A 演示消息飞行触发，右方案 B 演示非法事件撞红闸弹回、合法事件穿过并盖上印章；按此范式把抽象概念翻译成会动的具体事物。">
         <div class="s-head">
-          <div class="s-head-top"><h2 class="s-title">机制对比：左侧方案 A vs 右侧方案 B</h2><span class="s-kicker">分步对比</span></div>
+          <div class="s-head-top"><h2 class="s-title">机制对比：把抽象规则翻译成会动的具体事物</h2><span class="s-kicker">具象动效范例 · 2 步</span></div>
           <svg class="s-rule-svg" data-rule-color="#2563eb" data-rule-width="1180" viewBox="0 0 1180 10"></svg>
-          <p class="s-sub">用左右对称交互卡片 + 中间手绘箭头展示差异，拒绝文字墙</p>
+          <p class="s-sub">禁止用“3–4 个文字框+淡入”冒充动效；让消息飞起来、让闸门弹回错误、让状态灯和印章真的动起来</p>
         </div>
         <div class="s-body">
           <div class="ba-grid">
-            <div class="ba-box" data-rc="#b83c32" data-step="1">
-              <div class="ba-head before"><span>方案 A / 现状</span><span class="badge b-red">痛点或特征</span></div>
-              <div class="ba-body">
-                <div class="r-card" data-rc="#b83c32"><div class="r-card-inner"><div class="rect-card-hd"><span>核心机制 1</span></div><div class="rect-card-desc">用 1–2 句短句说明运作方式或具体瓶颈。</div></div></div>
-                <div class="r-card" data-rc="#b96d2d"><div class="r-card-inner"><div class="rect-card-hd"><span>核心机制 2</span></div><div class="rect-card-desc">按 E 键进入编辑模式后可直接点击修改文案或贴入截图。</div></div></div>
+            <div class="ba-box" data-rc="#2563eb" data-step="1">
+              <div class="ba-head after"><span>方案 A · 聊天窗飞信派单模拟</span><span class="badge b-blue">具象界面 + 位移</span></div>
+              <div class="ba-body" style="padding:10px;">
+                <svg id="svg-p03-left" viewBox="0 0 490 390" style="width:100%;height:100%;overflow:visible;"></svg>
               </div>
             </div>
             <div class="ba-mid" data-step="2"><svg id="svg-p03-arr" viewBox="0 0 56 80" style="width:56px;height:80px;overflow:visible;"></svg></div>
-            <div class="ba-box" data-rc="#2563eb" data-step="2">
-              <div class="ba-head after"><span>方案 B / 改造后</span><span class="badge b-blue">对照特征</span></div>
-              <div class="ba-body">
-                <svg id="svg-p03-flow" viewBox="0 0 580 340" style="width:100%;flex:1;overflow:visible;"></svg>
+            <div class="ba-box" data-rc="#227349" data-step="2">
+              <div class="ba-head after-g"><span>方案 B · 事件过闸弹回与盖章模拟</span><span class="badge b-green">撞闸拦截 + 印章</span></div>
+              <div class="ba-body" style="padding:10px;">
+                <svg id="svg-p03-flow" viewBox="0 0 580 390" style="width:100%;height:100%;overflow:visible;"></svg>
               </div>
             </div>
           </div>
@@ -604,24 +603,72 @@
       });
     },
     compare: function (slide, step, tl) {
-      if (step !== 2) return;
-      drawMidArrow('svg-p03-arr', '#2563eb', '对照', tl, 0.12);
-      var svg3 = document.getElementById('svg-p03-flow');
-      if (!svg3) return;
-      svg3.innerHTML = '';
-      var rc3 = rough.svg(svg3);
-      var b1 = roughRect(rc3, 30, 40, 180, 74, 12, { stroke: '#2563eb', fill: 'rgba(229,239,253,0.65)', fillStyle: 'hachure', hachureGap: 10 });
-      var b2 = roughRect(rc3, 330, 40, 210, 74, 12, { stroke: '#227349', fill: 'rgba(221,242,230,0.65)', fillStyle: 'hachure', hachureGap: 10 });
-      var b3 = roughRect(rc3, 160, 200, 260, 82, 12, { stroke: '#6d3fc0', fill: 'rgba(237,229,251,0.65)', fillStyle: 'hachure', hachureGap: 10 });
-      svg3.appendChild(b1); svg3.appendChild(b2); svg3.appendChild(b3);
-      drawRough(tl, b1, 0.15, 0.55, 0.03);
-      pop(tl, addTxt(svg3, 120, 82, '阶段一 · 入口', { anchor: 'middle', size: 14, weight: 800, fill: '#1d4ed8' }), 0.3, 0.35);
-      roughArrow(rc3, svg3, 214, 77, 272, 62, 326, 77, '#2563eb', tl, 0.4, 0.5);
-      drawRough(tl, b2, 0.65, 0.55, 0.03);
-      pop(tl, addTxt(svg3, 435, 82, '阶段二 · 调度执行', { anchor: 'middle', size: 14, weight: 800, fill: '#166534' }), 0.85, 0.35);
-      roughArrow(rc3, svg3, 435, 118, 410, 162, 330, 198, '#6d3fc0', tl, 0.95, 0.5);
-      drawRough(tl, b3, 1.15, 0.6, 0.03);
-      pop(tl, addTxt(svg3, 290, 246, '阶段三 · 结果回传与审计', { anchor: 'middle', size: 14, weight: 800, fill: '#6d3fc0' }), 1.35, 0.35);
+      if (step === 1) {
+        var svgL = document.getElementById('svg-p03-left');
+        if (!svgL) return;
+        svgL.innerHTML = '';
+        var rcL = rough.svg(svgL);
+        var win = roughRect(rcL, 14, 14, 462, 136, 10, { stroke: '#2563eb', fill: '#fffdf9', fillStyle: 'solid' });
+        svgL.appendChild(win); drawRough(tl, win, 0.08, 0.45);
+        pop(tl, addTxt(svgL, 28, 38, '● 发起窗口（点击或输入触发）', { size: 12, weight: 800, fill: '#1d4ed8' }), 0.16, 0.3);
+        var msg = elSvg('g', { opacity: 0 }, svgL);
+        msg.appendChild(roughRect(rcL, 196, 52, 260, 36, 8, { stroke: '#2563eb', fill: '#2563eb', fillStyle: 'solid', strokeWidth: 1 }));
+        addTxt(msg, 210, 74, '用户发出具体指令 → 触发派单', { size: 12, weight: 700, fill: '#fff' });
+        gsap.set(msg, { x: 24, opacity: 0 });
+        tl.to(msg, { x: 0, opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.3);
+
+        var targetBox = roughRect(rcL, 14, 224, 462, 146, 10, { stroke: '#0e7490', fill: '#dff3f7', fillStyle: 'solid' });
+        svgL.appendChild(targetBox); drawRough(tl, targetBox, 0.55, 0.45);
+        pop(tl, addTxt(svgL, 28, 254, '下游执行窗口（自动唤醒并落盘状态）', { size: 13, weight: 800, fill: '#0e7490' }), 0.7, 0.3);
+        pop(tl, addTxt(svgL, 28, 284, '✓ 接收飞行消息包，实时更新右侧状态进度条', { size: 12, weight: 600, fill: '#272019' }), 1.25, 0.35);
+
+        // 真正飞出的信封对象（终态停在上下两窗间的专属空道，零遮挡）
+        var env = elSvg('g', { opacity: 0 }, svgL);
+        env.appendChild(roughRect(rcL, 0, 0, 96, 32, 7, { stroke: '#1d4ed8', fill: '#fff', fillStyle: 'solid', strokeWidth: 1.8 }));
+        env.appendChild(rcL.path('M 4 5 L 48 18 L 92 5', { stroke: '#1d4ed8', strokeWidth: 1.3 }));
+        addTxt(env, 48, 26, '任务信封', { anchor: 'middle', size: 10.5, weight: 800, fill: '#1d4ed8' });
+        gsap.set(env, { x: 200, y: 104, opacity: 0 });
+        tl.to(env, { opacity: 1, duration: 0.2 }, 0.65)
+          .to(env, { x: 196, y: 170, duration: 0.65, ease: 'power2.inOut' }, 0.85);
+      }
+      if (step === 2) {
+        drawMidArrow('svg-p03-arr', '#227349', '对照', tl, 0.1);
+        var svg3 = document.getElementById('svg-p03-flow');
+        if (!svg3) return;
+        svg3.innerHTML = '';
+        var rc3 = rough.svg(svg3);
+        var gate = roughRect(rc3, 198, 28, 92, 326, 10, { stroke: '#b83c32', fill: 'rgba(250,228,226,0.52)', fillStyle: 'hachure', hachureGap: 10 });
+        svg3.appendChild(gate); drawRough(tl, gate, 0.1, 0.45);
+        pop(tl, addTxt(svg3, 244, 58, '硬规则闸门', { anchor: 'middle', size: 12.5, weight: 800, fill: '#991b1b' }), 0.2, 0.3);
+
+        var out = roughRect(rc3, 368, 174, 192, 166, 10, { stroke: '#227349', fill: '#ddf2e6', fillStyle: 'solid' });
+        svg3.appendChild(out); drawRough(tl, out, 0.28, 0.45);
+        pop(tl, addTxt(svg3, 464, 206, '放行执行池', { anchor: 'middle', size: 13.5, weight: 800, fill: '#166534' }), 0.4, 0.3);
+
+        // 非法事件撞红闸弹回！
+        var bad = elSvg('g', { opacity: 0 }, svg3);
+        bad.appendChild(roughRect(rc3, 0, 0, 138, 46, 8, { stroke: '#b83c32', fill: '#fff', fillStyle: 'solid' }));
+        addTxt(bad, 69, 28, '非法事件 · 撞闸弹回', { anchor: 'middle', size: 11.5, weight: 800, fill: '#991b1b' });
+        gsap.set(bad, { x: 16, y: 108, opacity: 0 });
+        tl.to(bad, { opacity: 1, duration: 0.25 }, 0.35)
+          .to(bad, { x: 58, duration: 0.38, ease: 'power2.in' }, 0.55)
+          .to(bad, { x: 18, y: 78, duration: 0.42, ease: 'back.out(1.7)' }, 0.93);
+
+        // 合法事件绿灯穿过并盖上印章！
+        var good = elSvg('g', { opacity: 0 }, svg3);
+        good.appendChild(roughRect(rc3, 0, 0, 138, 46, 8, { stroke: '#227349', fill: '#ddf2e6', fillStyle: 'solid' }));
+        addTxt(good, 69, 28, '合法事件 · 绿灯通过', { anchor: 'middle', size: 11.5, weight: 800, fill: '#166534' });
+        gsap.set(good, { x: 16, y: 234, opacity: 0 });
+        tl.to(good, { opacity: 1, duration: 0.25 }, 1.0);
+        roughArrow(rc3, svg3, 158, 256, 260, 246, 362, 256, '#227349', tl, 1.15, 0.48);
+
+        var stamp = elSvg('g', { opacity: 0 }, svg3);
+        stamp.appendChild(roughRect(rc3, 398, 236, 132, 66, 8, { stroke: '#6d3fc0', fill: '#fff', fillStyle: 'solid', strokeWidth: 2.2 }));
+        addTxt(stamp, 464, 264, 'APPROVED', { anchor: 'middle', size: 13, weight: 900, fill: '#6d3fc0', mono: true });
+        addTxt(stamp, 464, 286, '不可变凭证落盘', { anchor: 'middle', size: 10.5, weight: 700, fill: '#5a4f44' });
+        gsap.set(stamp, { scale: 1.45, transformOrigin: '464px 269px', opacity: 0 });
+        tl.to(stamp, { scale: 1, opacity: 1, duration: 0.38, ease: 'back.out(2)' }, 1.55);
+      }
     }
   };
 

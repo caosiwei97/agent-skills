@@ -5,7 +5,7 @@ description: "Create interactive hand-drawn motion HTML slide decks (16:9) with 
 
 # Handdrawn Motion Deck
 
-IRON LAW: Never deliver a text-wall or unverified HTML slide deck. Every deck MUST render in a real 1280×720 headless browser with zero console errors, zero overflow, readable dark-host button contrast, and visually inspected final-state screenshots before delivery. When a slide has too much prose, split the slide and replace prose with a before-vs-after interactive diagram or motion prototype.
+IRON LAW: Never deliver a text-wall, a wireframe-card summary, or an unverified HTML slide deck. Translate every abstract mechanism into a concrete animated artifact (real UI window, flying message/envelope, physical gate bouncing rejected events, progress bar moving a job into a background tray, lever pulling down on threshold, cable re-wiring, or conveyor belt) instead of listing bullet points inside sketchy boxes. Every deck MUST pass real 1280×720 headless browser verification with zero console errors, zero overflow, readable dark-host button contrast, and visually inspected final-state screenshots.
 
 ## Workflow Checklist
 
@@ -14,9 +14,9 @@ Copy and track progress through all 7 steps:
 ```
 Handdrawn Motion Deck Progress:
 
-- [ ] Step 1: Fact-Check & Content Outline ⛔ BLOCKING
+- [ ] Step 1: Fact-Check & Concrete Scene Storyboard ⛔ BLOCKING
   - [ ] 1.1 Verify real facts/code/docs/numbers (never fabricate metrics or architecture)
-  - [ ] 1.2 Plan slide structure (cover 2x2 + auto-play data/overview + step-by-step comparisons + Q&A)
+  - [ ] 1.2 Plan a Scene Storyboard: for EVERY mechanism slide, define (a) Concrete Object, (b) Physical Motion / State Change, (c) 3-second visual takeaway — reject "3–4 text boxes + fade-in" slides
   - [ ] 1.3 Confirm outline & page count with user (skip only if user authorized autonomous build)
 - [ ] Step 2: Initialize Deck Scaffold
   - [ ] 2.1 Run `node <skill>/scripts/init-deck.mjs <output.html>` (keep file light while editing; defer offline bundling to Step 6)
@@ -47,7 +47,7 @@ Before writing any HTML:
    - **Overview / Data slides (`data-auto="true"`)**: Play smoothly from start to finish automatically without requiring step clicks.
    - **Comparison / Mechanism slides (`data-max-step="2"` or `"3"`)**: Use Left = Current / System A vs Right = Upgraded / System B interactive prototype contrast, driven smoothly by presenter clicker (`Space` / `ArrowRight`).
    - **Final Q&A slide**: 4×2 interactive question buttons (keyboard `1–8` + click) with a hand-drawn answer panel.
-3. **Split early**: If a topic needs more than ~120 Chinese characters (or ~80 English words) to explain, split it into two slides or turn the text into a step-by-step animated diagram.
+3. **Concrete Artifact Translation (Mandatory)**: Never summarize knowledge by stacking 3–4 sketchy text cards (`r-card`) with fade-in. Before coding each slide, answer: *What real-world or UI object embodies this mechanism, and what visibly moves, bounces, stamps, switches, or transforms across time?* Aim for ≥ 65% of each mechanism slide to be live animated artifacts/prototypes, with minimal concise labels. If a slide still needs > 120 Chinese chars (~80 English words), split it.
 
 ## Step 2: Initialize Deck Scaffold
 
@@ -115,6 +115,7 @@ node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/deck.webm
 
 ## Anti-Patterns (Strictly Forbidden)
 
+- **Wireframe-text summary masquerading as animation**: Wrapping bullet-point summaries in hand-drawn `.r-card` borders with a simple opacity fade-in and calling it a motion deck. Every mechanism slide must depict concrete moving objects or live UI state transitions (see `references/design-and-motion.md` Section 5).
 - **Cyber-neon dark slop**: Generating generic dark-purple glowing gradients instead of warm paper + Rough.js hand-drawn ink aesthetics.
 - **Text wall disguised as slides**: Packing 300+ words of bullet paragraphs into cards without visual hierarchy, prototypes, or step animations.
 - **Fake "visuals"**: Putting static plain boxes with zero Rough.js drawing or GSAP motion and calling it a motion deck.
