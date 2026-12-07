@@ -5,7 +5,7 @@ description: "Create interactive hand-drawn motion HTML slide decks (16:9) with 
 
 # Handdrawn Motion Deck
 
-IRON LAW: Never deliver a text-wall, a wireframe-card summary, or an unverified HTML slide deck. Translate every abstract mechanism into a concrete animated artifact (real UI window, flying message/envelope, physical gate bouncing rejected events, progress bar moving a job into a background tray, lever pulling down on threshold, cable re-wiring, or conveyor belt) instead of listing bullet points inside sketchy boxes. Every deck MUST pass real 1280×720 headless browser verification with zero console errors, zero overflow, readable dark-host button contrast, and visually inspected final-state screenshots.
+IRON LAW: Never deliver a text-wall, a wireframe-card summary, nested box-in-box clutter, or an unverified HTML slide deck. Craft every slide like an editorial hand-drawn animated film on warm dot-grid notebook paper: generous whitespace (≥55%), at most 2 low-saturation Morandi accent colors per frame, a single focal stage evolving over time (real terminal typing, ticking timers, bouncing gates, dropping background jobs, breaker levers, cable rewiring), and optional time-synced subtitles. Every deck MUST pass real 1280×720 headless browser verification with zero console errors, zero overflow, readable dark-host button contrast, and visually inspected final-state screenshots.
 
 ## Workflow Checklist
 
@@ -65,7 +65,8 @@ node <skill>/scripts/init-deck.mjs /path/to/deck.html
 Load [references/copy-and-review.md](references/copy-and-review.md) before writing slide copy. Apply these non-negotiable guardrails:
 - **Title format**: Use `类别：具体结论` (e.g., `架构对比：单核状态机 vs 多角色异步编排`) instead of vague slogans or double-colon stacks.
 - **Readable numbers**: Format Chinese numbers ≥ 10,000 cleanly with `w` (e.g., `2.89w`, `18.48w`) while keeping exact units consistent across slides.
-- **Warm hand-drawn aesthetic**: Warm paper canvas (`#f8f4ec`), ink typography (`#272019`), restrained semantic strokes (blue `#2563eb`, ochre `#b96d2d`, green `#227349`, red `#b83c32`, purple `#6d3fc0`, cyan `#0e7490`), Rough.js sketchy frames (`roughness: 1.15–1.35`) with subtle `hachure` fills, and unhurried GSAP animations (`0.55s–1.1s`).
+- **Editorial dot-grid paper aesthetic**: Warm dot-grid notebook paper (`#f6f1e6` + `24px` dot grid + soft vignette), warm brown-black ink (`#352a22`), humanist/handwritten short titles (4–8 Chinese chars) with a title-width sketchy terracotta wave underline, and **at most 2 low-saturation Morandi accents per frame** (terracotta `#c45a3c`, amber `#c28232`, sage `#3d7a5a`, slate `#3c6e9c`). Avoid neon/primary rainbow clutter and avoid wrapping slides in nested outer container boxes.
+- **Optional time-synced subtitles**: Support configurable subtitles (`window.__DECK_CONFIG__.subtitles`, `C` key toggle, `?subtitles=on|off` URL param, and `--subtitles on|off` in video recording). Generate subtitles only when requested (or default enabled with clean one-click off) using `cueSub(tl, at, text)` synced to animation beats, keeping the main canvas free of explanatory prose walls.
 - **Protect layout & dark hosts**:
   - NEVER use `100vh` (breaks embedded previews); scale the fixed `1280×720` stage proportionally via ResizeObserver.
   - Lock `<button>` text color explicitly (`#272019` / active `#1d4ed8`) so dark-mode hosts injecting `--foreground: #ffffff` cannot turn buttons white-on-white.
@@ -107,14 +108,15 @@ node <skill>/scripts/make-offline.mjs /path/to/deck.html
 node <skill>/scripts/audit-deck.mjs /path/to/deck.html --offline
 ```
 
-When the user asks for a video preview or shareable recording:
+When the user asks for a video preview or shareable recording (pass `--subtitles on` or `--subtitles off` as requested):
 
 ```bash
-node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/deck.webm
+node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/deck.webm --subtitles on
 ```
 
 ## Anti-Patterns (Strictly Forbidden)
 
+- **Box-in-box nesting & rainbow clutter**: Drawing an outer border around a left/right container holding 4 more colored boxes across 6 saturated hues (electric blue + bright green + purple + red). Keep ≥55% open dot-grid paper and ≤2 Morandi accents per slide.
 - **Wireframe-text summary masquerading as animation**: Wrapping bullet-point summaries in hand-drawn `.r-card` borders with a simple opacity fade-in and calling it a motion deck. Every mechanism slide must depict concrete moving objects or live UI state transitions (see `references/design-and-motion.md` Section 5).
 - **Cyber-neon dark slop**: Generating generic dark-purple glowing gradients instead of warm paper + Rough.js hand-drawn ink aesthetics.
 - **Text wall disguised as slides**: Packing 300+ words of bullet paragraphs into cards without visual hierarchy, prototypes, or step animations.

@@ -58,14 +58,18 @@ Outputs a JSON summary (`errors`, `has100vh`, `whiteButtonIssues`, per-slide `sO
 
 ---
 
-## 4. Video Recording (`record-deck-video.mjs`)
+## 4. Optional Subtitles & Video Recording (`record-deck-video.mjs`)
 
-Records a clean, borderless `1280×720` `.webm` video walking through every slide, step, and Q&A interaction automatically:
+Subtitles are configurable rather than hardcoded:
+- **Deck default**: Set `window.__DECK_CONFIG__ = { subtitles: true | false }` inside `/*DECK_CONFIG_START*/ ... /*DECK_CONFIG_END*/`.
+- **Runtime toggle**: Press `C` or click `字幕 (C)` in the bottom toolbar, or pass `?subtitles=on` / `?subtitles=off` in the URL.
+- **Video export**:
 
 ```bash
 node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/output.webm \
+  [--subtitles on|off] \
   [--auto-wait 3400] \
-  [--step-wait 2100] \
+  [--step-wait 2400] \
   [--playwright-from /path/to/package.json]
 ```
 

@@ -5,12 +5,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 function parseArgs(argv) {
-  const opts = { positional: [], autoWait: 3400, stepWait: 2100, qaSteps: 3, playwrightFrom: null };
+  const opts = { positional: [], autoWait: 3400, stepWait: 2400, qaSteps: 3, subtitles: null, playwrightFrom: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--auto-wait') opts.autoWait = parseInt(argv[++i], 10) || 3400;
-    else if (a === '--step-wait') opts.stepWait = parseInt(argv[++i], 10) || 2100;
+    else if (a === '--step-wait') opts.stepWait = parseInt(argv[++i], 10) || 2400;
     else if (a === '--qa-steps') opts.qaSteps = parseInt(argv[++i], 10) || 3;
+    else if (a === '--subtitles') opts.subtitles = argv[++i];
     else if (a === '--playwright-from') opts.playwrightFrom = argv[++i];
     else if (!a.startsWith('--')) opts.positional.push(a);
   }
@@ -44,7 +45,7 @@ function loadPlaywright(fromArg) {
 const opts = parseArgs(process.argv.slice(2));
 const [htmlArg, outArg] = opts.positional;
 if (!htmlArg || !outArg) {
-  console.error('Usage: node record-deck-video.mjs <deck.html> <output.webm> [--auto-wait 3400] [--step-wait 2100] [--playwright-from <package.json>]');
+  console.error('Usage: node record-deck-video.mjs <deck.html> <output.webm> [--subtitles on|off] [--auto-wait 3400] [--step-wait 2400] [--playwright-from <package.json>]');
   process.exit(1);
 }
 
@@ -68,7 +69,8 @@ const errs = [];
 page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 page.on('pageerror', (e) => errs.push(String(e)));
 
-await page.goto('file://' + htmlPath, { waitUntil: 'domcontentloaded' });
+const fileUrl = 'file://' + htmlPath + (opts.subtitles === 'off' ? '?subtitles=off' : (opts.subtitles === 'on' ? '?subtitles=on' : ''));
+await page.goto(fileUrl, { waitUntil: 'domcontentloaded' });
 await page.addStyleTag({
   content: `
     html, body { margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #f8f4ec !important; }

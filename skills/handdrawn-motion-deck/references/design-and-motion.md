@@ -9,34 +9,26 @@ Table of Contents:
 
 ---
 
-## 1. Visual System & Palette
+## 1. Visual System & Editorial Dot-Grid Palette
 
-Use a warm paper-and-ink palette rather than cold gray or neon dark themes:
+Use an editorial notebook aesthetic inspired by hand-drawn animated explainers (dot-grid paper + soft vignette + low-saturation Morandi ink). **Use at most 2 accent colors per slide**:
 
 | Token | Hex | Usage |
 |---|---|---|
-| `--paper` | `#f8f4ec` | Primary slide canvas (subtle warm radial glow) |
-| `--paper-soft` | `#f1eadc` | Soft secondary surface, table header, pill base |
-| `--ink` | `#272019` | Primary headings & body text |
-| `--ink-2` | `#5a4f44` | Subtitles, secondary descriptions |
-| `--ink-3` | `#847769` | Footnotes, muted annotations |
-| `--blue` / `--blue-deep` | `#2563eb` / `#1d4ed8` | Primary focus, target architecture, active state |
-| `--ochre` | `#b96d2d` | Cover accent, overview highlight, roadmap milestone |
-| `--green` | `#227349` | Success, improved state, passing gate |
-| `--red` | `#b83c32` | Current pain point, blocked/rejected state, alert |
-| `--purple` | `#6d3fc0` | Platform/governance/memory/advanced layer |
-| `--cyan` | `#0e7490` | Orchestration, multi-skill, pipeline flow |
+| `--paper` | `#f6f1e6` | Dot-grid notebook canvas (`24px` subtle dots + soft inset vignette) |
+| `--paper-card` | `#fcfaf4` | Clean ivory card / terminal window surface |
+| `--ink` | `#352a22` | Primary warm brown-black ink (never harsh `#000`) |
+| `--ink-2` / `--ink-3` | `#6f6154` / `#9b8e80` | Secondary copy, eyebrow metadata, muted labels |
+| `--terra` | `#c45a3c` | Terracotta: pain points, waiting bar, blocking gate, breaker lever |
+| `--amber` | `#c28232` | Warm amber: secondary system, approval seal, priority VIP slot |
+| `--sage` | `#3d7a5a` | Sage green: pass/approved, connected cable, quiet/completed state |
+| `--slate` | `#3c6e9c` | Muted slate blue: primary system, active workflow, main terminal |
 
-Typography rules:
-- Use clean system sans-serif stack (`-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif`) for reliable offline rendering.
-- Keep `font-style: normal` globally; never use fake italicized Chinese fonts.
-- Hierarchy on a `1280×720` canvas:
-  - Cover H1: `42–46px`, weight `900`
-  - Slide title `.s-title`: `28–30px`, weight `800`
-  - Subtitle `.s-sub`: `14–15px`, `--ink-2`
-  - Card title: `13.5–15px`, weight `700–800`
-  - Card body: `12–13.5px`, `line-height: 1.5–1.65`
-  - Footer `.s-foot`: `11.5px`, `--ink-3`
+Typography & whitespace rules:
+- **Generous whitespace (≥55% open paper)**: Never nest outer wrapper boxes around sub-boxes. Place one focal artifact (a clean terminal window, a single gate track, one control panel) directly on the dot-grid paper.
+- **Editorial eyebrow + short handwritten title**: Top muted eyebrow (`主题 · 02 | 副标`), followed by a crisp **4–8 Chinese char** title in humanist/calligraphic stack (`"Kaiti SC", "STKaiti", "LXGW WenKai", serif`) underscored by a **title-width sketchy wave** (`drawWave`), not a heavy full-width rule or subtitle paragraph.
+- **Code & terminals**: Use crisp monospace (`ui-monospace, "SF Mono", Menlo, monospace`) inside a clean ivory terminal (`drawTerminalWindow`) with real commands, Braille spinners (`attachSpinner`), and typewriter output (`typeText`).
+- **Optional synced subtitles**: Keep explanatory prose off the canvas; put narration lines in the toggleable dark frosted subtitle capsule (`cueSub(tl, at, text)`, toggled via `C` key, `?subtitles=off`, or `window.__DECK_CONFIG__.subtitles`).
 
 ---
 
@@ -73,6 +65,10 @@ The starter template (`assets/starter-deck.html`) provides these verified helper
 - `roughArrow(rc, svg, x1, y1, cx, cy, x2, y2, color, tl, at, dur)`: Draws a curved hand-drawn connector + arrowhead that animates along its stroke.
 - `drawMidArrow(svgId, color, label, tl, at)`: Draws the center transition arrow between Left (Before / System A) and Right (After / System B).
 - `pop(tl, el, at, dur)`: Smooth physical entrance (`opacity: 0 -> 1`, gentle `y` ease `power2.out`).
+- `drawWave(svg, color, width, tl)`: Draws a delicate hand-sketched wave underline matched directly to the title width.
+- `drawTerminalWindow(rc, svg, x, y, w, h, title, tl, at)`: Renders a clean ivory terminal mockup with 3 Morandi ring buttons and crisp monospace header.
+- `typeText(tl, textEl, fullStr, startAt, dur)` & `attachSpinner(textEl, label)`: Real typewriter input and Braille spinner (`⠋⠙⠹⠸⠼⠴⠦⠧`) for Time-as-Visual realism.
+- `cueSub(tl, at, text)`: Syncs the optional bottom subtitle capsule to exact timeline moments.
 - `SLIDE_ANIMATIONS[slideId](slide, step, tl)`: Register per-slide animations keyed by each `<section class="slide" data-slide-id="...">` instead of numeric slide indices, so inserting or reordering slides never misroutes animations.
 - `addWrappedTxt(svg, x, y, text, maxChars, opt)`: Wraps long Chinese/English SVG labels cleanly across multiple `<tspan>` lines inside hand-drawn boxes.
 - `window.__API__.finishAnimations()`: Immediately flushes active GSAP timelines to `progress(1)` so `audit-deck.mjs` always captures true final-state screenshots.
