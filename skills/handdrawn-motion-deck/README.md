@@ -27,10 +27,12 @@
 - `scripts/make-offline.mjs <deck.html>`：内联本地 `rough.js` 与 `gsap.min.js`，实现纯离线打开与编辑导出。
 - `scripts/record-deck-video.mjs <deck.html> <out.webm> [--subtitles on|off]`：按需导出 1280×720 高清录屏。
 
-## 安装与环境
+## 安装与联动
 
 ```bash
-npx skills add caosiwei97/agent-skills --path skills/handdrawn-motion-deck --global
+npx skills add caosiwei97/agent-skills --skill handdrawn-motion-deck -g
 ```
+
+推荐与 `ez-explain` 搭配：面对杂乱的多源文档或源码时，先用 `/ez-explain <source> --mode deck-brief --audience frontend` 编译出带主题背景、前置词与单主线因果的分镜教案，再交给 `/handdrawn-motion-deck` 渲染成手绘动效交互 HTML。
 
 环境要求：Node.js 18+；运行浏览器巡检与录屏脚本需本机可解析 `playwright`（支持 `--playwright-from /path/to/package.json` 或 `PLAYWRIGHT_PACKAGE_JSON`）。

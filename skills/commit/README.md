@@ -17,10 +17,10 @@ Git 提交与推送自动化 Skill。
 
 ```bash
 # 全局安装（所有项目可用）
-npx skills add caosiwei97/agent-skills --path skills/commit --global
+npx skills add caosiwei97/agent-skills --skill commit -g
 
 # 仅当前项目
-npx skills add caosiwei97/agent-skills --path skills/commit
+npx skills add caosiwei97/agent-skills --skill commit
 ```
 
 ## 使用

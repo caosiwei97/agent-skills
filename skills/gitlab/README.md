@@ -14,7 +14,7 @@ GitLab 配置与连接管理 Skill：跨平台安装 `glab`、识别当前仓库
 ## 安装
 
 ```bash
-npx skills add caosiwei97/agent-skills --path skills/gitlab --global
+npx skills add caosiwei97/agent-skills --skill gitlab -g
 ```
 
 ## 日常检查

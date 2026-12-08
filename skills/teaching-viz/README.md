@@ -6,6 +6,6 @@
 
 需要 Node 18+、pnpm 8+，搭建时需要 Python 3。先运行 python3 scripts/scaffold.py --output /absolute/my-course，再按 SKILL.md 编写 course.json（含每课 sequence 规格）和 cases/lib/engine.mjs，运行 node tools/render-cases.mjs、node tools/validate.mjs、pnpm install、pnpm build、pnpm preview。模板小案例仅说明格式。
 
-安装：npx skills add caosiwei97/agent-skills --path skills/teaching-viz --global
+安装：npx skills add caosiwei97/agent-skills --skill teaching-viz -g
 
 使用：指定源文档和需要理解的问题，也可从当前对话推断。支持 --dry-run 和 --only。站点需 pnpm install；WebContainer 首次运行走网络，生产服务器必须发 COOP/COEP 头（pnpm preview 已内置）。

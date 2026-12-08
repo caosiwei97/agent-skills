@@ -1,6 +1,9 @@
 ---
 name: gitlab
 description: "Use when configuring, authenticating, or troubleshooting GitLab/glab across gitlab.com or self-hosted instances, especially with multiple hosts, stale host configuration, missing process tokens, expired credentials, or an already logged-in glab session."
+metadata:
+  category: dev-workflow
+  version: "1.0.0"
 ---
 
 # GitLab

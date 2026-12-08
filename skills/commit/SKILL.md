@@ -2,6 +2,9 @@
 name: commit
 description: "Git 提交与推送自动化工具。触发词：提交、commit、推送、push、提交代码、commit and push、git commit、提交变更、暂存提交。Triggers: commit changes, push to remote, stage and commit, git push, commit all, commit my work, push branch. Auto-stages, generates repo-style commit messages, fixes hook errors, handles merge conflicts with user confirmation before pushing. No signatures, no co-author. Auto-push after commit. Auto-fix pre-push hook errors. Lists all conflicts for user confirmation before resolving."
 allowed-tools: ["Bash", "Read", "Edit"]
+metadata:
+  category: dev-workflow
+  version: "1.0.0"
 ---
 
 IRON LAW: Never add any signature. No Co-authored-by, no Ultraworked-with, no AI-assisted, no footer of any kind. Commit messages contain only style-matched descriptive text.

@@ -1,6 +1,9 @@
 ---
 name: teach-me
 description: "开展持续的一对一个性化教学：先用学习情境和真实能力样本校准起点，再以全貌导航、最小讲解、一次一个的问题、反例纠偏和真实应用建立可验证的理解，并生成可离线复习的 HTML 全览与节点小课。Use when the user explicitly asks to learn a topic systematically, be tutored step by step, build a learning path, or turn supplied materials into an ongoing course with reviewable HTML artifacts; trigger on 'teach me', '系统教我', or /teach-me. Do not use for one-off explanations, factual answers, summaries, or standalone HTML/visual generation."
+metadata:
+  category: learning-and-explanation
+  version: "1.0.0"
 ---
 
 # Teach Me

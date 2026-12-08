@@ -2,6 +2,9 @@
 name: handdrawn-motion-deck
 description: "Create interactive 16:9 hand-drawn motion HTML slide decks with Rough.js sketchy strokes, GSAP physical animations, audience-calibrated depth, 3 distinct style presets (editorial dot-grid film, mechanism side-by-side comparison, product launch keynote), built-in WYSIWYG editing (press E to edit text/images and export offline HTML), automated Playwright dark-host browser QA, and optional HD video recording. Use when the user asks to make a hand-drawn PPT, animated HTML presentation, interactive prototype deck, architecture comparison slides, product launch keynote, technical sharing deck, or export a slide deck to video. Triggers: '手绘 PPT', '动效 PPT', '交互原型 PPT', '发布会 PPT', 'HTML 演示文稿', '技术分享幻灯片', '手绘风幻灯片', 'handdrawn deck', 'motion slides', 'interactive keynote', 'animated presentation', 'Rough.js slides', '录屏导出 PPT 视频'."
 argument-hint: "[topic/source] [--style editorial|mechanism|keynote] [--audience tech|frontend|non-tech] [--output html|video|both] [--subtitles on|off] [--quick]"
+metadata:
+  category: learning-and-explanation
+  version: "2.1.0"
 ---
 
 # Handdrawn Motion Deck

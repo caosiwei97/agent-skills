@@ -1,6 +1,9 @@
 ---
 name: teaching-viz
 description: Turn documents and system designs into progressive interactive lessons, executable simulations and a locally runnable teaching site. Use for 教学可视化、分步理解方案、可运行教学案例、做成教学站、生成课程、interactive lessons, executable simulations or a teaching site from docs.
+metadata:
+  category: learning-and-explanation
+  version: "1.0.0"
 ---
 
 # Teaching Viz
