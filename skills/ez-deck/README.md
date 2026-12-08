@@ -1,6 +1,6 @@
-# handdrawn-motion-deck
+# ez-deck
 
-生成 16:9 温暖手绘质感（Rough.js 逐笔勾勒）与舒缓物理动效（GSAP）的交互 HTML 演示文稿，支持受众深度自适应、3 套独立风格骨架、生成前术语保真门禁、内置 `E` 键所见即所得编辑、Playwright 暗色宿主自动巡检与按需高清录屏。
+原名 `handdrawn-motion-deck`，与 `ez-explain` 配套：生成 16:9 温暖手绘质感（Rough.js 逐笔勾勒）与舒缓物理动效（GSAP）的交互 HTML 演示文稿，支持受众深度自适应、3 套独立风格骨架、生成前术语保真门禁、内置 `E` 键所见即所得编辑、Playwright 暗色宿主自动巡检与按需高清录屏。
 
 ## 三套独立风格预设
 
@@ -30,9 +30,9 @@
 ## 安装与联动
 
 ```bash
-npx skills add caosiwei97/agent-skills --skill handdrawn-motion-deck -g
+npx skills add caosiwei97/agent-skills --skill ez-deck -g
 ```
 
-推荐与 `ez-explain` 搭配：面对杂乱的多源文档或源码时，先用 `/ez-explain <source> --mode deck-brief --audience frontend` 编译出带主题背景、前置词与单主线因果的分镜教案，再交给 `/handdrawn-motion-deck` 渲染成手绘动效交互 HTML。
+推荐与 `ez-explain` 搭配：面对杂乱的多源文档或源码时，先用 `/ez-explain <source> --mode deck-brief --audience frontend` 编译出带主题背景、前置词与单主线因果的分镜教案，再交给 `/ez-deck` 渲染成手绘动效交互 HTML。
 
 环境要求：Node.js 18+；运行浏览器巡检与录屏脚本需本机可解析 `playwright`（支持 `--playwright-from /path/to/package.json` 或 `PLAYWRIGHT_PACKAGE_JSON`）。

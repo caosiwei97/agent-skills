@@ -1,6 +1,6 @@
 ---
 name: ez-explain
-description: "将一篇或多篇信息源消化后转化为通俗易懂且层层递进的知识文章、深度学习笔记或 handdrawn-motion-deck 分镜教案。先验证信息源准确性和时效性，按受众校准前置知识与主题背景，保留核心技术细节并用受众同构代码锚定直觉。支持 --mode article（公开发文防抄袭原创重写）、--mode study（学习消化保留真实项目场景与字段）与 --mode deck-brief（输出单主线分镜脚本直供 handdrawn-motion-deck 渲染交互 HTML）。Triggers: 'ez-explain', 'explain this', 'rewrite', 'rewrite article', 'rewrite from sources', '重写', '重写文章', '根据资料写', '融合写一篇', '用新话术写', '知识重构', '改写', '素材重写', '多源合一', '消化后重写', '写篇通俗的', 'explain simply', 'make it readable', 'digest and rewrite', '转成讲解稿', '提炼教案'. Actions: rewrite, fuse, restructure, validate, refresh, explain, digest. Objects: article, source, document, knowledge, draft, deck brief, 技术博客, 公众号文章, 深度文章, 教程, 技术分享, 讲解稿."
+description: "将一篇或多篇信息源消化后转化为通俗易懂且层层递进的知识文章、深度学习笔记或 ez-deck 分镜教案。先验证信息源准确性和时效性，按受众校准前置知识与主题背景，保留核心技术细节并用受众同构代码锚定直觉。支持 --mode article（公开发文防抄袭原创重写）、--mode study（学习消化保留真实项目场景与字段）与 --mode deck-brief（输出单主线分镜脚本直供 ez-deck 渲染交互 HTML）。Triggers: 'ez-explain', 'explain this', 'rewrite', 'rewrite article', 'rewrite from sources', '重写', '重写文章', '根据资料写', '融合写一篇', '用新话术写', '知识重构', '改写', '素材重写', '多源合一', '消化后重写', '写篇通俗的', 'explain simply', 'make it readable', 'digest and rewrite', '转成讲解稿', '提炼教案'. Actions: rewrite, fuse, restructure, validate, refresh, explain, digest. Objects: article, source, document, knowledge, draft, deck brief, 技术博客, 公众号文章, 深度文章, 教程, 技术分享, 讲解稿."
 argument-hint: "<sources...> [--mode article|study|deck-brief] [--audience tech|frontend|non-tech] [--output <path>] [--outline-only] [--no-verify]"
 metadata:
   category: learning-and-explanation
@@ -41,7 +41,7 @@ Rewrite Progress:
   - [ ] 4.3 等待用户确认大纲
 - [ ] Step 5: 写作 / 生成 Deck 分镜教案 ⚠️ CRITICAL
   - [ ] 5.1 加载 references/style-spec.md
-  - [ ] 5.2 按模式写作：`article` 原创重写 / `study` 保留真实场景精讲 / `deck-brief` 输出分镜教案供 `handdrawn-motion-deck` 消费
+  - [ ] 5.2 按模式写作：`article` 原创重写 / `study` 保留真实场景精讲 / `deck-brief` 输出分镜教案供 `ez-deck` 消费
   - [ ] 5.3 落实零未定义名词、受众同构代码桥接与段落承上启下
   - [ ] 5.4 为复杂知识点生成 Mermaid 图（`deck-brief` 改为每页具象对象与状态变化描述）
 - [ ] Step 6: 自检 ⚠️ REQUIRED
@@ -51,7 +51,7 @@ Rewrite Progress:
   - [ ] 6.4 AI 腔检查：排查模板化措辞、廉价生活比喻与禁用标点
 - [ ] Step 7: 交付
   - [ ] 输出最终文章或 Deck 分镜教案
-  - [ ] 附知识来源映射表（可选）；`deck-brief` 附下一步调用 `/handdrawn-motion-deck` 的建议命令
+  - [ ] 附知识来源映射表（可选）；`deck-brief` 附下一步调用 `/ez-deck` 的建议命令
 ```
 
 ## Parameters
@@ -60,7 +60,7 @@ Rewrite Progress:
 - `--mode <article|study|deck-brief>` — 输出模式（默认：`article`）
   - `article`：公开发布的技术文章，严格原创表达并更换示例场景防抄袭
   - `study`：个人学习消化笔记，保留真实项目场景、字段名与源码锚点，专注层层递进讲透
-  - `deck-brief`：面向 `handdrawn-motion-deck` 的单主线分镜教案稿，直接交付给 Deck Skill 渲染交互式手绘动效 HTML
+  - `deck-brief`：面向 `ez-deck` 的单主线分镜教案稿，直接交付给 Deck Skill 渲染交互式手绘动效 HTML
 - `--audience <tech|frontend|non-tech|custom>` — 目标受众（未指定时根据语境推断，拿不准时 1 句话确认；`frontend` 会自动增加前置概念交代与 2～3 行 JS/TS 同构代码桥接）
 - `--output <path>` — 输出文件路径（默认：打印到终端）
 - `--style <name>` — 写作风格（默认：tech-conversational）
@@ -223,9 +223,9 @@ Rewrite Progress:
 
 在 `--mode study` / `--mode deck-brief` 下：**保持源项目真实场景、真实字段名与核实路径不变**，仅对虚构的演示数据显式标注 `示意`。
 
-### `--mode deck-brief` 分镜教案规范（直供 `handdrawn-motion-deck` 消费）
+### `--mode deck-brief` 分镜教案规范（直供 `ez-deck` 消费）
 
-当 `--mode deck-brief` 时，**不写几千字长文章，也不画冗余 Mermaid 图**，而是产出紧凑的结构化分镜教案 Markdown，精准对接 `handdrawn-motion-deck` 的 Step 1.3 与 Step 2.5：
+当 `--mode deck-brief` 时，**不写几千字长文章，也不画冗余 Mermaid 图**，而是产出紧凑的结构化分镜教案 Markdown，精准对接 `ez-deck` 的 Step 1.3 与 Step 2.5：
 
 ```markdown
 # <Deck 标题>
@@ -249,7 +249,7 @@ Rewrite Progress:
 - 事实来源 / 示意标记：<真实 file:line 或标注“示意”>
 ```
 
-交付 `deck-brief` 时，在末尾给出一步衔接提示，方便用户直接调用 `/handdrawn-motion-deck <brief.md> --audience <audience> --style <style>` 渲染成离线交互 HTML。
+交付 `deck-brief` 时，在末尾给出一步衔接提示，方便用户直接调用 `/ez-deck <brief.md> --audience <audience> --style <style>` 渲染成离线交互 HTML。
 
 ### 写作节奏
 
@@ -436,4 +436,4 @@ Rewrite Progress:
 - [ ] 章节过渡自然，无割裂感，无模板化过渡句
 - [ ] 技术术语加了 backtick 标记，数据断言标了脚注编号与参考 URL
 - [ ] `「」` 残留数为 0、`——` 不超过 3 处、无 AI 套话与廉价生活比喻（grep 验证）
-- [ ] `deck-brief` 模式已附下游调用 `/handdrawn-motion-deck` 的明确命令
+- [ ] `deck-brief` 模式已附下游调用 `/ez-deck` 的明确命令

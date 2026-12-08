@@ -9,7 +9,7 @@
 | Skill | Version | 定位与核心能力 | 安装命令 |
 | --- | --- | --- | --- |
 | [**ez-explain**](./skills/ez-explain/) | `1.2.0` | 上游知识编译器：核验时效与准确性，补齐主题背景与前置词，支持公开发文原创重写（`article`）、学习消化（`study`）及直供 Deck 的单主线分镜教案（`deck-brief`） | `npx skills add caosiwei97/agent-skills --skill ez-explain -g` |
-| [**handdrawn-motion-deck**](./skills/handdrawn-motion-deck/) | `2.1.0` | 下游手绘动效演示引擎：16:9 Rough.js + GSAP 交互 HTML（手账电影 / 机制对比 / 发布宣讲三套风格）、受众深度与术语保真门禁、`E` 键编辑导出与 Playwright 暗色宿主巡检 | `npx skills add caosiwei97/agent-skills --skill handdrawn-motion-deck -g` |
+| [**ez-deck**](./skills/ez-deck/) | `2.2.0` | 下游手绘动效演示引擎：16:9 Rough.js + GSAP 交互 HTML（手账电影 / 机制对比 / 发布宣讲三套风格）、受众深度与术语保真门禁、`E` 键编辑导出与 Playwright 暗色宿主巡检 | `npx skills add caosiwei97/agent-skills --skill ez-deck -g` |
 | [**teach-me**](./skills/teach-me/) | `1.0.0` | 一对一个性化教学教练：摸底校准起点、最小讲解、一次一题与反例纠偏，沉淀可离线复习的 HTML 全览与节点小课 | `npx skills add caosiwei97/agent-skills --skill teach-me -g` |
 | [**teaching-viz**](./skills/teaching-viz/) | `1.0.0` | 可运行教学站点生成器：将系统方案转化为分步课程、可执行仿真案例与本地交互站点 | `npx skills add caosiwei97/agent-skills --skill teaching-viz -g` |
 
@@ -22,16 +22,16 @@
 
 ## 推荐组合工作流
 
-### 复杂资料 → 交互手绘讲解稿（`ez-explain` + `handdrawn-motion-deck`）
+### 复杂资料 → 交互手绘讲解稿（`ez-explain` + `ez-deck`）
 
-先用 `ez-explain` 核实资料、补齐背景、砍掉支线并生成单主线分镜教案，再交给 `handdrawn-motion-deck` 渲染成可离线演示的 16:9 手绘动效 HTML：
+先用 `ez-explain` 核实资料、补齐背景、砍掉支线并生成单主线分镜教案，再交给 `ez-deck` 渲染成可离线演示的 16:9 手绘动效 HTML：
 
 ```text
 # 第一步：编译单主线分镜教案（保留真实源码/字段，面向前端背景补前置词与同构代码）
 /ez-explain path/to/doc.md --mode deck-brief --audience frontend --output /tmp/topic-brief.md
 
 # 第二步：按分镜渲染手绘动效交互 HTML
-/handdrawn-motion-deck /tmp/topic-brief.md --audience frontend --style editorial
+/ez-deck /tmp/topic-brief.md --audience frontend --style editorial
 ```
 
 ## 安装与版本更新
