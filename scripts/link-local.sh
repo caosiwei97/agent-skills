@@ -37,6 +37,22 @@ for target_dir in "${TARGETS[@]}"; do
   fi
   echo "==> Syncing to ${target_dir}"
 
+  # 自动清理指向本仓库但已重命名/删除的悬空旧软链
+  if [[ -d "$target_dir" ]]; then
+    for existing in "${target_dir}"/*; do
+      [[ -L "$existing" ]] || continue
+      link_target="$(readlink "$existing")"
+      if [[ "$link_target" == "${SKILLS_SRC}/"* && ! -e "$existing" ]]; then
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+          echo "  [dry-run] prune broken symlink ${existing} -> ${link_target}"
+        else
+          rm -f "$existing"
+          echo "  [pruned] $(basename "$existing") (broken symlink -> ${link_target})"
+        fi
+      fi
+    done
+  fi
+
   for skill_dir in "${SKILLS_SRC}"/*; do
     [[ -d "$skill_dir" && -f "${skill_dir}/SKILL.md" ]] || continue
     name="$(basename "$skill_dir")"
