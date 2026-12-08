@@ -1,38 +1,50 @@
 # ez-explain
 
-将信息源消化后重写为一篇通俗易懂的新文章。
+将一篇或多篇信息源验证、消化并重组为层层递进的文章、深度学习笔记，或供 `handdrawn-motion-deck` 消费的单主线分镜教案。
 
 ## 功能
 
-- 支持多篇信息源输入（文件/URL/粘贴文本），输出始终为一篇融合文章
-- 先验证信息源质量：检查时效性和准确性，过时内容联网搜索更新
-- 完全原创表达：每个知识点用全新的措辞、结构和示例呈现
-- 所有代码/JSON 示例重新构造，不复用来源的场景和变量
-- 复杂知识点自动配 Mermaid 图（时序图/流程图/状态图）辅助理解
-- 写完后执行 AI 腔检查，排除模板化措辞
+- 支持多篇信息源输入（文件 / URL / 粘贴文本）与受众深度校准（`--audience tech|frontend|non-tech`）
+- 先验证信息源质量：检查时效性与准确性，过时内容联网搜索更新
+- 开篇补齐「主题背景与体系坐标」+「零未定义外部名词清单」，支持用 2～3 行前端同构代码桥接陌生机制
+- 三种输出模式：
+  - `--mode article`（默认）：公开发布技术文章，严格原创表达并更换示例场景防抄袭，配 Mermaid 图与 AI 腔检查
+  - `--mode study`：个人深度学习消化，保留真实项目场景、字段名与源码锚点，强制单主线递进
+  - `--mode deck-brief`：直接输出单主线分镜教案，下游喂给 `/handdrawn-motion-deck` 渲染 16:9 手绘动效交互 HTML
 
-## 安装
+## 安装与更新
 
 ```bash
 # 全局安装（所有项目可用）
-npx skills add caosiwei97/agent-skills --path skills/ez-explain --global
+npx skills add caosiwei97/agent-skills --skill ez-explain -g
 
-# 仅当前项目
-npx skills add caosiwei97/agent-skills --path skills/ez-explain
+# 仅当前项目安装
+npx skills add caosiwei97/agent-skills --skill ez-explain
+
+# 拉取最新版本更新
+npx skills update -g --source caosiwei97/agent-skills
 ```
 
 ## 使用
 
-```
+```text
+# 1. 公开发文原创重写（默认）
 /ez-explain path/to/source.md
-```
 
-或使用触发词：重写、根据资料写、融合写一篇、消化后重写、写篇通俗的。
+# 2. 个人学习消化（保留真实项目代码，面向前端背景）
+/ez-explain path/to/doc.md --mode study --audience frontend
+
+# 3. 与 handdrawn-motion-deck 联动：先编译单主线分镜教案，再渲染交互 HTML
+/ez-explain path/to/doc.md --mode deck-brief --audience frontend --output /tmp/topic-brief.md
+/handdrawn-motion-deck /tmp/topic-brief.md --audience frontend --style editorial
+```
 
 ### 参数
 
 - `$ARGUMENTS` — 信息源路径或 URL（可多个，空格分隔）
-- `--output <path>` — 输出文件路径（默认：打印到终端）
+- `--mode <article|study|deck-brief>` — 输出模式（默认 `article`）
+- `--audience <tech|frontend|non-tech>` — 受众背景校准
+- `--output <path>` — 输出文件路径（默认打印到终端）
 - `--outline-only` — 仅生成大纲，不写正文
 - `--no-verify` — 跳过信息源验证
 
