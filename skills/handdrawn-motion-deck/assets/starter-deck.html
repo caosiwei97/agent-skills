@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>手账点阵交互动效演示文稿</title>
+<title>手账电影风交互动效演示文稿</title>
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
 <style>
@@ -79,7 +79,7 @@
   .ed-title { margin: 0; font-family: var(--font-hand); font-size: 38px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; color: var(--ink); }
   .ed-wave-svg { display: block; height: 12px; margin-top: 4px; overflow: visible; }
 
-  .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 4; }
+  .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 4; min-width: 0; overflow-wrap: anywhere; }
   .s-foot { flex: 0 0 auto; margin-top: 4px; height: 22px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); position: relative; z-index: 5; }
   .foot-right { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
   .step-dots { display: inline-flex; gap: 5px; align-items: center; }
@@ -103,6 +103,7 @@
     text-align: left; padding: 13px 15px; border-radius: 12px;
     border: 1.2px solid rgba(53,42,34,0.16); background: rgba(252, 250, 244, 0.88);
     cursor: pointer; font-family: inherit; color: #352a22 !important; transition: all .2s;
+    min-width: 0; overflow-wrap: anywhere;
   }
   .qa-btn .qa-tag { font-size: 11px; font-weight: 700; color: var(--ink-3); font-family: var(--font-mono); margin-bottom: 5px; }
   .qa-btn .qa-qtxt { font-size: 13.5px; font-weight: 700; color: #352a22 !important; line-height: 1.42; }
@@ -113,7 +114,7 @@
   .qa-ans {
     position: relative; width: 100%; padding: 20px 26px; border-radius: 14px;
     background: rgba(252, 250, 244, 0.94); border: 1.4px solid rgba(53,42,34,0.18);
-    min-height: 136px; color: #352a22;
+    min-height: 136px; color: #352a22; min-width: 0; overflow-wrap: anywhere;
   }
   .code-ref { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); background: rgba(53,42,34,0.06); padding: 3px 9px; border-radius: 6px; }
 
@@ -171,10 +172,10 @@
 
     <div class="stage-canvas" id="stageCanvas">
 
-      <!-- P01 极简手账封面（无套框、大留白、手写短标题+短波浪） -->
-      <section class="slide active" data-slide-id="cover" data-title="01 · 开场：核心主题" data-auto="true" data-max-step="1" data-note="开场：用一句话点透本次要演示的核心工程对比。">
+      <!-- P01 极简手账封面（单焦点大留白 + 标题等宽波浪下划线） -->
+      <section class="slide active" data-slide-id="cover" data-title="01 · 开场：核心主题" data-auto="true" data-max-step="1" data-note="开场：用一句话点透核心工程机制与演进主线。">
         <div class="ed-head">
-          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">01</span><span class="ep-sep">|</span><span>开场：用具体动效看懂底层机制</span></div>
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">01</span><span class="ep-sep">|</span><span>开场：用运行时状态演进还原底层机制</span></div>
           <div class="ed-title-wrap">
             <h1 class="ed-title">主标题控制在四到八字</h1>
             <svg class="ed-wave-svg" data-wave-color="#c45a3c" data-wave-width="430" viewBox="0 0 430 12" style="width:430px;"></svg>
@@ -183,31 +184,31 @@
         <div class="s-body">
           <svg id="svg-p01-stage" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
         </div>
-        <div class="s-foot"><span>依据：替换为核实后的真实代码或官方文档来源</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span>依据：替换为核实后的真实代码路径或官方文档来源</span><span class="foot-right"></span></div>
       </section>
 
-      <!-- P02 时间即视觉范例：真实终端打字 + 秒表计时条 + 满阈值物理掉落后台槽 -->
-      <section class="slide" data-slide-id="terminal_demo" data-title="02 · 机制一：真实终端与时间条演进" data-max-step="2" data-note="Step 1 模拟真实终端卡顿等待秒表递增；Step 2 满阈值后任务块物理脱离掉进后台槽、主线程瞬间恢复。">
+      <!-- P02 时间即视觉范例：真实终端打字 + 秒表计时条 + 满阈值沉入后台 Job 队列 -->
+      <section class="slide" data-slide-id="terminal_demo" data-title="02 · 执行调度：超时转后台 Job" data-max-step="2" data-note="Step 1 模拟真实终端前台阻塞与秒表递增；Step 2 超过阈值后进程切入后台 Job 槽，主线程释放响应新输入。">
         <div class="ed-head">
-          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">02</span><span class="ep-sep">|</span><span id="p02Meta">时间即视觉：用实时秒表与位移建立体感</span></div>
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">02</span><span class="ep-sep">|</span><span id="p02Meta">时间即视觉：用实时秒表与状态转移建立工程体感</span></div>
           <div class="ed-title-wrap">
-            <h2 class="ed-title" id="p02Title">卡住五秒，自动切进后台</h2>
-            <svg class="ed-wave-svg" id="p02Wave" data-wave-color="#c45a3c" data-wave-width="430" viewBox="0 0 430 12" style="width:430px;"></svg>
+            <h2 class="ed-title" id="p02Title">前台满五秒，转后台异步执行</h2>
+            <svg class="ed-wave-svg" id="p02Wave" data-wave-color="#c45a3c" data-wave-width="500" viewBox="0 0 500 12" style="width:500px;"></svg>
           </div>
         </div>
         <div class="s-body">
           <svg id="svg-p02-stage" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
         </div>
-        <div class="s-foot"><span>替换为你项目的真实命令、真实文件名与实测阈值</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span>替换为你项目的真实命令、源码路径与实测阈值</span><span class="foot-right"></span></div>
       </section>
 
-      <!-- P03 单焦点过闸范例：非法请求撞红闸弹回 + 合法请求过闸盖章 -->
-      <section class="slide" data-slide-id="gate_demo" data-title="03 · 机制二：事件过闸弹回与盖章" data-max-step="2" data-note="Step 1 非法事件撞上陶土红硬闸门弹飞；Step 2 合法事件绿灯穿过并盖下不可变凭证印章。">
+      <!-- P03 单焦点过闸范例：确定性 Gate 拦截 vs 准入签发 Mandate -->
+      <section class="slide" data-slide-id="gate_demo" data-title="03 · 准入机制：确定性 Gate 拦截与签发" data-max-step="2" data-note="Step 1 未授权事件在纯代码 0-Token Gate 处被确定性拦截；Step 2 合法请求通过 Gate 与 Eval 研判后签发不可变授权凭证。">
         <div class="ed-head">
-          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">03</span><span class="ep-sep">|</span><span id="p03Meta">具象物理反馈：撞闸拦截 vs 过闸盖章</span></div>
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">03</span><span class="ep-sep">|</span><span id="p03Meta">准入防线：确定性 Gate 过滤与不可变凭证签发</span></div>
           <div class="ed-title-wrap">
-            <h2 class="ed-title" id="p03Title">先撞硬闸门，再进模型研判</h2>
-            <svg class="ed-wave-svg" id="p03Wave" data-wave-color="#3d7a5a" data-wave-width="470" viewBox="0 0 470 12" style="width:470px;"></svg>
+            <h2 class="ed-title" id="p03Title">先过 0-Token Gate，再进研判</h2>
+            <svg class="ed-wave-svg" id="p03Wave" data-wave-color="#3d7a5a" data-wave-width="505" viewBox="0 0 505 12" style="width:505px;"></svg>
           </div>
         </div>
         <div class="s-body">
@@ -221,20 +222,20 @@
         <div class="ed-head">
           <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">04</span><span class="ep-sep">|</span><span>现场答疑 · 按数字键 1–8 切题</span></div>
           <div class="ed-title-wrap">
-            <h2 class="ed-title">八个高频深水区追问</h2>
-            <svg class="ed-wave-svg" data-wave-color="#3c6e9c" data-wave-width="370" viewBox="0 0 370 12" style="width:370px;"></svg>
+            <h2 class="ed-title">八个核心工程问题</h2>
+            <svg class="ed-wave-svg" data-wave-color="#3c6e9c" data-wave-width="320" viewBox="0 0 320 12" style="width:320px;"></svg>
           </div>
         </div>
         <div class="s-body" style="gap:18px;justify-content:center;">
           <div class="qa-grid" id="qaGrid">
-            <button class="qa-btn is-active" data-qa="0"><div class="qa-tag">01 · 核心边界</div><div class="qa-qtxt">两种方案适用边界是什么？</div></button>
-            <button class="qa-btn" data-qa="1"><div class="qa-tag">02 · 成本控制</div><div class="qa-qtxt">如何避免无限循环烧资源？</div></button>
-            <button class="qa-btn" data-qa="2"><div class="qa-tag">03 · 权限防线</div><div class="qa-qtxt">外部输入如何防止误触发？</div></button>
-            <button class="qa-btn" data-qa="3"><div class="qa-tag">04 · 容错恢复</div><div class="qa-qtxt">中途进程重启怎么接续？</div></button>
-            <button class="qa-btn" data-qa="4"><div class="qa-tag">05 · 并发隔离</div><div class="qa-qtxt">多任务并行会相互污染吗？</div></button>
-            <button class="qa-btn" data-qa="5"><div class="qa-tag">06 · 性能基线</div><div class="qa-qtxt">实测延迟和吞吐如何验证？</div></button>
-            <button class="qa-btn" data-qa="6"><div class="qa-tag">07 · 已知短板</div><div class="qa-qtxt">当前方案最大的限制在哪？</div></button>
-            <button class="qa-btn" data-qa="7"><div class="qa-tag">08 · 演进路线</div><div class="qa-qtxt">下一步最值得先做什么？</div></button>
+            <button class="qa-btn is-active" data-qa="0"><div class="qa-tag">01 · 适用边界</div><div class="qa-qtxt">两种架构各自的适用边界是什么？</div></button>
+            <button class="qa-btn" data-qa="1"><div class="qa-tag">02 · 预算控制</div><div class="qa-qtxt">如何从程序层面防无限循环消耗？</div></button>
+            <button class="qa-btn" data-qa="2"><div class="qa-tag">03 · 准入防线</div><div class="qa-qtxt">外部事件如何防止误触发模型调用？</div></button>
+            <button class="qa-btn" data-qa="3"><div class="qa-tag">04 · 容错恢复</div><div class="qa-qtxt">进程中断或上下文触顶后如何续跑？</div></button>
+            <button class="qa-btn" data-qa="4"><div class="qa-tag">05 · 并发隔离</div><div class="qa-qtxt">多任务并行如何避免工作区与状态污染？</div></button>
+            <button class="qa-btn" data-qa="5"><div class="qa-tag">06 · 性能验证</div><div class="qa-qtxt">延迟、吞吐与稳定性如何量化验收？</div></button>
+            <button class="qa-btn" data-qa="6"><div class="qa-tag">07 · 已知约束</div><div class="qa-qtxt">当前设计存在哪些明确限制与代价？</div></button>
+            <button class="qa-btn" data-qa="7"><div class="qa-tag">08 · 演进方向</div><div class="qa-qtxt">下一阶段最值得优先补齐哪个模块？</div></button>
           </div>
           <div class="qa-ans">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
@@ -291,6 +292,7 @@
 <script>
 /*DECK_CONFIG_START*/
 window.__DECK_CONFIG__ = {
+  style: 'editorial',
   subtitles: true
 };
 /*DECK_CONFIG_END*/
@@ -472,18 +474,18 @@ window.__DECK_CONFIG__ = {
     });
   }
 
-  /* ===== 每幕具象物理动效字典（按 data-slide-id 路由，插页不串位） ===== */
+  /* ===== 每幕具象动效字典（按 data-slide-id 路由，插页不串位） ===== */
   var SLIDE_ANIMATIONS = {
     cover: function (slide, step, tl) {
       if (step !== 1) return;
       var svg = document.getElementById('svg-p01-stage');
       if (!svg) return;
       var rc = rough.svg(svg);
-      cueSub(tl, 0.15, '按 C 可随时开关字幕，按 E 可直接点击改字并导出离线 HTML');
+      cueSub(tl, 0.15, '按 C 可随时开关字幕，按 E 可直接编辑文案并导出单文件离线 HTML');
       var nodes = [
-        { x: 188, t: '场景一', s: '真实终端 + 秒表', c: '#3c6e9c' },
-        { x: 478, t: '场景二', s: '撞闸拦截 + 印章', c: '#c45a3c' },
-        { x: 768, t: '场景三', s: '互动答疑与复盘', c: '#3d7a5a' }
+        { x: 188, t: '执行调度', s: '终端时间条与异步 Job', c: '#3c6e9c' },
+        { x: 478, t: '准入防线', s: '0-Token Gate 与 Mandate', c: '#c45a3c' },
+        { x: 768, t: '工程复盘', s: '约束边界与问答验证', c: '#3d7a5a' }
       ];
       nodes.forEach(function (n, i) {
         var g = elSvg('g', { opacity: 0 }, svg);
@@ -501,8 +503,8 @@ window.__DECK_CONFIG__ = {
       var rc = rough.svg(svg);
       if (step === 1) {
         svg.innerHTML = '';
-        cueSub(tl, 0.1, '当一个慢命令占住前台，底部秒表一帧一帧走到 5.0 秒红线…');
-        drawTerminalWindow(rc, svg, 218, 22, 700, 236, 'worker · terminal', tl, 0.1);
+        cueSub(tl, 0.1, '当长耗时命令占住前台执行流，计时条实时推进到 5.0 秒切换阈值');
+        drawTerminalWindow(rc, svg, 218, 22, 700, 236, 'executor · terminal', tl, 0.1);
         var cmd = addTxt(svg, 250, 86, '', { size: 16, weight: 600, fill: '#352a22', mono: true });
         typeText(tl, cmd, '> pnpm test --filter core', 0.3, 0.7);
 
@@ -510,7 +512,7 @@ window.__DECK_CONFIG__ = {
         chip.appendChild(roughRect(rc, 0, 0, 560, 54, 8, { stroke: '#c28232', fill: '#f5ead6', fillStyle: 'solid', strokeWidth: 1.5 }));
         var sp = addTxt(chip, 18, 24, '⠋ Running test suite...', { size: 14, weight: 600, fill: '#8c5a18', mono: true });
         sp.setAttribute('data-spinning', '1'); attachSpinner(sp, 'Running test suite...');
-        var sub = addTxt(chip, 18, 44, '前台运行中 · 阻塞当前对话', { size: 11.5, fill: '#6f6154' });
+        var sub = addTxt(chip, 18, 44, '前台运行中 · 阻塞当前会话轮次', { size: 11.5, fill: '#6f6154' });
         sub.setAttribute('id', 'demoChipSub');
         gsap.set(chip, { x: 250, y: 108, opacity: 0 }); fadeIn(tl, chip, 0.85, 0.3);
 
@@ -523,16 +525,16 @@ window.__DECK_CONFIG__ = {
           .to(o, { s: 5.0, duration: 1.4, ease: 'none', onUpdate: function () { sec.textContent = '累计等待 ' + o.s.toFixed(1) + 's'; } }, 1.0);
       }
       if (step === 2) {
-        cueSub(tl, 0.1, '满 5 秒后命令块物理沉进后台槽，终端主线程立刻空闲可收新消息');
+        cueSub(tl, 0.1, '超过 5 秒后命令进程切入后台 Job 槽，会话主线程立即释放以接收后续指令');
         var tray = roughRect(rc, 218, 358, 700, 86, 10, { stroke: '#c28232', fill: 'rgba(245,234,214,0.46)', fillStyle: 'hachure', hachureGap: 12 });
         svg.appendChild(tray); drawRough(tl, tray, 0.08, 0.45);
-        fadeIn(tl, addTxt(svg, 236, 380, '后台 Job 槽（完工自动回调唤醒）', { size: 12, weight: 700, fill: '#8c5a18' }), 0.15);
+        fadeIn(tl, addTxt(svg, 236, 380, '后台 Shell Job 槽（完成后通过事件回调唤醒会话）', { size: 12, weight: 700, fill: '#8c5a18' }), 0.15);
         var chip = document.getElementById('demoChip'), sub = document.getElementById('demoChipSub');
         if (chip) tl.to(chip, { x: 250, y: 386, scale: 0.92, duration: 0.8, ease: 'power2.inOut' }, 0.3);
-        if (sub) tl.call(function () { sub.textContent = '✓ 已沉入后台槽执行 · 不再卡住主线程'; sub.setAttribute('fill', '#2c5c43'); }, null, 0.85);
+        if (sub) tl.call(function () { sub.textContent = '✓ 已转入后台 Job 执行 · 不阻塞前台会话'; sub.setAttribute('fill', '#2c5c43'); }, null, 0.85);
         var ok = elSvg('g', { opacity: 0 }, svg);
         ok.appendChild(roughRect(rc, 250, 114, 560, 56, 8, { stroke: '#3d7a5a', fill: '#e1efe6', fillStyle: 'solid', strokeWidth: 1.5 }));
-        addTxt(ok, 270, 147, '✓ 主线程已释放 · 可立刻响应人类新追问', { size: 14.5, weight: 700, fill: '#2c5c43' });
+        addTxt(ok, 270, 147, '✓ 前台主线程已释放 · 可即时处理补充或终止指令', { size: 14.5, weight: 700, fill: '#2c5c43' });
         riseIn(tl, ok, 0.95, 0.4);
       }
     },
@@ -542,34 +544,34 @@ window.__DECK_CONFIG__ = {
       var rc = rough.svg(svg);
       if (step === 1) {
         svg.innerHTML = '';
-        cueSub(tl, 0.1, '未授权事件直接撞在 0-Token 红闸上弹飞，绝不浪费模型调用');
+        cueSub(tl, 0.1, '未授权事件由纯代码确定性 Gate 在 0-Token 阶段直接拦截，避免无效模型开销');
         var gate = roughRect(rc, 430, 52, 118, 286, 10, { stroke: '#c45a3c', fill: 'rgba(246,228,220,0.6)', fillStyle: 'hachure', hachureGap: 10, strokeWidth: 1.8 });
         svg.appendChild(gate); drawRough(tl, gate, 0.1, 0.45);
         fadeIn(tl, addTxt(svg, 489, 86, '确定性 Gate', { anchor: 'middle', size: 15, weight: 700, fill: '#9c3d24' }), 0.2);
 
         var bad = elSvg('g', { opacity: 0 }, svg);
         bad.appendChild(roughRect(rc, 0, 0, 210, 62, 9, { stroke: '#c45a3c', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.6 }));
-        addTxt(bad, 105, 36, '未授权事件 · 撞闸弹飞', { anchor: 'middle', size: 13.5, weight: 700, fill: '#9c3d24' });
+        addTxt(bad, 105, 36, '未授权事件 · Gate 拦截', { anchor: 'middle', size: 13.5, weight: 700, fill: '#9c3d24' });
         gsap.set(bad, { x: 74, y: 140, opacity: 0 });
         tl.to(bad, { opacity: 1, duration: 0.25 }, 0.35)
           .to(bad, { x: 214, duration: 0.5, ease: 'power2.in' }, 0.6)
           .to(bad, { x: 96, y: 84, rotation: -6, duration: 0.5, ease: 'back.out(1.7)' }, 1.1);
       }
       if (step === 2) {
-        cueSub(tl, 0.1, '合法事件绿灯穿过闸门并啪地盖下不可变凭证印章');
+        cueSub(tl, 0.1, '合规事件通过确定性校验后进入研判层，并签发不可变 Mandate 授权凭证');
         var out = roughRect(rc, 760, 146, 236, 134, 11, { stroke: '#3d7a5a', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.7 });
         svg.appendChild(out); drawRough(tl, out, 0.1, 0.45);
-        fadeIn(tl, addTxt(svg, 878, 184, '放行执行工单', { anchor: 'middle', size: 16, weight: 700, fill: '#2c5c43' }), 0.2);
+        fadeIn(tl, addTxt(svg, 878, 184, 'Ticket 执行单元', { anchor: 'middle', size: 16, weight: 700, fill: '#2c5c43' }), 0.2);
 
         var good = elSvg('g', { opacity: 0 }, svg);
         good.appendChild(roughRect(rc, 0, 0, 210, 62, 9, { stroke: '#3d7a5a', fill: '#e1efe6', fillStyle: 'solid', strokeWidth: 1.6 }));
-        addTxt(good, 105, 36, '合法事件 · 绿灯通过', { anchor: 'middle', size: 13.5, weight: 700, fill: '#2c5c43' });
+        addTxt(good, 105, 36, '合规事件 · 准入放行', { anchor: 'middle', size: 13.5, weight: 700, fill: '#2c5c43' });
         gsap.set(good, { x: 74, y: 210, opacity: 0 }); fadeIn(tl, good, 0.2, 0.3);
         roughArrow(rc, svg, 290, 240, 520, 224, 752, 224, '#3d7a5a', tl, 0.45, 0.6);
 
         var stamp = elSvg('g', { opacity: 0 }, svg);
         stamp.appendChild(roughRect(rc, 796, 206, 164, 54, 7, { stroke: '#c28232', fill: '#f5ead6', fillStyle: 'solid', strokeWidth: 2 }));
-        addTxt(stamp, 878, 238, 'APPROVED ✓', { anchor: 'middle', size: 14, weight: 800, fill: '#8c5a18', mono: true });
+        addTxt(stamp, 878, 238, 'MANDATE ✓', { anchor: 'middle', size: 14, weight: 800, fill: '#8c5a18', mono: true });
         gsap.set(stamp, { scale: 1.5, transformOrigin: '878px 233px', opacity: 0 });
         tl.to(stamp, { scale: 1, opacity: 1, duration: 0.38, ease: 'back.out(2)' }, 1.0);
       }
@@ -651,14 +653,14 @@ window.__DECK_CONFIG__ = {
   var activeQaIdx = 0;
   /*QA_DATA_START*/
   var qaData = [
-    { q: '两种方案适用边界是什么？', ref: '核心边界', a: '在此填写第 1 条高频问题的精准回答，按 E 键即可直接在页面修改并保存为离线 HTML。' },
-    { q: '如何避免无限循环烧资源？', ref: '成本控制', a: '在此填写第 2 条高频问题的精准回答。' },
-    { q: '外部输入如何防止误触发？', ref: '权限防线', a: '在此填写第 3 条高频问题的精准回答。' },
-    { q: '中途进程重启怎么接续？', ref: '容错恢复', a: '在此填写第 4 条高频问题的精准回答。' },
-    { q: '多任务并行会相互污染吗？', ref: '并发隔离', a: '在此填写第 5 条高频问题的精准回答。' },
-    { q: '实测延迟和吞吐如何验证？', ref: '性能基线', a: '在此填写第 6 条高频问题的精准回答。' },
-    { q: '当前方案最大的限制在哪？', ref: '已知短板', a: '在此填写第 7 条高频问题的精准回答。' },
-    { q: '下一步最值得先做什么？', ref: '演进路线', a: '在此填写第 8 条高频问题的精准回答。' }
+    { q: '两种架构各自的适用边界是什么？', ref: '适用边界', a: '在此填写第 1 条高频工程问题的精准回答，按 E 键即可直接在页面修改并保存为离线 HTML。' },
+    { q: '如何从程序层面防无限循环消耗？', ref: '预算控制', a: '在此填写第 2 条高频工程问题的精准回答。' },
+    { q: '外部事件如何防止误触发模型调用？', ref: '准入防线', a: '在此填写第 3 条高频工程问题的精准回答。' },
+    { q: '进程中断或上下文触顶后如何续跑？', ref: '容错恢复', a: '在此填写第 4 条高频工程问题的精准回答。' },
+    { q: '多任务并行如何避免工作区与状态污染？', ref: '并发隔离', a: '在此填写第 5 条高频工程问题的精准回答。' },
+    { q: '延迟、吞吐与稳定性如何量化验收？', ref: '性能验证', a: '在此填写第 6 条高频工程问题的精准回答。' },
+    { q: '当前设计存在哪些明确限制与代价？', ref: '已知约束', a: '在此填写第 7 条高频工程问题的精准回答。' },
+    { q: '下一阶段最值得优先补齐哪个模块？', ref: '演进方向', a: '在此填写第 8 条高频工程问题的精准回答。' }
   ];
   /*QA_DATA_END*/
   var qaQ = document.getElementById('qaQ'), qaRef = document.getElementById('qaRef'), qaA = document.getElementById('qaA');
@@ -745,7 +747,7 @@ window.__DECK_CONFIG__ = {
     var cSub = clone.querySelector('#subCapsule'); if (cSub) { cSub.textContent = ''; cSub.classList.remove('has-text'); }
 
     var serialized = '<!DOCTYPE html>\n' + clone.outerHTML;
-    var cfgRepl = '/*DECK_CONFIG_START*/\nwindow.__DECK_CONFIG__ = ' + JSON.stringify({ subtitles: subtitlesOn }, null, 2) + ';\n/*DECK_CONFIG_END*/';
+    var cfgRepl = '/*DECK_CONFIG_START*/\nwindow.__DECK_CONFIG__ = ' + JSON.stringify({ style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'editorial', subtitles: subtitlesOn }, null, 2) + ';\n/*DECK_CONFIG_END*/';
     serialized = serialized.replace(/\/\*DECK_CONFIG_START\*\/[\s\S]*?\/\*DECK_CONFIG_END\*\//, function () { return cfgRepl; });
     var qaRepl = '/*QA_DATA_START*/\n  var qaData = ' + JSON.stringify(qaData, null, 2) + ';\n  /*QA_DATA_END*/';
     serialized = serialized.replace(/\/\*QA_DATA_START\*\/[\s\S]*?\/\*QA_DATA_END\*\//, function () { return qaRepl; });
@@ -830,10 +832,10 @@ window.__DECK_CONFIG__ = {
   });
 
   window.__API__ = {
-    enterSlide: enterSlide, nextStep: nextStep, revealRestOfSlide: revealRestOfSlide,
+    enterSlide: enterSlide, nextStep: nextStep, prevStep: prevStep, revealRestOfSlide: revealRestOfSlide,
     finishAnimations: finishAnimations, setSubtitles: applySubtitleMode,
     showQa: showQa, toggleEditMode: toggleEditMode, exportEditedHtml: exportEditedHtml,
-    getState: function () { return { slide: curSlide, step: curStep, maxStep: getMaxStep(curSlide), auto: isAutoSlide(curSlide), total: slides.length, qaCount: qaData.length, subtitles: subtitlesOn }; }
+    getState: function () { return { style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'editorial', slide: curSlide, step: curStep, maxStep: getMaxStep(curSlide), auto: isAutoSlide(curSlide), total: slides.length, qaCount: qaData.length, subtitles: subtitlesOn }; }
   };
 
   enterSlide(0, false);

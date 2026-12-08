@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>交互机制双栏对比演示文稿</title>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--background, #ece7dc);
+    color: var(--foreground, #272019);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-style: normal;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck-root {
+    --paper: #f8f4ec;
+    --paper-soft: #f1eadc;
+    --ink: #272019;
+    --ink-2: #5a4f44;
+    --ink-3: #847769;
+    --ochre: #b96d2d;
+    --ochre-bg: #f6e7d0;
+    --blue: #2563eb;
+    --blue-deep: #1d4ed8;
+    --blue-bg: #e5effd;
+    --cyan: #0e7490;
+    --cyan-bg: #dff3f7;
+    --green: #227349;
+    --green-bg: #ddf2e6;
+    --red: #b83c32;
+    --red-bg: #fae4e2;
+    --purple: #6d3fc0;
+    --purple-bg: #ede5fb;
+    --line: rgba(39, 32, 25, 0.13);
+    width: 100%; max-width: 1320px; margin: 0 auto; padding: 10px 10px 14px;
+    color: var(--ink);
+  }
+  .deck-root:fullscreen { max-width: none; padding: 14px 20px; background: #141210; display: flex; flex-direction: column; justify-content: center; }
+  .deck-root:fullscreen .stage-frame { max-width: min(100%, 1520px); margin: 0 auto; }
+  .deck-root:fullscreen .page-ind { color: #f3eee4 !important; }
+
+  .stage-frame {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: var(--paper); color: var(--ink);
+    border-radius: 16px; overflow: hidden;
+    box-shadow: 0 22px 54px rgba(39, 32, 25, 0.16), 0 0 0 1px rgba(39, 32, 25, 0.08);
+  }
+  .stage-frame button { color: #272019; font-family: inherit; }
+
+  .stage-canvas {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 720px;
+    transform-origin: 0 0;
+    background:
+      radial-gradient(ellipse 84% 72% at 14% 12%, rgba(255,252,245,0.94), transparent 62%),
+      radial-gradient(ellipse 76% 64% at 88% 92%, rgba(238,229,213,0.75), transparent 58%),
+      var(--paper);
+    color: var(--ink);
+  }
+
+  .top-progress { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: rgba(39,32,25,0.06); z-index: 40; }
+  .top-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ochre), var(--blue)); transition: width .35s ease; }
+
+  .slide { position: absolute; inset: 0; padding: 30px 44px 24px; display: none; flex-direction: column; overflow: hidden; }
+  .slide.active { display: flex; }
+
+  .s-head { flex: 0 0 auto; margin-bottom: 12px; }
+  .s-head-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .s-title { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: var(--ink); }
+  .s-kicker {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+    background: var(--ochre-bg); color: #8c4d18; font-size: 12px; font-weight: 700;
+    border: 1px solid rgba(185,109,45,0.28); white-space: nowrap;
+  }
+  .s-rule-svg { display: block; width: 100%; height: 10px; margin-top: 5px; overflow: visible; }
+  .s-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); font-weight: 500; line-height: 1.38; }
+  .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; min-width: 0; overflow-wrap: anywhere; }
+  .s-foot {
+    flex: 0 0 auto; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-3);
+  }
+  .foot-right { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-2); }
+  .step-dots { display: inline-flex; gap: 5px; align-items: center; }
+  .step-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(39,32,25,0.18); transition: all .28s ease; }
+  .step-dot.is-done { background: var(--blue); }
+  .step-dot.is-curr { width: 18px; background: var(--ochre); }
+
+  .r-card { position: relative; border-radius: 14px; background: rgba(255,255,255,0.84); padding: 13px 15px; min-width: 0; overflow-wrap: anywhere; }
+  .r-card-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+  .r-card-inner { position: relative; z-index: 2; min-width: 0; }
+
+  .g-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .g-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .b-blue { background: var(--blue-bg); color: var(--blue-deep); }
+  .b-ochre { background: var(--ochre-bg); color: #8c4d18; }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+  .b-purple { background: var(--purple-bg); color: var(--purple); }
+  .b-cyan { background: var(--cyan-bg); color: var(--cyan); }
+  .code-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--ink-2); background: var(--paper-soft); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); }
+
+  .rect-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+  .rect-card-desc { font-size: 12px; color: var(--ink-2); line-height: 1.46; margin-top: 5px; }
+
+  .ba-grid { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); gap: 0; align-items: stretch; flex: 1; min-height: 0; }
+  .ba-box {
+    position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+    border-radius: 14px; background: rgba(255,255,255,0.86); overflow: hidden;
+  }
+  .ba-head {
+    padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 800; border-bottom: 1px dashed var(--line); position: relative; z-index: 2;
+  }
+  .ba-head.sys-a { background: rgba(229,239,253,0.78); color: #1d4ed8; }
+  .ba-head.sys-b { background: rgba(246,231,208,0.78); color: #8c4d18; }
+  .ba-body { flex: 1; min-height: 0; min-width: 0; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; position: relative; z-index: 2; overflow-wrap: anywhere; }
+  .ba-mid { display: flex; align-items: center; justify-content: center; }
+
+  .sim-win {
+    border: 1.5px solid rgba(39,32,25,0.14); border-radius: 11px; background: #fffdf9;
+    display: flex; flex-direction: column; overflow: hidden; flex: 1; min-height: 0; min-width: 0;
+  }
+  .sim-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 11px; background: #f3eee4; border-bottom: 1px solid rgba(39,32,25,0.1);
+    font-size: 11.5px; font-weight: 700; color: var(--ink-2);
+  }
+  .sim-dots { display: inline-flex; gap: 5px; }
+  .sim-dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .sim-content { flex: 1; padding: 10px 12px; position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+  .kpi-card { padding: 10px 14px; }
+  .kpi-label { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.025em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+
+  .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+  .qa-btn {
+    text-align: left; padding: 11px 13px; border-radius: 12px;
+    border: 1.5px solid rgba(39,32,25,0.16); background: #fffdf9;
+    cursor: pointer; font-family: inherit; color: #272019 !important; transition: all .2s;
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  .qa-btn .qa-qtxt { font-size: 13px; font-weight: 800; color: #272019 !important; line-height: 1.4; }
+  .qa-btn:hover { border-color: var(--blue); background: #f4f8ff; transform: translateY(-1px); }
+  .qa-btn.is-active { border-color: var(--blue); background: #e8f1ff; box-shadow: 0 4px 12px rgba(37,99,235,0.12); }
+  .qa-btn.is-active .qa-qtxt { color: #1d4ed8 !important; }
+  .qa-ans { position: relative; padding: 17px 21px; border-radius: 14px; background: #fffdf9; min-height: 128px; color: #272019; min-width: 0; overflow-wrap: anywhere; }
+
+  [data-step] { opacity: 0; transform: translateY(8px); transition: opacity .42s ease, transform .42s ease; }
+  [data-step].is-visible { opacity: 1; transform: translateY(0); }
+
+  .sub-capsule {
+    position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%);
+    z-index: 42; max-width: 840px; padding: 8px 20px; border-radius: 10px;
+    background: rgba(31, 26, 22, 0.88); color: #faf6ee;
+    font-size: 15.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
+    text-align: center; box-shadow: 0 8px 24px rgba(24, 19, 14, 0.22);
+    pointer-events: none; opacity: 0; transition: opacity .32s ease; white-space: nowrap;
+  }
+  .deck-root.subtitles-on .sub-capsule.has-text { opacity: 1; }
+  .deck-root.is-editing .sub-capsule { pointer-events: auto; }
+
+  .deck-bar { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(39,32,25,0.18);
+    background: #fffdf9; color: #272019 !important; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .ctrl-btn:hover:not(:disabled) { background: #f1eadc; border-color: rgba(39,32,25,0.34); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ctrl-btn.primary { background: var(--blue); color: #fff !important; border-color: var(--blue); }
+  .ctrl-btn.primary:hover:not(:disabled) { background: var(--blue-deep); }
+  .ctrl-btn.active { background: var(--ink); color: #fff !important; border-color: var(--ink); }
+  .page-ind { font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding: 0 6px; font-variant-numeric: tabular-nums; }
+
+  .notes-bar { display: none; margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: #fffdf9; border: 1px dashed rgba(185,109,45,0.45); font-size: 13px; color: #5a4f44; line-height: 1.55; }
+  .notes-bar.is-open { display: block; }
+
+  .toc-mask { position: absolute; inset: 0; background: rgba(23,20,17,0.92); z-index: 50; display: none; flex-direction: column; padding: 24px 32px; color: #f8f4ec; }
+  .toc-mask.is-open { display: flex; }
+  .toc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 14px; overflow: auto; }
+  .toc-card { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07); color: #f8f4ec !important; cursor: pointer; font-family: inherit; }
+  .toc-card:hover { background: rgba(37,99,235,0.28); border-color: #60a5fa; }
+  .toc-card.is-curr { border-color: #f3b574; background: rgba(185,109,45,0.25); }
+
+  .edit-bar {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 80; display: none; align-items: center; gap: 8px;
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(31, 26, 22, 0.94); color: #f8f4ec;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+    font-size: 12px; border: 1px solid rgba(255,255,255,0.16); white-space: nowrap;
+  }
+  .deck-root.is-editing .edit-bar { display: flex; }
+  .edit-bar .eb-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,0.28); }
+  .edit-bar .eb-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.1); color: #fff !important; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .edit-bar .eb-btn:hover { background: rgba(255,255,255,0.2); }
+  .edit-bar .eb-btn.save { background: #2563eb; border-color: #3b82f6; }
+  .edit-bar .eb-hint { color: rgba(248,244,236,0.78); font-size: 11.5px; margin-right: 4px; }
+  .deck-root.is-editing [contenteditable="true"] { outline: 1.5px dashed rgba(37, 99, 235, 0.45); outline-offset: 2px; border-radius: 4px; cursor: text; }
+  .deck-root.is-editing [contenteditable="true"]:focus { outline: 2px solid #2563eb; background: rgba(37, 99, 235, 0.08); }
+  .deck-root.is-editing .img-slot-selected { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.48) !important; }
+  .custom-img-overlay { position: relative; width: 100%; height: 100%; min-height: 180px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid rgba(39,32,25,0.12); }
+  .custom-img-overlay img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .custom-img-remove { display: none; position: absolute; top: 8px; right: 8px; z-index: 10; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(185, 28, 28, 0.9); color: #fff !important; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .deck-root.is-editing .custom-img-remove { display: inline-flex; }
+</style>
+</head>
+<body>
+<div class="deck-root" id="deckRoot">
+  <div class="stage-frame" id="stageFrame">
+    <div class="top-progress"><div class="top-progress-fill" id="progressFill"></div></div>
+
+    <div class="stage-canvas" id="stageCanvas">
+
+      <!-- P01 封面：左 2×2 议程 + 右双系统架构微缩对比 -->
+      <section class="slide active" data-slide-id="cover" data-title="01 · 封面：架构机制横向对比" data-auto="true" data-max-step="1" data-note="开场：左侧给出 2×2 议程总览，右侧用动画直观呈现两套架构的核心运行机制差异。">
+        <div class="s-body" style="justify-content:center;">
+          <div style="display:grid;grid-template-columns:1.16fr 0.84fr;gap:26px;align-items:center;">
+            <div style="display:flex;flex-direction:column;gap:18px;">
+              <div>
+                <div style="margin-bottom:10px;"><span class="badge b-ochre" style="font-size:12px;padding:4px 13px;">交互机制对比 · 一手源码核实</span></div>
+                <h1 style="margin:0;font-size:38px;font-weight:900;letter-spacing:-0.025em;line-height:1.18;">方案 A 架构机制<br/>对比方案 B 运行模型</h1>
+                <svg class="s-rule-svg" data-rule-color="#b96d2d" data-rule-width="620" viewBox="0 0 620 12" style="width:620px;height:12px;margin-top:8px;"></svg>
+                <p style="margin:8px 0 0;font-size:16px;color:var(--ink-2);font-weight:500;line-height:1.5;">同屏对照两套工程系统的拓扑结构、调度时序与状态容错机制</p>
+              </div>
+              <div class="g-2" style="gap:12px;">
+                <div class="r-card" data-rc="#2563eb" style="background:rgba(229,239,253,0.38);">
+                  <div class="r-card-inner"><div class="rect-card-hd"><span>01 · 架构拓扑</span><span class="badge b-blue">P02</span></div><div class="rect-card-desc">核心节点角色、引擎配置与隔离边界对照。</div></div>
+                </div>
+                <div class="r-card" data-rc="#b96d2d" style="background:rgba(246,231,208,0.38);">
+                  <div class="r-card-inner"><div class="rect-card-hd"><span>02 · 核心机制</span><span class="badge b-ochre">P03</span></div><div class="rect-card-desc">左系统 A 同步链路 vs 右系统 B 异步事件流对照。</div></div>
+                </div>
+                <div class="r-card" data-rc="#227349" style="background:rgba(221,242,230,0.38);">
+                  <div class="r-card-inner"><div class="rect-card-hd"><span>03 · 状态与容错</span><span class="badge b-green">扩展页</span></div><div class="rect-card-desc">持久化事务、重启恢复与限流熔断边界。</div></div>
+                </div>
+                <div class="r-card" data-rc="#6d3fc0" style="background:rgba(237,229,251,0.38);">
+                  <div class="r-card-inner"><div class="rect-card-hd"><span>04 · 选型与答疑</span><span class="badge b-purple">P04</span></div><div class="rect-card-desc">适用边界总结与 8 道高频深水区工程追问。</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="r-card" data-rc="#b96d2d" style="padding:12px;background:rgba(255,253,249,0.92);">
+              <div class="r-card-inner">
+                <svg id="svg-cover-mech" viewBox="0 0 460 460" style="width:100%;height:442px;overflow:visible;"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot"><span>依据：替换为核实后的仓库源码与官方文档 · 按 E 可改字贴图，按 C 可开关字幕</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P02 自动连播概览：4 个关键参数卡 + 双系统拓扑图 -->
+      <section class="slide" data-slide-id="overview" data-title="02 · 拓扑概览：核心组件与隔离模型" data-auto="true" data-max-step="1" data-note="自动连播：顶部 4 张关键维度卡动态呈现，下方用同一坐标系对照两套系统的组件组织方式。">
+        <div class="s-head">
+          <div class="s-head-top"><h2 class="s-title">拓扑概览：角色常驻编排 vs 主核按需派生</h2><span class="s-kicker">示例结构 · 自动连播</span></div>
+          <svg class="s-rule-svg" data-rule-color="#b96d2d" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
+          <p class="s-sub">替换下方指标与拓扑节点为真实核实后的系统参数（未核实数据须明确标注「示意」）</p>
+        </div>
+        <div class="s-body" style="gap:12px;">
+          <div class="g-4">
+            <div class="r-card kpi-card" data-rc="#2563eb"><div class="r-card-inner"><div class="kpi-label">系统 A 核心节点（示意）</div><div class="kpi-val" style="color:var(--blue);" data-count-int="4" data-suffix=" 个">0 个</div><div class="kpi-sub">替换为核实后的真实组件数</div></div></div>
+            <div class="r-card kpi-card" data-rc="#0e7490"><div class="r-card-inner"><div class="kpi-label">执行隔离粒度</div><div class="kpi-val" style="color:var(--cyan);">独立 Worktree</div><div class="kpi-sub">分支与构建目录物理隔离</div></div></div>
+            <div class="r-card kpi-card" data-rc="#b96d2d"><div class="r-card-inner"><div class="kpi-label">系统 B 调度主核</div><div class="kpi-val" style="color:var(--ochre);" data-count-int="1" data-suffix=" 个">0 个</div><div class="kpi-sub">单写者状态机 + 事件路由</div></div></div>
+            <div class="r-card kpi-card" data-rc="#227349"><div class="r-card-inner"><div class="kpi-label">外部投递保障</div><div class="kpi-val" style="color:var(--green);">Outbox 保序</div><div class="kpi-sub">事务 COMMIT 后异步投递</div></div></div>
+          </div>
+          <div class="r-card" data-rc="#5a4f44" style="flex:1;padding:10px 14px;display:flex;flex-direction:column;">
+            <div class="r-card-inner" style="flex:1;display:flex;flex-direction:column;">
+              <svg id="svg-p02-topology" viewBox="0 0 1150 375" style="width:100%;height:100%;overflow:visible;"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot"><span>注：以上数字为模板示意，制作时请全部替换为真实源码或日志核实值</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P03 左右同屏机制对照（ba-grid）：Step 1 左系统 A 动画，Step 2 右系统 B 动画 -->
+      <section class="slide" data-slide-id="mechanism_compare" data-title="03 · 机制对照：左系统 A vs 右系统 B" data-max-step="2" data-note="Step 1 演示左侧系统 A 的同步直连派发链路；Step 2 演示右侧系统 B 的 Gate 过滤、Eval 研判与异步投递链路。">
+        <div class="s-head">
+          <div class="s-head-top"><h2 class="s-title">触发机制：显式指令派发 vs 确定性 Gate 过滤</h2><span class="s-kicker">双栏对照 · 2 步</span></div>
+          <svg class="s-rule-svg" data-rule-color="#2563eb" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
+          <p class="s-sub">同屏对比两边在事件入口、权限校验与执行路由上的结构性差异</p>
+        </div>
+        <div class="s-body">
+          <div class="ba-grid">
+            <div class="ba-box r-card" data-rc="#2563eb" style="padding:0;">
+              <div class="ba-head sys-a"><span>系统 A · 显式指令派发</span><span class="badge b-blue">Step 1</span></div>
+              <div class="ba-body">
+                <div class="sim-win">
+                  <div class="sim-bar"><span class="sim-dots"><i style="background:#b83c32;"></i><i style="background:#b96d2d;"></i><i style="background:#227349;"></i></span><span>dispatch · session</span></div>
+                  <div class="sim-content">
+                    <svg id="svg-p03-left" viewBox="0 0 510 340" style="width:100%;height:100%;overflow:visible;"></svg>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:var(--ink-2);padding:6px 10px;background:var(--blue-bg);border-radius:8px;">特点：人工显式确认目标后触发派单，新会话隔离上下文</div>
+              </div>
+            </div>
+            <div class="ba-mid">
+              <svg id="svg-p03-mid" viewBox="0 0 44 120" style="width:44px;height:120px;overflow:visible;"></svg>
+            </div>
+            <div class="ba-box r-card" data-rc="#b96d2d" style="padding:0;" data-step="2">
+              <div class="ba-head sys-b"><span>系统 B · Gate + Eval 准入漏斗</span><span class="badge b-ochre">Step 2</span></div>
+              <div class="ba-body">
+                <div class="sim-win">
+                  <div class="sim-bar"><span class="sim-dots"><i style="background:#b83c32;"></i><i style="background:#b96d2d;"></i><i style="background:#227349;"></i></span><span>engine · event pipeline</span></div>
+                  <div class="sim-content">
+                    <svg id="svg-p03-right" viewBox="0 0 510 340" style="width:100%;height:100%;overflow:visible;"></svg>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#8c4d18;padding:6px 10px;background:var(--ochre-bg);border-radius:8px;">特点：纯代码 0-Token Gate 先拦截噪声，合规事件再入 Eval 签发 Mandate</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot"><span>快捷键：空格/→ 逐步推进对照动画 · R 重播本页</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P04 现场 Q&A（4×2 共 8 题） -->
+      <section class="slide" data-slide-id="qa" data-title="04 · 现场答疑（Q&A）" data-auto="true" data-max-step="1" data-note="按数字键 1–8 快速切题；按 E 直接编辑问答并导出离线 HTML。">
+        <div class="s-head">
+          <div class="s-head-top"><h2 class="s-title">现场答疑：八个核心架构追问</h2><span class="s-kicker">数字键 1–8 切题</span></div>
+          <svg class="s-rule-svg" data-rule-color="#2563eb" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
+          <p class="s-sub">按 E 键可直接点击修改问题、源码出处与回答，并一键保存为单文件离线 HTML</p>
+        </div>
+        <div class="s-body" style="gap:16px;justify-content:center;">
+          <div class="qa-grid" id="qaGrid">
+            <button class="qa-btn is-active" data-qa="0"><div class="qa-qtxt">01 · 两套架构的核心差异是什么？</div></button>
+            <button class="qa-btn" data-qa="1"><div class="qa-qtxt">02 · 准入与过滤机制如何降低误触发？</div></button>
+            <button class="qa-btn" data-qa="2"><div class="qa-qtxt">03 · 长耗时命令如何避免阻塞主流程？</div></button>
+            <button class="qa-btn" data-qa="3"><div class="qa-qtxt">04 · 多轮审核如何防止死循环消耗？</div></button>
+            <button class="qa-btn" data-qa="4"><div class="qa-qtxt">05 · 状态存储与消息保序如何实现？</div></button>
+            <button class="qa-btn" data-qa="5"><div class="qa-qtxt">06 · 异构模型混编的工程收益是什么？</div></button>
+            <button class="qa-btn" data-qa="6"><div class="qa-qtxt">07 · 两套方案各自的已知限制在哪？</div></button>
+            <button class="qa-btn" data-qa="7"><div class="qa-qtxt">08 · 哪些机制最适合优先借鉴落地？</div></button>
+          </div>
+          <div class="qa-ans r-card" data-rc="#2563eb">
+            <div class="r-card-inner">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;">
+                <strong id="qaQ" style="font-size:17px;color:var(--blue-deep);"></strong>
+                <span class="code-ref" id="qaRef"></span>
+              </div>
+              <p id="qaA" style="margin:0;font-size:14.5px;color:#272019;line-height:1.72;"></p>
+            </div>
+          </div>
+        </div>
+        <div class="s-foot"><span>快捷键：空格/→ 推进 · R 重播 · C 开关字幕 · E 编辑保存 · F 全屏</span><span class="foot-right"></span></div>
+      </section>
+
+    </div>
+
+    <div class="sub-capsule" id="subCapsule"></div>
+
+    <div class="edit-bar" id="editBar" data-editor-ui="1">
+      <span class="eb-dot"></span>
+      <span class="eb-hint">编辑模式 · 点文字直改 · 点卡片可拖入/粘贴截图</span>
+      <button class="eb-btn" id="ebImgBtn" type="button">🖼 贴图替换选中区</button>
+      <button class="eb-btn save" id="ebSaveBtn" type="button">💾 保存为新 HTML</button>
+      <button class="eb-btn" id="ebExitBtn" type="button">✓ 完成 (Esc)</button>
+      <input type="file" id="ebImgInput" accept="image/*" style="display:none;" />
+    </div>
+
+    <div class="toc-mask" id="tocMask">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;font-size:19px;">目录总览（点击直达）</h3>
+        <button class="ctrl-btn" id="btnCloseToc" style="background:rgba(255,255,255,0.12);color:#fff !important;border-color:rgba(255,255,255,0.24);">关闭 (Esc)</button>
+      </div>
+      <div class="toc-grid" id="tocGrid"></div>
+    </div>
+  </div>
+
+  <div class="deck-bar">
+    <div class="bar-group">
+      <button class="ctrl-btn" id="btnPrevSlide">« 上一页</button>
+      <button class="ctrl-btn" id="btnPrevStep">← 上一步</button>
+      <span class="page-ind" id="pgInd">01/04 · 自动播</span>
+      <button class="ctrl-btn primary" id="btnNextStep">下一页 →</button>
+      <button class="ctrl-btn" id="btnReplay">重播 (R)</button>
+    </div>
+    <div class="bar-group">
+      <button class="ctrl-btn" id="btnSubToggle">字幕 (C)：关</button>
+      <button class="ctrl-btn" id="btnToc">目录 (G)</button>
+      <button class="ctrl-btn" id="btnNotes">讲稿 (N)</button>
+      <button class="ctrl-btn" id="btnEdit">✎ 编辑 (E)</button>
+      <button class="ctrl-btn" id="btnFull">⛶ 全屏 (F)</button>
+    </div>
+  </div>
+  <div class="notes-bar" id="notesBar"><strong>口播备注：</strong><span id="notesTxt"></span></div>
+</div>
+
+<script>
+/*DECK_CONFIG_START*/
+window.__DECK_CONFIG__ = {
+  style: 'mechanism',
+  subtitles: false
+};
+/*DECK_CONFIG_END*/
+
+(function () {
+  var deckRoot = document.getElementById('deckRoot');
+  var stageFrame = document.getElementById('stageFrame');
+  var stageCanvas = document.getElementById('stageCanvas');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var progressFill = document.getElementById('progressFill');
+  var pgInd = document.getElementById('pgInd');
+  var subCapsule = document.getElementById('subCapsule');
+  var btnPrevSlide = document.getElementById('btnPrevSlide');
+  var btnPrevStep = document.getElementById('btnPrevStep');
+  var btnNextStep = document.getElementById('btnNextStep');
+  var btnReplay = document.getElementById('btnReplay');
+  var btnSubToggle = document.getElementById('btnSubToggle');
+  var btnToc = document.getElementById('btnToc');
+  var btnCloseToc = document.getElementById('btnCloseToc');
+  var btnNotes = document.getElementById('btnNotes');
+  var btnEdit = document.getElementById('btnEdit');
+  var btnFull = document.getElementById('btnFull');
+  var tocMask = document.getElementById('tocMask');
+  var tocGrid = document.getElementById('tocGrid');
+  var notesBar = document.getElementById('notesBar');
+  var notesTxt = document.getElementById('notesTxt');
+
+  var qs = new URLSearchParams(window.location.search || '');
+  var subtitlesOn = window.__DECK_CONFIG__ ? Boolean(window.__DECK_CONFIG__.subtitles) : false;
+  if (qs.get('subtitles') === 'off' || qs.get('subtitles') === '0') subtitlesOn = false;
+  if (qs.get('subtitles') === 'on' || qs.get('subtitles') === '1') subtitlesOn = true;
+
+  function applySubtitleMode(on) {
+    subtitlesOn = !!on;
+    window.__DECK_CONFIG__.subtitles = subtitlesOn;
+    deckRoot.classList.toggle('subtitles-on', subtitlesOn);
+    if (btnSubToggle) {
+      btnSubToggle.classList.toggle('active', subtitlesOn);
+      btnSubToggle.textContent = subtitlesOn ? '字幕 (C)：开' : '字幕 (C)：关';
+    }
+  }
+  applySubtitleMode(subtitlesOn);
+
+  function setSub(text) {
+    if (!subCapsule) return;
+    if (!text) { subCapsule.textContent = ''; subCapsule.classList.remove('has-text'); }
+    else { subCapsule.textContent = text; subCapsule.classList.add('has-text'); }
+  }
+  function cueSub(tl, at, text) { tl.call(function () { setSub(text); }, null, at); }
+
+  var curSlide = 0, curStep = 0;
+  var runningTls = [], revealTimers = [];
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function resize() { stageCanvas.style.transform = 'scale(' + ((stageFrame.clientWidth || 1280) / 1280) + ')'; }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stageFrame);
+  window.addEventListener('resize', resize);
+
+  function clearTimers() { revealTimers.forEach(function (id) { clearTimeout(id); }); revealTimers = []; }
+  function killTimelines() { clearTimers(); runningTls.forEach(function (t) { try { t.kill(); } catch (e) {} }); runningTls = []; }
+  function makeTl() { var tl = gsap.timeline(); runningTls.push(tl); return tl; }
+
+  function elSvg(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function addTxt(svg, x, y, txt, opt) {
+    opt = opt || {};
+    var t = elSvg('text', {
+      x: x, y: y,
+      'text-anchor': opt.anchor || 'start',
+      'font-size': opt.size || 13.5,
+      'font-weight': opt.weight || 600,
+      fill: opt.fill || '#272019',
+      'font-family': opt.mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : 'inherit'
+    }, svg);
+    t.textContent = txt;
+    return t;
+  }
+  function drawRough(tl, g, start, dur, stag) {
+    g.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect').forEach(function (p, i) {
+      var len = 260;
+      try { if (p.getTotalLength) len = Math.max(10, p.getTotalLength()); } catch (e) {}
+      gsap.set(p, { strokeDasharray: len + 6, strokeDashoffset: len + 6 });
+      tl.to(p, { strokeDashoffset: 0, duration: dur || 0.6, ease: 'power2.out' }, (start || 0) + i * (stag || 0.03));
+    });
+  }
+  function fadeIn(tl, el, at, dur) { gsap.set(el, { opacity: 0 }); tl.to(el, { opacity: 1, duration: dur || 0.42, ease: 'power2.out' }, at || 0); }
+  function riseIn(tl, el, at, dur) { gsap.set(el, { opacity: 0, y: 10 }); tl.to(el, { opacity: 1, y: 0, duration: dur || 0.48, ease: 'power2.out' }, at || 0); }
+  function roughRect(rc, x, y, w, h, r, opts) {
+    r = Math.min(r || 10, w / 2, h / 2);
+    var d = 'M ' + (x + r) + ' ' + y + ' H ' + (x + w - r) +
+      ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) +
+      ' V ' + (y + h - r) + ' Q ' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) +
+      ' H ' + (x + r) + ' Q ' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) +
+      ' V ' + (y + r) + ' Q ' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Z';
+    return rc.path(d, Object.assign({ roughness: 1.05, bowing: 0.8, strokeWidth: 1.6 }, opts || {}));
+  }
+  function roughArrow(rc, svg, x1, y1, cx, cy, x2, y2, color, tl, at, dur) {
+    var d = 'M ' + x1 + ' ' + y1 + ' Q ' + cx + ' ' + cy + ' ' + x2 + ' ' + y2;
+    var g = rc.path(d, { stroke: color, strokeWidth: 2, roughness: 0.9 });
+    svg.appendChild(g); drawRough(tl, g, at, dur || 0.55, 0.03);
+    var ang = Math.atan2(y2 - cy, x2 - cx), sz = 8;
+    var hd = 'M ' + (x2 - sz * Math.cos(ang - 0.45)) + ' ' + (y2 - sz * Math.sin(ang - 0.45)) +
+      ' L ' + x2 + ' ' + y2 + ' L ' + (x2 - sz * Math.cos(ang + 0.45)) + ' ' + (y2 - sz * Math.sin(ang + 0.45));
+    var hg = rc.path(hd, { stroke: color, strokeWidth: 2, roughness: 0.6 });
+    svg.appendChild(hg); drawRough(tl, hg, (at || 0) + (dur || 0.55) * 0.72, 0.24, 0.02);
+    return [g, hg];
+  }
+  function drawSlideRule(slide, tl) {
+    slide.querySelectorAll('.s-rule-svg').forEach(function (svg) {
+      svg.innerHTML = '';
+      var w = parseInt(svg.getAttribute('data-rule-width') || '1192', 10);
+      var col = svg.getAttribute('data-rule-color') || '#b96d2d';
+      var rc = rough.svg(svg);
+      var g = rc.line(2, 5, w - 2, 5, { stroke: col, strokeWidth: 2.2, roughness: 1.2, bowing: 0.6 });
+      svg.appendChild(g); drawRough(tl, g, 0.06, 0.55, 0.02);
+    });
+  }
+  function ensureHandFrame(card, tl, at) {
+    if (!card || card.offsetWidth < 10) return;
+    var old = card.querySelector('.r-card-svg'); if (old) old.remove();
+    var w = card.offsetWidth, h = card.offsetHeight;
+    var svg = elSvg('svg', { class: 'r-card-svg', viewBox: '0 0 ' + w + ' ' + h });
+    card.insertBefore(svg, card.firstChild);
+    var rc = rough.svg(svg);
+    var g = roughRect(rc, 2, 2, w - 4, h - 4, 13, { stroke: card.getAttribute('data-rc') || '#5a4f44', strokeWidth: 1.5, roughness: 1.05 });
+    svg.appendChild(g); drawRough(tl, g, at || 0.1, 0.5, 0.02);
+  }
+  function drawMidArrow(svgId, color, label, tl, at) {
+    var svg = document.getElementById(svgId); if (!svg) return;
+    svg.innerHTML = '';
+    var rc = rough.svg(svg);
+    roughArrow(rc, svg, 4, 60, 22, 54, 40, 60, color || '#b96d2d', tl, at || 0.1, 0.45);
+    if (label) fadeIn(tl, addTxt(svg, 22, 42, label, { anchor: 'middle', size: 11, weight: 800, fill: color || '#b96d2d' }), (at || 0.1) + 0.15);
+  }
+  function animateCounters(slide, tl) {
+    slide.querySelectorAll('[data-count-int]').forEach(function (el) {
+      var target = parseInt(el.getAttribute('data-count-int'), 10) || 0;
+      var suffix = el.getAttribute('data-suffix') || '';
+      var obj = { v: 0 };
+      tl.to(obj, { v: target, duration: 0.85, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(obj.v) + suffix; } }, 0.15);
+    });
+  }
+
+  function resetSlide(idx) {
+    killTimelines(); setSub('');
+    var slide = slides[idx];
+    slide.querySelectorAll('[data-step]').forEach(function (el) { el.classList.remove('is-visible'); });
+    slide.querySelectorAll('svg[id]').forEach(function (s) { s.innerHTML = ''; });
+    var tl = makeTl();
+    drawSlideRule(slide, tl);
+    slide.querySelectorAll('.r-card').forEach(function (c, i) { ensureHandFrame(c, tl, 0.08 + i * 0.04); });
+  }
+
+  /* ===== 每页双栏对照动效字典（按 data-slide-id 路由） ===== */
+  var SLIDE_ANIMATIONS = {
+    cover: function (slide, step, tl) {
+      if (step !== 1) return;
+      var svg = document.getElementById('svg-cover-mech'); if (!svg) return;
+      var rc = rough.svg(svg);
+      fadeIn(tl, addTxt(svg, 230, 34, '双机制实时对照模型', { anchor: 'middle', size: 16, weight: 800, fill: '#272019' }), 0.1);
+      var topBox = roughRect(rc, 28, 56, 404, 152, 12, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid', strokeWidth: 1.7 });
+      svg.appendChild(topBox); drawRough(tl, topBox, 0.18, 0.5);
+      fadeIn(tl, addTxt(svg, 48, 86, '系统 A · 专职角色协作', { size: 14, weight: 800, fill: '#1d4ed8' }), 0.35);
+      ['架构节点', '开发节点', '验收节点'].forEach(function (lbl, i) {
+        var g = elSvg('g', { opacity: 0 }, svg);
+        g.appendChild(roughRect(rc, 48 + i * 124, 108, 108, 72, 9, { stroke: '#2563eb', fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.5 }));
+        addTxt(g, 102 + i * 124, 148, lbl, { anchor: 'middle', size: 13, weight: 700, fill: '#272019' });
+        riseIn(tl, g, 0.45 + i * 0.15, 0.4);
+      });
+
+      var botBox = roughRect(rc, 28, 246, 404, 168, 12, { stroke: '#b96d2d', fill: '#f6e7d0', fillStyle: 'solid', strokeWidth: 1.7 });
+      svg.appendChild(botBox); drawRough(tl, botBox, 0.75, 0.5);
+      fadeIn(tl, addTxt(svg, 48, 276, '系统 B · 事件漏斗状态机', { size: 14, weight: 800, fill: '#8c4d18' }), 0.9);
+      ['Gate 过滤', 'Eval 研判', 'Executor'].forEach(function (lbl, i) {
+        var g = elSvg('g', { opacity: 0 }, svg);
+        g.appendChild(roughRect(rc, 48 + i * 124, 300, 108, 80, 9, { stroke: '#b96d2d', fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.5 }));
+        addTxt(g, 102 + i * 124, 344, lbl, { anchor: 'middle', size: 13, weight: 700, fill: '#272019' });
+        riseIn(tl, g, 1.0 + i * 0.15, 0.4);
+      });
+    },
+    overview: function (slide, step, tl) {
+      if (step !== 1) return;
+      animateCounters(slide, tl);
+      var svg = document.getElementById('svg-p02-topology'); if (!svg) return;
+      var rc = rough.svg(svg);
+      var lPanel = roughRect(rc, 18, 18, 536, 336, 12, { stroke: '#2563eb', fill: 'rgba(229,239,253,0.34)', fillStyle: 'solid', strokeWidth: 1.6 });
+      var rPanel = roughRect(rc, 596, 18, 536, 336, 12, { stroke: '#b96d2d', fill: 'rgba(246,231,208,0.34)', fillStyle: 'solid', strokeWidth: 1.6 });
+      svg.appendChild(lPanel); svg.appendChild(rPanel);
+      drawRough(tl, lPanel, 0.15, 0.5); drawRough(tl, rPanel, 0.35, 0.5);
+      fadeIn(tl, addTxt(svg, 40, 50, '系统 A：多角色常驻拓扑', { size: 16, weight: 800, fill: '#1d4ed8' }), 0.3);
+      fadeIn(tl, addTxt(svg, 618, 50, '系统 B：单核路由 + 按需 Executor', { size: 16, weight: 800, fill: '#8c4d18' }), 0.5);
+
+      ['规划与核查', '实施与单测', '真浏览器验收'].forEach(function (name, i) {
+        var g = elSvg('g', { opacity: 0 }, svg);
+        g.appendChild(roughRect(rc, 48 + i * 164, 122, 142, 118, 10, { stroke: '#2563eb', fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.5 }));
+        addTxt(g, 119 + i * 164, 178, name, { anchor: 'middle', size: 14, weight: 800, fill: '#272019' });
+        riseIn(tl, g, 0.55 + i * 0.15, 0.42);
+      });
+      var hub = elSvg('g', { opacity: 0 }, svg);
+      hub.appendChild(roughRect(rc, 676, 82, 376, 84, 10, { stroke: '#b96d2d', fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.7 }));
+      addTxt(hub, 864, 122, 'Main Session (orchestrator)', { anchor: 'middle', size: 15, weight: 800, fill: '#8c4d18', mono: true });
+      addTxt(hub, 864, 146, '只路由研判 · 不直接改业务代码', { anchor: 'middle', size: 12, fill: '#5a4f44' });
+      riseIn(tl, hub, 0.75, 0.45);
+      ['worker-t1', 'worker-t2'].forEach(function (nm, i) {
+        roughArrow(rc, svg, 864, 170, 770 + i * 188, 198, 750 + i * 228, 224, '#227349', tl, 1.05 + i * 0.15, 0.4);
+        var w = elSvg('g', { opacity: 0 }, svg);
+        w.appendChild(roughRect(rc, 666 + i * 228, 230, 168, 86, 9, { stroke: '#227349', fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.5 }));
+        addTxt(w, 750 + i * 228, 272, nm, { anchor: 'middle', size: 14, weight: 800, fill: '#227349', mono: true });
+        addTxt(w, 750 + i * 228, 294, '独立 git worktree', { anchor: 'middle', size: 11.5, fill: '#5a4f44' });
+        riseIn(tl, w, 1.2 + i * 0.18, 0.4);
+      });
+    },
+    mechanism_compare: function (slide, step, tl) {
+      if (step === 1) {
+        var svgL = document.getElementById('svg-p03-left'); if (!svgL) return;
+        svgL.innerHTML = '';
+        var rc = rough.svg(svgL);
+        var a1 = elSvg('g', { opacity: 0 }, svgL);
+        a1.appendChild(roughRect(rc, 30, 42, 180, 92, 10, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid' }));
+        addTxt(a1, 120, 82, '入口发起节点', { anchor: 'middle', size: 14, weight: 800, fill: '#1d4ed8' });
+        addTxt(a1, 120, 106, '建单 + 准备 worktree', { anchor: 'middle', size: 11.5, fill: '#5a4f44' });
+        riseIn(tl, a1, 0.1, 0.4);
+
+        var a2 = elSvg('g', { opacity: 0 }, svgL);
+        a2.appendChild(roughRect(rc, 294, 42, 186, 92, 10, { stroke: '#227349', fill: '#ddf2e6', fillStyle: 'solid' }));
+        addTxt(a2, 387, 82, '目标执行节点', { anchor: 'middle', size: 14, weight: 800, fill: '#227349' });
+        addTxt(a2, 387, 106, '独立新会话启动', { anchor: 'middle', size: 11.5, fill: '#5a4f44' });
+        riseIn(tl, a2, 0.45, 0.4);
+
+        roughArrow(rc, svgL, 214, 88, 254, 72, 288, 88, '#2563eb', tl, 0.55, 0.5);
+        var route = elSvg('g', { opacity: 0 }, svgL);
+        route.appendChild(roughRect(rc, 76, 198, 358, 92, 10, { stroke: '#5a4f44', fill: '#fffdf9', fillStyle: 'solid' }));
+        addTxt(route, 255, 236, 'routes.json 会话路由登记', { anchor: 'middle', size: 14, weight: 800, fill: '#272019', mono: true });
+        addTxt(route, 255, 264, '回执按最新活跃 chatId 投递，不串旧窗', { anchor: 'middle', size: 12, fill: '#5a4f44' });
+        riseIn(tl, route, 0.95, 0.45);
+      }
+      if (step === 2) {
+        drawMidArrow('svg-p03-mid', '#b96d2d', 'VS', tl, 0.05);
+        var svgR = document.getElementById('svg-p03-right'); if (!svgR) return;
+        svgR.innerHTML = '';
+        var rc = rough.svg(svgR);
+        var gate = roughRect(rc, 190, 26, 94, 210, 10, { stroke: '#b83c32', fill: 'rgba(250,228,226,0.65)', fillStyle: 'hachure', hachureGap: 9 });
+        svgR.appendChild(gate); drawRough(tl, gate, 0.1, 0.45);
+        fadeIn(tl, addTxt(svgR, 237, 56, 'Gate', { anchor: 'middle', size: 14, weight: 800, fill: '#b83c32' }), 0.2);
+        fadeIn(tl, addTxt(svgR, 237, 76, '0 Token', { anchor: 'middle', size: 11, fill: '#5a4f44', mono: true }), 0.25);
+
+        var bad = elSvg('g', { opacity: 0 }, svgR);
+        bad.appendChild(roughRect(rc, 0, 0, 134, 48, 8, { stroke: '#b83c32', fill: '#fffdf9', fillStyle: 'solid' }));
+        addTxt(bad, 67, 29, '未授权事件 ✕', { anchor: 'middle', size: 12, weight: 800, fill: '#b83c32' });
+        gsap.set(bad, { x: 18, y: 58, opacity: 0 });
+        tl.to(bad, { opacity: 1, duration: 0.25 }, 0.3)
+          .to(bad, { x: 64, duration: 0.4, ease: 'power2.in' }, 0.55)
+          .to(bad, { x: 24, y: 30, rotation: -5, duration: 0.4, ease: 'back.out(1.7)' }, 0.95);
+
+        var ok = elSvg('g', { opacity: 0 }, svgR);
+        ok.appendChild(roughRect(rc, 18, 152, 134, 52, 8, { stroke: '#227349', fill: '#ddf2e6', fillStyle: 'solid' }));
+        addTxt(ok, 85, 183, '授权事件 ✓', { anchor: 'middle', size: 12.5, weight: 800, fill: '#227349' });
+        fadeIn(tl, ok, 0.85, 0.3);
+
+        var out = elSvg('g', { opacity: 0 }, svgR);
+        out.appendChild(roughRect(rc, 330, 132, 160, 92, 10, { stroke: '#b96d2d', fill: '#f6e7d0', fillStyle: 'solid' }));
+        addTxt(out, 410, 168, 'MANDATE 签发', { anchor: 'middle', size: 13.5, weight: 800, fill: '#8c4d18', mono: true });
+        addTxt(out, 410, 194, '不可变授权进入执行', { anchor: 'middle', size: 11.5, fill: '#5a4f44' });
+        riseIn(tl, out, 1.05, 0.4);
+        roughArrow(rc, svgR, 156, 178, 244, 170, 326, 178, '#227349', tl, 1.0, 0.5);
+      }
+    },
+    qa: function (slide, step, tl) { if (step === 1) cueSub(tl, 0.1, ''); }
+  };
+
+  function revealStepEls(idx, step) {
+    slides[idx].querySelectorAll('[data-step]').forEach(function (el) {
+      var st = parseInt(el.getAttribute('data-step'), 10) || 1;
+      if (st <= step) el.classList.add('is-visible');
+    });
+  }
+  function runStep(idx, step) {
+    revealStepEls(idx, step);
+    var slide = slides[idx], tl = makeTl(), sid = slide.getAttribute('data-slide-id');
+    if (sid && typeof SLIDE_ANIMATIONS[sid] === 'function') SLIDE_ANIMATIONS[sid](slide, step, tl);
+  }
+  function finishAnimations() {
+    clearTimers();
+    slides[curSlide].querySelectorAll('[data-step]').forEach(function (el) { el.classList.add('is-visible'); });
+    runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} });
+  }
+  function isAutoSlide(idx) { return slides[idx].getAttribute('data-auto') === 'true'; }
+  function getMaxStep(idx) { return parseInt(slides[idx].getAttribute('data-max-step') || '1', 10); }
+
+  function updateChrome() {
+    var maxS = getMaxStep(curSlide), autoS = isAutoSlide(curSlide);
+    progressFill.style.width = (((curSlide + (curStep / Math.max(1, maxS))) / slides.length) * 100) + '%';
+    pgInd.textContent = pad2(curSlide + 1) + '/' + pad2(slides.length) + (autoS ? ' · 自动播' : (' · 步 ' + curStep + '/' + maxS));
+    btnPrevSlide.disabled = curSlide === 0;
+    btnPrevStep.disabled = (curSlide === 0 && curStep <= 1);
+    btnNextStep.disabled = (curSlide === slides.length - 1 && curStep >= maxS);
+    btnNextStep.textContent = (curStep < maxS) ? '下一步 →' : (curSlide < slides.length - 1 ? '下一页 →' : '已到末页');
+    notesTxt.textContent = slides[curSlide].getAttribute('data-note') || '';
+    var fr = slides[curSlide].querySelector('.foot-right');
+    if (fr) {
+      var dots = '';
+      if (!autoS && maxS > 1) {
+        dots = '<span class="step-dots">';
+        for (var k = 1; k <= maxS; k++) dots += '<span class="step-dot ' + (k < curStep ? 'is-done' : (k === curStep ? 'is-curr' : '')) + '"></span>';
+        dots += '</span>';
+      }
+      fr.innerHTML = dots + pad2(curSlide + 1) + ' / ' + pad2(slides.length);
+    }
+    document.querySelectorAll('.toc-card').forEach(function (c, i) { c.classList.toggle('is-curr', i === curSlide); });
+  }
+
+  function enterSlide(idx, revealAll) {
+    if (idx < 0) idx = 0; if (idx >= slides.length) idx = slides.length - 1;
+    curSlide = idx; curStep = 0;
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === curSlide); });
+    resetSlide(curSlide);
+    if (revealAll) {
+      var m = getMaxStep(curSlide);
+      for (var s = 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
+      finishAnimations(); updateChrome();
+    } else {
+      curStep = 1; runStep(curSlide, 1); updateChrome();
+    }
+  }
+  function nextStep() {
+    clearTimers();
+    var maxS = getMaxStep(curSlide);
+    if (curStep < maxS) { curStep++; runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} }); runStep(curSlide, curStep); updateChrome(); }
+    else if (curSlide < slides.length - 1) enterSlide(curSlide + 1, false);
+  }
+  function prevStep() {
+    clearTimers();
+    if (curStep > 1 && !isAutoSlide(curSlide)) {
+      var target = curStep - 1; resetSlide(curSlide); curStep = 0;
+      for (var s = 1; s <= target; s++) { curStep = s; runStep(curSlide, s); finishAnimations(); }
+      updateChrome();
+    } else if (curSlide > 0) enterSlide(curSlide - 1, true);
+  }
+  function revealRestOfSlide() {
+    var m = getMaxStep(curSlide);
+    for (var s = curStep + 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
+    finishAnimations(); updateChrome();
+  }
+
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.className = 'toc-card' + (i === 0 ? ' is-curr' : '');
+    b.innerHTML = '<div style="font-size:11px;color:#f3b574;font-weight:700;">PAGE ' + pad2(i + 1) + '</div><div style="font-size:12.5px;font-weight:700;margin-top:4px;">' + (s.getAttribute('data-title') || '') + '</div>';
+    b.addEventListener('click', function () { tocMask.classList.remove('is-open'); enterSlide(i, false); });
+    tocGrid.appendChild(b);
+  });
+
+  var activeQaIdx = 0;
+  /*QA_DATA_START*/
+  var qaData = [
+    { q: '两套架构的核心差异是什么？', ref: '总体定位', a: '在此填写第 1 条架构对比问答，按 E 键即可直接修改并导出离线 HTML。' },
+    { q: '准入与过滤机制如何降低误触发？', ref: '准入控制', a: '在此填写第 2 条架构对比问答。' },
+    { q: '长耗时命令如何避免阻塞主流程？', ref: '执行调度', a: '在此填写第 3 条架构对比问答。' },
+    { q: '多轮审核如何防止死循环消耗？', ref: '预算治理', a: '在此填写第 4 条架构对比问答。' },
+    { q: '状态存储与消息保序如何实现？', ref: '状态一致', a: '在此填写第 5 条架构对比问答。' },
+    { q: '异构模型混编的工程收益是什么？', ref: '引擎选型', a: '在此填写第 6 条架构对比问答。' },
+    { q: '两套方案各自的已知限制在哪？', ref: '已知约束', a: '在此填写第 7 条架构对比问答。' },
+    { q: '哪些机制最适合优先借鉴落地？', ref: '演进建议', a: '在此填写第 8 条架构对比问答。' }
+  ];
+  /*QA_DATA_END*/
+  var qaQ = document.getElementById('qaQ'), qaRef = document.getElementById('qaRef'), qaA = document.getElementById('qaA');
+  var qaBtns = document.querySelectorAll('#qaGrid .qa-btn');
+  function showQa(i) {
+    if (i < 0 || i >= qaData.length) return;
+    activeQaIdx = i;
+    qaBtns.forEach(function (b, idx) { b.classList.toggle('is-active', idx === i); });
+    if (qaQ) qaQ.textContent = qaData[i].q;
+    if (qaRef) qaRef.textContent = qaData[i].ref;
+    if (qaA) qaA.textContent = qaData[i].a;
+  }
+  qaBtns.forEach(function (b) { b.addEventListener('click', function () { showQa(parseInt(b.getAttribute('data-qa'), 10)); }); });
+  if (qaData.length) showQa(0);
+
+  var ebImgBtn = document.getElementById('ebImgBtn'), ebSaveBtn = document.getElementById('ebSaveBtn'), ebExitBtn = document.getElementById('ebExitBtn'), ebImgInput = document.getElementById('ebImgInput');
+  var isEditing = false, selectedImgSlot = null;
+  var EDITABLE_SELECTOR = ['.slide h1', '.slide h2', '.slide .s-sub', '.slide .s-kicker', '.slide .rect-card-hd span', '.slide .rect-card-desc', '.slide .kpi-label', '.slide .kpi-val', '.slide .kpi-sub', '.slide .ba-head span', '.slide .s-foot > span:first-child', '.slide .qa-qtxt', '#qaQ', '#qaRef', '#qaA', '#notesTxt', '#subCapsule'].join(', ');
+
+  function syncActiveEditData() {
+    if (qaData[activeQaIdx]) {
+      if (qaQ) {
+        qaData[activeQaIdx].q = qaQ.textContent.trim();
+        var activeBtnTxt = qaBtns[activeQaIdx] && qaBtns[activeQaIdx].querySelector('.qa-qtxt');
+        if (activeBtnTxt && document.activeElement === qaQ) activeBtnTxt.textContent = qaData[activeQaIdx].q;
+      }
+      if (qaRef) qaData[activeQaIdx].ref = qaRef.textContent.trim();
+      if (qaA) qaData[activeQaIdx].a = qaA.textContent.trim();
+    }
+    qaBtns.forEach(function (btn, idx) {
+      var qt = btn.querySelector('.qa-qtxt');
+      if (qt && qaData[idx] && document.activeElement === qt) { qaData[idx].q = qt.textContent.trim(); if (idx === activeQaIdx && qaQ) qaQ.textContent = qaData[idx].q; }
+    });
+    if (notesTxt && slides[curSlide]) slides[curSlide].setAttribute('data-note', notesTxt.textContent.trim());
+  }
+  function setEditableState(on) {
+    document.querySelectorAll(EDITABLE_SELECTOR).forEach(function (el) {
+      if (on) { el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'false'); }
+      else { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); }
+    });
+  }
+  function selectImgSlot(slot) {
+    if (selectedImgSlot) selectedImgSlot.classList.remove('img-slot-selected');
+    selectedImgSlot = slot;
+    if (selectedImgSlot) selectedImgSlot.classList.add('img-slot-selected');
+  }
+  function applyImageToSlot(slot, dataUrl) {
+    if (!slot || !dataUrl) return;
+    if (!slot.getAttribute('data-orig-html')) slot.setAttribute('data-orig-html', slot.innerHTML);
+    slot.innerHTML = '<div class="custom-img-overlay"><img src="' + dataUrl + '" alt="自定义截图" /><button class="custom-img-remove" type="button" data-remove-img="1">恢复原内容</button></div>';
+    var rm = slot.querySelector('[data-remove-img="1"]');
+    if (rm) rm.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var orig = slot.getAttribute('data-orig-html');
+      if (orig !== null) { slot.innerHTML = orig; slot.removeAttribute('data-orig-html'); if (isEditing) setEditableState(true); }
+    });
+  }
+  function toggleEditMode(force) {
+    var next = (typeof force === 'boolean') ? force : !isEditing;
+    if (next === isEditing) return;
+    if (next) {
+      revealRestOfSlide(); isEditing = true;
+      deckRoot.classList.add('is-editing');
+      if (btnEdit) { btnEdit.classList.add('active'); btnEdit.textContent = '✓ 编辑中 (E)'; }
+      setEditableState(true); selectImgSlot(slides[curSlide].querySelector('.ba-body, .r-card') || null);
+    } else {
+      syncActiveEditData(); isEditing = false;
+      deckRoot.classList.remove('is-editing');
+      if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✎ 编辑 (E)'; }
+      setEditableState(false); selectImgSlot(null);
+    }
+  }
+  function exportEditedHtml() {
+    syncActiveEditData();
+    var wasEditing = isEditing; if (wasEditing) toggleEditMode(false);
+    var clone = document.documentElement.cloneNode(true);
+    var cRoot = clone.querySelector('#deckRoot'); if (cRoot) cRoot.classList.remove('is-editing');
+    clone.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); });
+    clone.querySelectorAll('.img-slot-selected').forEach(function (el) { el.classList.remove('img-slot-selected'); });
+    clone.querySelectorAll('.r-card-svg').forEach(function (el) { el.remove(); });
+    clone.querySelectorAll('svg[id], .s-rule-svg').forEach(function (el) { el.innerHTML = ''; });
+    clone.querySelectorAll('[data-step]').forEach(function (el) { el.classList.remove('is-visible'); });
+    clone.querySelectorAll('.slide').forEach(function (s, idx) { s.classList.toggle('active', idx === 0); });
+    var cTocGrid = clone.querySelector('#tocGrid'); if (cTocGrid) cTocGrid.innerHTML = '';
+    var cTocMask = clone.querySelector('#tocMask'); if (cTocMask) cTocMask.classList.remove('is-open');
+    var cSub = clone.querySelector('#subCapsule'); if (cSub) { cSub.textContent = ''; cSub.classList.remove('has-text'); }
+
+    var serialized = '<!DOCTYPE html>\n' + clone.outerHTML;
+    var cfgRepl = '/*DECK_CONFIG_START*/\nwindow.__DECK_CONFIG__ = ' + JSON.stringify({ style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'mechanism', subtitles: subtitlesOn }, null, 2) + ';\n/*DECK_CONFIG_END*/';
+    serialized = serialized.replace(/\/\*DECK_CONFIG_START\*\/[\s\S]*?\/\*DECK_CONFIG_END\*\//, function () { return cfgRepl; });
+    var qaRepl = '/*QA_DATA_START*/\n  var qaData = ' + JSON.stringify(qaData, null, 2) + ';\n  /*QA_DATA_END*/';
+    serialized = serialized.replace(/\/\*QA_DATA_START\*\/[\s\S]*?\/\*QA_DATA_END\*\//, function () { return qaRepl; });
+
+    var blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = (document.title || 'mechanism-deck').replace(/\s+/g, '-') + '-edited.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    if (wasEditing) toggleEditMode(true);
+    return serialized;
+  }
+
+  stageCanvas.addEventListener('click', function (e) { if (!isEditing) return; var slot = e.target.closest('.ba-body, .r-card'); if (slot) selectImgSlot(slot); });
+  stageCanvas.addEventListener('dragover', function (e) { if (!isEditing) return; var slot = e.target.closest('.ba-body, .r-card'); if (slot) { e.preventDefault(); selectImgSlot(slot); } });
+  stageCanvas.addEventListener('drop', function (e) {
+    if (!isEditing) return;
+    var slot = e.target.closest('.ba-body, .r-card') || selectedImgSlot;
+    if (!slot || !e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    var file = e.dataTransfer.files[0]; if (!file.type || file.type.indexOf('image/') !== 0) return;
+    e.preventDefault();
+    var reader = new FileReader(); reader.onload = function () { applyImageToSlot(slot, reader.result); }; reader.readAsDataURL(file);
+  });
+  document.addEventListener('paste', function (e) {
+    if (!isEditing || !selectedImgSlot || !e.clipboardData) return;
+    var items = e.clipboardData.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        e.preventDefault();
+        var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(items[i].getAsFile());
+        return;
+      }
+    }
+  });
+  [qaQ, qaRef, qaA, notesTxt].forEach(function (el) { if (el) el.addEventListener('input', syncActiveEditData); });
+  qaBtns.forEach(function (btn) { var qt = btn.querySelector('.qa-qtxt'); if (qt) qt.addEventListener('input', syncActiveEditData); });
+
+  btnPrevSlide.addEventListener('click', function () { enterSlide(curSlide - 1, false); });
+  btnPrevStep.addEventListener('click', prevStep);
+  btnNextStep.addEventListener('click', nextStep);
+  btnReplay.addEventListener('click', function () { enterSlide(curSlide, false); });
+  if (btnSubToggle) btnSubToggle.addEventListener('click', function () { applySubtitleMode(!subtitlesOn); });
+  btnToc.addEventListener('click', function () { tocMask.classList.toggle('is-open'); });
+  btnCloseToc.addEventListener('click', function () { tocMask.classList.remove('is-open'); });
+  btnNotes.addEventListener('click', function () { notesBar.classList.toggle('is-open'); btnNotes.classList.toggle('active', notesBar.classList.contains('is-open')); });
+  if (btnEdit) btnEdit.addEventListener('click', function () { toggleEditMode(); });
+  if (ebExitBtn) ebExitBtn.addEventListener('click', function () { toggleEditMode(false); });
+  if (ebSaveBtn) ebSaveBtn.addEventListener('click', function () { exportEditedHtml(); });
+  if (ebImgBtn && ebImgInput) {
+    ebImgBtn.addEventListener('click', function () {
+      if (!selectedImgSlot) selectImgSlot(slides[curSlide].querySelector('.ba-body, .r-card'));
+      ebImgInput.value = ''; ebImgInput.click();
+    });
+    ebImgInput.addEventListener('change', function () {
+      var file = ebImgInput.files && ebImgInput.files[0]; if (!file || !selectedImgSlot) return;
+      var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(file);
+    });
+  }
+  btnFull.addEventListener('click', function () {
+    if (!document.fullscreenElement) { if (deckRoot.requestFullscreen) deckRoot.requestFullscreen(); }
+    else { if (document.exitFullscreen) document.exitFullscreen(); }
+  });
+  document.addEventListener('fullscreenchange', function () { setTimeout(resize, 60); btnFull.textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏 (F)'; });
+
+  document.addEventListener('keydown', function (e) {
+    var activeTag = document.activeElement && document.activeElement.tagName;
+    var inEditable = isEditing && document.activeElement && (document.activeElement.isContentEditable || activeTag === 'INPUT' || activeTag === 'TEXTAREA');
+    if (e.key === 'Escape') { if (isEditing) { toggleEditMode(false); return; } tocMask.classList.remove('is-open'); return; }
+    if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S') && isEditing) { e.preventDefault(); exportEditedHtml(); return; }
+    if (inEditable) return;
+    if (curSlide === slides.length - 1 && e.key >= '1' && e.key <= '9') { var qi = parseInt(e.key, 10) - 1; if (qi < qaData.length) { showQa(qi); return; } }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); tocMask.classList.remove('is-open'); nextStep(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tocMask.classList.remove('is-open'); prevStep(); }
+    else if (e.key === 'PageDown') { e.preventDefault(); enterSlide(curSlide + 1, false); }
+    else if (e.key === 'PageUp') { e.preventDefault(); enterSlide(curSlide - 1, false); }
+    else if (e.key === 'c' || e.key === 'C') { applySubtitleMode(!subtitlesOn); }
+    else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); toggleEditMode(); }
+    else if (e.key === 'r' || e.key === 'R') { enterSlide(curSlide, false); }
+    else if (e.key === 'g' || e.key === 'G') { tocMask.classList.toggle('is-open'); }
+    else if (e.key === 'n' || e.key === 'N') { btnNotes.click(); }
+    else if (e.key === 'f' || e.key === 'F') { btnFull.click(); }
+  });
+
+  window.__API__ = {
+    enterSlide: enterSlide, nextStep: nextStep, prevStep: prevStep, revealRestOfSlide: revealRestOfSlide,
+    finishAnimations: finishAnimations, setSubtitles: applySubtitleMode,
+    showQa: showQa, toggleEditMode: toggleEditMode, exportEditedHtml: exportEditedHtml,
+    getState: function () { return { style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'mechanism', slide: curSlide, step: curStep, maxStep: getMaxStep(curSlide), auto: isAutoSlide(curSlide), total: slides.length, qaCount: qaData.length, subtitles: subtitlesOn }; }
+  };
+
+  enterSlide(0, false);
+})();
+</script>
+</body>
+</html>

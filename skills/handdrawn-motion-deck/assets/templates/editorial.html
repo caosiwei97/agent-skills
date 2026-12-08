@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>手账电影风交互动效演示文稿</title>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--background, #e8e1d3);
+    color: var(--foreground, #352a22);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-style: normal;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck-root {
+    --paper: #f6f1e6;
+    --paper-card: #fcfaf4;
+    --ink: #352a22;
+    --ink-2: #6f6154;
+    --ink-3: #9b8e80;
+    --terra: #c45a3c;
+    --terra-bg: #f6e4dc;
+    --amber: #c28232;
+    --amber-bg: #f5ead6;
+    --sage: #3d7a5a;
+    --sage-bg: #e1efe6;
+    --slate: #3c6e9c;
+    --slate-bg: #e2edf6;
+    --line: rgba(53, 42, 34, 0.14);
+    --font-hand: "Kaiti SC", "STKaiti", "BiauKai", "LXGW WenKai", "Songti SC", Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    width: 100%; max-width: 1320px; margin: 0 auto; padding: 10px 10px 14px;
+    color: var(--ink);
+  }
+  .deck-root:fullscreen { max-width: none; padding: 14px 20px; background: #181512; display: flex; flex-direction: column; justify-content: center; }
+  .deck-root:fullscreen .stage-frame { max-width: min(100%, 1520px); margin: 0 auto; }
+  .deck-root:fullscreen .page-ind { color: #f2ece0 !important; }
+
+  .stage-frame {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: var(--paper); color: var(--ink);
+    border-radius: 16px; overflow: hidden;
+    box-shadow: 0 24px 58px rgba(42, 33, 24, 0.18), 0 0 0 1px rgba(53, 42, 34, 0.09);
+  }
+  .stage-frame button { color: #352a22; font-family: inherit; }
+
+  .stage-canvas {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 720px;
+    transform-origin: 0 0;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(ellipse 88% 82% at 50% 48%, rgba(255, 253, 247, 0.52) 0%, rgba(246, 241, 230, 0) 64%, rgba(168, 146, 118, 0.22) 100%),
+      radial-gradient(circle, rgba(96, 78, 60, 0.15) 1.1px, transparent 1.1px);
+    background-size: 100% 100%, 24px 24px;
+    background-position: 0 0, 12px 12px;
+    color: var(--ink);
+  }
+  .stage-canvas::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 35;
+    box-shadow: inset 0 0 92px rgba(132, 112, 86, 0.18);
+  }
+
+  .top-progress { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(53,42,34,0.06); z-index: 45; }
+  .top-progress-fill { height: 100%; width: 0%; background: var(--terra); opacity: 0.72; transition: width .4s ease; }
+
+  .slide { position: absolute; inset: 0; padding: 38px 72px 30px; display: none; flex-direction: column; overflow: hidden; }
+  .slide.active { display: flex; }
+
+  .ed-head { flex: 0 0 auto; margin-bottom: 10px; position: relative; z-index: 5; }
+  .ed-meta { font-size: 12.5px; color: var(--ink-3); letter-spacing: 0.03em; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .ed-meta .ep-num { color: var(--amber); font-weight: 700; font-family: var(--font-mono); }
+  .ed-meta .ep-sep { opacity: 0.45; }
+  .ed-title-wrap { display: inline-block; margin-top: 8px; }
+  .ed-title { margin: 0; font-family: var(--font-hand); font-size: 38px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; color: var(--ink); }
+  .ed-wave-svg { display: block; height: 12px; margin-top: 4px; overflow: visible; }
+
+  .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 4; min-width: 0; overflow-wrap: anywhere; }
+  .s-foot { flex: 0 0 auto; margin-top: 4px; height: 22px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); position: relative; z-index: 5; }
+  .foot-right { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+  .step-dots { display: inline-flex; gap: 5px; align-items: center; }
+  .step-dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(53,42,34,0.16); transition: all .3s ease; }
+  .step-dot.is-done { background: var(--slate); }
+  .step-dot.is-curr { width: 16px; background: var(--terra); }
+
+  .sub-capsule {
+    position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%);
+    z-index: 42; max-width: 840px; padding: 9px 22px; border-radius: 10px;
+    background: rgba(44, 38, 33, 0.88); color: #faf6ee;
+    font-size: 16.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
+    text-align: center; box-shadow: 0 8px 24px rgba(24, 19, 14, 0.22);
+    pointer-events: none; opacity: 0; transition: opacity .32s ease; white-space: nowrap;
+  }
+  .deck-root.subtitles-on .sub-capsule.has-text { opacity: 1; }
+  .deck-root.is-editing .sub-capsule { pointer-events: auto; }
+
+  .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .qa-btn {
+    text-align: left; padding: 13px 15px; border-radius: 12px;
+    border: 1.2px solid rgba(53,42,34,0.16); background: rgba(252, 250, 244, 0.88);
+    cursor: pointer; font-family: inherit; color: #352a22 !important; transition: all .2s;
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  .qa-btn .qa-tag { font-size: 11px; font-weight: 700; color: var(--ink-3); font-family: var(--font-mono); margin-bottom: 5px; }
+  .qa-btn .qa-qtxt { font-size: 13.5px; font-weight: 700; color: #352a22 !important; line-height: 1.42; }
+  .qa-btn:hover { border-color: var(--terra); background: #fffdf9; transform: translateY(-1px); }
+  .qa-btn.is-active { border-color: var(--terra); background: #fdf5f0; box-shadow: 0 4px 14px rgba(196,90,60,0.12); }
+  .qa-btn.is-active .qa-tag { color: var(--terra); }
+  .qa-btn.is-active .qa-qtxt { color: #9c3d24 !important; }
+  .qa-ans {
+    position: relative; width: 100%; padding: 20px 26px; border-radius: 14px;
+    background: rgba(252, 250, 244, 0.94); border: 1.4px solid rgba(53,42,34,0.18);
+    min-height: 136px; color: #352a22; min-width: 0; overflow-wrap: anywhere;
+  }
+  .code-ref { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); background: rgba(53,42,34,0.06); padding: 3px 9px; border-radius: 6px; }
+
+  .deck-bar { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(53,42,34,0.18);
+    background: #fcfaf4; color: #352a22 !important; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  .ctrl-btn:hover:not(:disabled) { background: #efe8da; border-color: rgba(53,42,34,0.34); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .ctrl-btn.primary { background: var(--terra); color: #fff !important; border-color: var(--terra); }
+  .ctrl-btn.primary:hover:not(:disabled) { background: #a8482e; }
+  .ctrl-btn.active { background: var(--ink); color: #f6f1e6 !important; border-color: var(--ink); }
+  .page-ind { font-size: 12.5px; font-weight: 700; color: var(--ink-2); padding: 0 6px; font-family: var(--font-mono); }
+
+  .notes-bar { display: none; margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: #fcfaf4; border: 1px dashed rgba(194,130,50,0.45); font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  .notes-bar.is-open { display: block; }
+
+  .toc-mask { position: absolute; inset: 0; background: rgba(31, 25, 20, 0.92); z-index: 55; display: none; flex-direction: column; padding: 26px 36px; color: #f6f1e6; }
+  .toc-mask.is-open { display: flex; }
+  .toc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 16px; overflow: auto; }
+  .toc-card { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #f6f1e6 !important; cursor: pointer; font-family: inherit; }
+  .toc-card:hover { background: rgba(196,90,60,0.28); border-color: #e08a6d; }
+  .toc-card.is-curr { border-color: #e2b372; background: rgba(194,130,50,0.24); }
+
+  .edit-bar {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 80; display: none; align-items: center; gap: 8px;
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(35, 29, 24, 0.94); color: #f6f1e6;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+    font-size: 12px; border: 1px solid rgba(255,255,255,0.16); white-space: nowrap;
+  }
+  .deck-root.is-editing .edit-bar { display: flex; }
+  .edit-bar .eb-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,0.25); }
+  .edit-bar .eb-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.1); color: #fff !important; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .edit-bar .eb-btn:hover { background: rgba(255,255,255,0.2); }
+  .edit-bar .eb-btn.save { background: var(--terra); border-color: var(--terra); }
+  .edit-bar .eb-hint { color: rgba(246,241,230,0.78); font-size: 11.5px; margin-right: 4px; }
+  .deck-root.is-editing [contenteditable="true"] { outline: 1.5px dashed rgba(196, 90, 60, 0.55); outline-offset: 3px; border-radius: 4px; cursor: text; }
+  .deck-root.is-editing [contenteditable="true"]:focus { outline: 2px solid var(--terra); background: rgba(196, 90, 60, 0.08); }
+  .deck-root.is-editing .img-slot-selected { box-shadow: 0 0 0 3px rgba(196, 90, 60, 0.45) !important; border-radius: 12px; }
+  .custom-img-overlay { position: relative; width: 100%; height: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; background: #fcfaf4; border-radius: 10px; overflow: hidden; border: 1px solid rgba(53,42,34,0.14); }
+  .custom-img-overlay img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .custom-img-remove { display: none; position: absolute; top: 8px; right: 8px; z-index: 10; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(196, 90, 60, 0.92); color: #fff !important; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .deck-root.is-editing .custom-img-remove { display: inline-flex; }
+</style>
+</head>
+<body>
+<div class="deck-root subtitles-on" id="deckRoot">
+  <div class="stage-frame" id="stageFrame">
+    <div class="top-progress"><div class="top-progress-fill" id="progressFill"></div></div>
+
+    <div class="stage-canvas" id="stageCanvas">
+
+      <!-- P01 极简手账封面（单焦点大留白 + 标题等宽波浪下划线） -->
+      <section class="slide active" data-slide-id="cover" data-title="01 · 开场：核心主题" data-auto="true" data-max-step="1" data-note="开场：用一句话点透核心工程机制与演进主线。">
+        <div class="ed-head">
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">01</span><span class="ep-sep">|</span><span>开场：用运行时状态演进还原底层机制</span></div>
+          <div class="ed-title-wrap">
+            <h1 class="ed-title">主标题控制在四到八字</h1>
+            <svg class="ed-wave-svg" data-wave-color="#c45a3c" data-wave-width="430" viewBox="0 0 430 12" style="width:430px;"></svg>
+          </div>
+        </div>
+        <div class="s-body">
+          <svg id="svg-p01-stage" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
+        </div>
+        <div class="s-foot"><span>依据：替换为核实后的真实代码路径或官方文档来源</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P02 时间即视觉范例：真实终端打字 + 秒表计时条 + 满阈值沉入后台 Job 队列 -->
+      <section class="slide" data-slide-id="terminal_demo" data-title="02 · 执行调度：超时转后台 Job" data-max-step="2" data-note="Step 1 模拟真实终端前台阻塞与秒表递增；Step 2 超过阈值后进程切入后台 Job 槽，主线程释放响应新输入。">
+        <div class="ed-head">
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">02</span><span class="ep-sep">|</span><span id="p02Meta">时间即视觉：用实时秒表与状态转移建立工程体感</span></div>
+          <div class="ed-title-wrap">
+            <h2 class="ed-title" id="p02Title">前台满五秒，转后台异步执行</h2>
+            <svg class="ed-wave-svg" id="p02Wave" data-wave-color="#c45a3c" data-wave-width="500" viewBox="0 0 500 12" style="width:500px;"></svg>
+          </div>
+        </div>
+        <div class="s-body">
+          <svg id="svg-p02-stage" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
+        </div>
+        <div class="s-foot"><span>替换为你项目的真实命令、源码路径与实测阈值</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P03 单焦点过闸范例：确定性 Gate 拦截 vs 准入签发 Mandate -->
+      <section class="slide" data-slide-id="gate_demo" data-title="03 · 准入机制：确定性 Gate 拦截与签发" data-max-step="2" data-note="Step 1 未授权事件在纯代码 0-Token Gate 处被确定性拦截；Step 2 合法请求通过 Gate 与 Eval 研判后签发不可变授权凭证。">
+        <div class="ed-head">
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">03</span><span class="ep-sep">|</span><span id="p03Meta">准入防线：确定性 Gate 过滤与不可变凭证签发</span></div>
+          <div class="ed-title-wrap">
+            <h2 class="ed-title" id="p03Title">先过 0-Token Gate，再进研判</h2>
+            <svg class="ed-wave-svg" id="p03Wave" data-wave-color="#3d7a5a" data-wave-width="505" viewBox="0 0 505 12" style="width:505px;"></svg>
+          </div>
+        </div>
+        <div class="s-body">
+          <svg id="svg-p03-stage" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
+        </div>
+        <div class="s-foot"><span>每帧保持 ≥55% 点阵留白，强调色不超过两种</span><span class="foot-right"></span></div>
+      </section>
+
+      <!-- P04 现场 Q&A（标准 4×2 共 8 题） -->
+      <section class="slide" data-slide-id="qa" data-title="04 · 现场答疑（Q&A）" data-auto="true" data-max-step="1" data-note="按数字键 1–8 切题；按 C 开关字幕；按 E 直接编辑保存离线 HTML。">
+        <div class="ed-head">
+          <div class="ed-meta"><span>专题技术分享</span><span class="ep-sep">·</span><span class="ep-num">04</span><span class="ep-sep">|</span><span>现场答疑 · 按数字键 1–8 切题</span></div>
+          <div class="ed-title-wrap">
+            <h2 class="ed-title">八个核心工程问题</h2>
+            <svg class="ed-wave-svg" data-wave-color="#3c6e9c" data-wave-width="320" viewBox="0 0 320 12" style="width:320px;"></svg>
+          </div>
+        </div>
+        <div class="s-body" style="gap:18px;justify-content:center;">
+          <div class="qa-grid" id="qaGrid">
+            <button class="qa-btn is-active" data-qa="0"><div class="qa-tag">01 · 适用边界</div><div class="qa-qtxt">两种架构各自的适用边界是什么？</div></button>
+            <button class="qa-btn" data-qa="1"><div class="qa-tag">02 · 预算控制</div><div class="qa-qtxt">如何从程序层面防无限循环消耗？</div></button>
+            <button class="qa-btn" data-qa="2"><div class="qa-tag">03 · 准入防线</div><div class="qa-qtxt">外部事件如何防止误触发模型调用？</div></button>
+            <button class="qa-btn" data-qa="3"><div class="qa-tag">04 · 容错恢复</div><div class="qa-qtxt">进程中断或上下文触顶后如何续跑？</div></button>
+            <button class="qa-btn" data-qa="4"><div class="qa-tag">05 · 并发隔离</div><div class="qa-qtxt">多任务并行如何避免工作区与状态污染？</div></button>
+            <button class="qa-btn" data-qa="5"><div class="qa-tag">06 · 性能验证</div><div class="qa-qtxt">延迟、吞吐与稳定性如何量化验收？</div></button>
+            <button class="qa-btn" data-qa="6"><div class="qa-tag">07 · 已知约束</div><div class="qa-qtxt">当前设计存在哪些明确限制与代价？</div></button>
+            <button class="qa-btn" data-qa="7"><div class="qa-tag">08 · 演进方向</div><div class="qa-qtxt">下一阶段最值得优先补齐哪个模块？</div></button>
+          </div>
+          <div class="qa-ans">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
+              <strong id="qaQ" style="font-size:17.5px;color:#9c3d24;"></strong>
+              <span class="code-ref" id="qaRef"></span>
+            </div>
+            <p id="qaA" style="margin:0;font-size:15px;color:#352a22;line-height:1.75;"></p>
+          </div>
+        </div>
+        <div class="s-foot"><span>快捷键：空格/→ 推进 · R 重播 · C 开关字幕 · E 编辑保存 · F 全屏</span><span class="foot-right"></span></div>
+      </section>
+
+    </div>
+
+    <div class="sub-capsule" id="subCapsule"></div>
+
+    <div class="edit-bar" id="editBar" data-editor-ui="1">
+      <span class="eb-dot"></span>
+      <span class="eb-hint">编辑模式 · 点文字/字幕直改 · 点画布可贴图</span>
+      <button class="eb-btn" id="ebImgBtn" type="button">🖼 贴图替换</button>
+      <button class="eb-btn save" id="ebSaveBtn" type="button">💾 保存新 HTML</button>
+      <button class="eb-btn" id="ebExitBtn" type="button">✓ 完成 (Esc)</button>
+      <input type="file" id="ebImgInput" accept="image/*" style="display:none;" />
+    </div>
+
+    <div class="toc-mask" id="tocMask">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;font-size:20px;font-family:var(--font-hand);">目录总览（点击直达）</h3>
+        <button class="ctrl-btn" id="btnCloseToc" style="background:rgba(255,255,255,0.12);color:#fff !important;border-color:rgba(255,255,255,0.24);">关闭 (Esc)</button>
+      </div>
+      <div class="toc-grid" id="tocGrid"></div>
+    </div>
+  </div>
+
+  <div class="deck-bar">
+    <div class="bar-group">
+      <button class="ctrl-btn" id="btnPrevSlide">« 上一幕</button>
+      <button class="ctrl-btn" id="btnPrevStep">← 上一拍</button>
+      <span class="page-ind" id="pgInd">01/04 · 自动播</span>
+      <button class="ctrl-btn primary" id="btnNextStep">下一幕 →</button>
+      <button class="ctrl-btn" id="btnReplay">重播 (R)</button>
+    </div>
+    <div class="bar-group">
+      <button class="ctrl-btn active" id="btnSubToggle">字幕 (C)：开</button>
+      <button class="ctrl-btn" id="btnToc">目录 (G)</button>
+      <button class="ctrl-btn" id="btnNotes">讲稿 (N)</button>
+      <button class="ctrl-btn" id="btnEdit">✎ 编辑 (E)</button>
+      <button class="ctrl-btn" id="btnFull">⛶ 全屏 (F)</button>
+    </div>
+  </div>
+  <div class="notes-bar" id="notesBar"><strong>口播备注：</strong><span id="notesTxt"></span></div>
+</div>
+
+<script>
+/*DECK_CONFIG_START*/
+window.__DECK_CONFIG__ = {
+  style: 'editorial',
+  subtitles: true
+};
+/*DECK_CONFIG_END*/
+
+(function () {
+  var deckRoot = document.getElementById('deckRoot');
+  var stageFrame = document.getElementById('stageFrame');
+  var stageCanvas = document.getElementById('stageCanvas');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var progressFill = document.getElementById('progressFill');
+  var pgInd = document.getElementById('pgInd');
+  var subCapsule = document.getElementById('subCapsule');
+  var btnPrevSlide = document.getElementById('btnPrevSlide');
+  var btnPrevStep = document.getElementById('btnPrevStep');
+  var btnNextStep = document.getElementById('btnNextStep');
+  var btnReplay = document.getElementById('btnReplay');
+  var btnSubToggle = document.getElementById('btnSubToggle');
+  var btnToc = document.getElementById('btnToc');
+  var btnCloseToc = document.getElementById('btnCloseToc');
+  var btnNotes = document.getElementById('btnNotes');
+  var btnEdit = document.getElementById('btnEdit');
+  var btnFull = document.getElementById('btnFull');
+  var tocMask = document.getElementById('tocMask');
+  var tocGrid = document.getElementById('tocGrid');
+  var notesBar = document.getElementById('notesBar');
+  var notesTxt = document.getElementById('notesTxt');
+
+  var qs = new URLSearchParams(window.location.search || '');
+  var subtitlesOn = window.__DECK_CONFIG__ ? window.__DECK_CONFIG__.subtitles !== false : true;
+  if (qs.get('subtitles') === 'off' || qs.get('subtitles') === '0') subtitlesOn = false;
+  if (qs.get('subtitles') === 'on' || qs.get('subtitles') === '1') subtitlesOn = true;
+
+  function applySubtitleMode(on) {
+    subtitlesOn = !!on;
+    window.__DECK_CONFIG__.subtitles = subtitlesOn;
+    deckRoot.classList.toggle('subtitles-on', subtitlesOn);
+    if (btnSubToggle) {
+      btnSubToggle.classList.toggle('active', subtitlesOn);
+      btnSubToggle.textContent = subtitlesOn ? '字幕 (C)：开' : '字幕 (C)：关';
+    }
+  }
+  applySubtitleMode(subtitlesOn);
+
+  function setSub(text) {
+    if (!subCapsule) return;
+    if (!text) { subCapsule.textContent = ''; subCapsule.classList.remove('has-text'); }
+    else { subCapsule.textContent = text; subCapsule.classList.add('has-text'); }
+  }
+  function cueSub(tl, at, text) { tl.call(function () { setSub(text); }, null, at); }
+
+  var curSlide = 0, curStep = 0;
+  var runningTls = [], revealTimers = [], spinTimers = [];
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function resize() { stageCanvas.style.transform = 'scale(' + ((stageFrame.clientWidth || 1280) / 1280) + ')'; }
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stageFrame);
+  window.addEventListener('resize', resize);
+
+  function clearTimers() {
+    revealTimers.forEach(function (id) { clearTimeout(id); }); revealTimers = [];
+    spinTimers.forEach(function (id) { clearInterval(id); }); spinTimers = [];
+  }
+  function killTimelines() { clearTimers(); runningTls.forEach(function (t) { try { t.kill(); } catch (e) {} }); runningTls = []; }
+  function makeTl() { var tl = gsap.timeline(); runningTls.push(tl); return tl; }
+
+  function elSvg(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function addTxt(svg, x, y, txt, opt) {
+    opt = opt || {};
+    var t = elSvg('text', {
+      x: x, y: y,
+      'text-anchor': opt.anchor || 'start',
+      'font-size': opt.size || 14,
+      'font-weight': opt.weight || 500,
+      fill: opt.fill || '#352a22',
+      'font-family': opt.mono ? 'ui-monospace, "SF Mono", Menlo, monospace' : (opt.hand ? '"Kaiti SC", "STKaiti", Georgia, serif' : 'inherit')
+    }, svg);
+    t.textContent = txt;
+    return t;
+  }
+  function addWrappedTxt(svg, x, y, txt, maxChars, opt) {
+    opt = opt || {};
+    var lh = opt.lineHeight || Math.round((opt.size || 14) * 1.4);
+    var lines = [], cur = '', units = 0, str = String(txt || '');
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i], w = ch.charCodeAt(0) > 255 ? 1 : 0.55;
+      if (ch === '\n' || (units + w > (maxChars || 18) && cur.length)) {
+        lines.push(cur); cur = ch === '\n' ? '' : ch; units = ch === '\n' ? 0 : w;
+      } else { cur += ch; units += w; }
+    }
+    if (cur) lines.push(cur);
+    var t = elSvg('text', {
+      x: x, y: y, 'text-anchor': opt.anchor || 'start', 'font-size': opt.size || 14,
+      'font-weight': opt.weight || 500, fill: opt.fill || '#352a22',
+      'font-family': opt.mono ? 'ui-monospace, "SF Mono", Menlo, monospace' : 'inherit'
+    }, svg);
+    lines.forEach(function (ln, li) { var sp = elSvg('tspan', { x: x, dy: li === 0 ? 0 : lh }, t); sp.textContent = ln; });
+    return t;
+  }
+  function drawRough(tl, g, start, dur, stag) {
+    g.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect').forEach(function (p, i) {
+      var len = 260;
+      try { if (p.getTotalLength) len = Math.max(10, p.getTotalLength()); } catch (e) {}
+      gsap.set(p, { strokeDasharray: len + 6, strokeDashoffset: len + 6 });
+      tl.to(p, { strokeDashoffset: 0, duration: dur || 0.65, ease: 'power2.out' }, (start || 0) + i * (stag || 0.035));
+    });
+  }
+  function fadeIn(tl, el, at, dur) { gsap.set(el, { opacity: 0 }); tl.to(el, { opacity: 1, duration: dur || 0.45, ease: 'power2.out' }, at || 0); }
+  function riseIn(tl, el, at, dur) { gsap.set(el, { opacity: 0, y: 10 }); tl.to(el, { opacity: 1, y: 0, duration: dur || 0.5, ease: 'power2.out' }, at || 0); }
+  function roughRect(rc, x, y, w, h, r, opts) {
+    r = Math.min(r || 10, w / 2, h / 2);
+    var d = 'M ' + (x + r) + ' ' + y + ' H ' + (x + w - r) +
+      ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) +
+      ' V ' + (y + h - r) + ' Q ' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) +
+      ' H ' + (x + r) + ' Q ' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) +
+      ' V ' + (y + r) + ' Q ' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Z';
+    return rc.path(d, Object.assign({ roughness: 1.0, bowing: 0.75, strokeWidth: 1.5 }, opts || {}));
+  }
+  function roughArrow(rc, svg, x1, y1, cx, cy, x2, y2, color, tl, at, dur) {
+    var d = 'M ' + x1 + ' ' + y1 + ' Q ' + cx + ' ' + cy + ' ' + x2 + ' ' + y2;
+    var g = rc.path(d, { stroke: color, strokeWidth: 1.9, roughness: 0.9 });
+    svg.appendChild(g); drawRough(tl, g, at, dur || 0.6, 0.03);
+    var ang = Math.atan2(y2 - cy, x2 - cx), sz = 8;
+    var hd = 'M ' + (x2 - sz * Math.cos(ang - 0.45)) + ' ' + (y2 - sz * Math.sin(ang - 0.45)) +
+      ' L ' + x2 + ' ' + y2 + ' L ' + (x2 - sz * Math.cos(ang + 0.45)) + ' ' + (y2 - sz * Math.sin(ang + 0.45));
+    var hg = rc.path(hd, { stroke: color, strokeWidth: 1.9, roughness: 0.6 });
+    svg.appendChild(hg); drawRough(tl, hg, (at || 0) + (dur || 0.6) * 0.72, 0.25, 0.02);
+    return [g, hg];
+  }
+  function drawWave(svg, col, w, tl) {
+    if (!svg) return;
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', '0 0 ' + w + ' 12');
+    svg.style.width = w + 'px';
+    var rc = rough.svg(svg);
+    var d = 'M 2 7 Q ' + Math.round(w * 0.28) + ' 3, ' + Math.round(w * 0.55) + ' 7 T ' + (w - 4) + ' 6';
+    var g = rc.path(d, { stroke: col || '#c45a3c', strokeWidth: 2.3, roughness: 1.25, bowing: 0.9 });
+    svg.appendChild(g); drawRough(tl, g, 0.08, 0.55, 0.03);
+  }
+  function drawTerminalWindow(rc, svg, x, y, w, h, title, tl, at) {
+    var g = elSvg('g', { opacity: 0 }, svg);
+    g.appendChild(elSvg('rect', { x: x + 3, y: y + 5, width: w, height: h, rx: 10, fill: 'rgba(53,42,34,0.06)' }));
+    g.appendChild(elSvg('rect', { x: x, y: y, width: w, height: h, rx: 10, fill: '#fcfaf4', stroke: '#4d4137', 'stroke-width': 1.45 }));
+    g.appendChild(elSvg('line', { x1: x, y1: y + 32, x2: x + w, y2: y + 32, stroke: 'rgba(53,42,34,0.16)', 'stroke-width': 1 }));
+    [{ cx: x + 18, c: '#c45a3c' }, { cx: x + 34, c: '#c28232' }, { cx: x + 50, c: '#3d7a5a' }].forEach(function (dot) {
+      g.appendChild(elSvg('circle', { cx: dot.cx, cy: y + 16, r: 4.5, fill: 'none', stroke: dot.c, 'stroke-width': 1.5 }));
+    });
+    addTxt(g, x + w / 2, y + 20, title, { anchor: 'middle', size: 12.5, weight: 500, fill: '#9b8e80', mono: true });
+    fadeIn(tl, g, at || 0.1, 0.45);
+    return g;
+  }
+  function typeText(tl, textEl, fullStr, startAt, dur) {
+    var obj = { len: 0 };
+    tl.to(obj, { len: fullStr.length, duration: dur || 0.85, ease: 'none', onUpdate: function () { textEl.textContent = fullStr.slice(0, Math.round(obj.len)); } }, startAt);
+  }
+  function attachSpinner(textEl, prefix) {
+    var frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧'], idx = 0;
+    var id = setInterval(function () {
+      if (!textEl.isConnected) { clearInterval(id); return; }
+      idx = (idx + 1) % frames.length;
+      if (textEl.getAttribute('data-spinning') === '1') textEl.textContent = frames[idx] + ' ' + prefix;
+    }, 110);
+    spinTimers.push(id);
+  }
+
+  function resetSlide(idx) {
+    killTimelines(); setSub('');
+    var slide = slides[idx];
+    slide.querySelectorAll('svg[id]').forEach(function (s) { s.innerHTML = ''; });
+    var tl = makeTl();
+    slide.querySelectorAll('.ed-wave-svg').forEach(function (svg) {
+      drawWave(svg, svg.getAttribute('data-wave-color') || '#c45a3c', parseInt(svg.getAttribute('data-wave-width') || '420', 10), tl);
+    });
+  }
+
+  /* ===== 每幕具象动效字典（按 data-slide-id 路由，插页不串位） ===== */
+  var SLIDE_ANIMATIONS = {
+    cover: function (slide, step, tl) {
+      if (step !== 1) return;
+      var svg = document.getElementById('svg-p01-stage');
+      if (!svg) return;
+      var rc = rough.svg(svg);
+      cueSub(tl, 0.15, '按 C 可随时开关字幕，按 E 可直接编辑文案并导出单文件离线 HTML');
+      var nodes = [
+        { x: 188, t: '执行调度', s: '终端时间条与异步 Job', c: '#3c6e9c' },
+        { x: 478, t: '准入防线', s: '0-Token Gate 与 Mandate', c: '#c45a3c' },
+        { x: 768, t: '工程复盘', s: '约束边界与问答验证', c: '#3d7a5a' }
+      ];
+      nodes.forEach(function (n, i) {
+        var g = elSvg('g', { opacity: 0 }, svg);
+        g.appendChild(roughRect(rc, n.x, 152, 180, 108, 12, { stroke: n.c, fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.6 }));
+        addTxt(g, n.x + 90, 198, n.t, { anchor: 'middle', size: 19, weight: 700, fill: '#352a22', hand: true });
+        addTxt(g, n.x + 90, 228, n.s, { anchor: 'middle', size: 12.5, fill: '#6f6154' });
+        riseIn(tl, g, 0.3 + i * 0.2, 0.45);
+      });
+      roughArrow(rc, svg, 374, 206, 424, 194, 472, 206, '#3c6e9c', tl, 0.8, 0.45);
+      roughArrow(rc, svg, 664, 206, 714, 194, 762, 206, '#c45a3c', tl, 1.05, 0.45);
+    },
+    terminal_demo: function (slide, step, tl) {
+      var svg = document.getElementById('svg-p02-stage');
+      if (!svg) return;
+      var rc = rough.svg(svg);
+      if (step === 1) {
+        svg.innerHTML = '';
+        cueSub(tl, 0.1, '当长耗时命令占住前台执行流，计时条实时推进到 5.0 秒切换阈值');
+        drawTerminalWindow(rc, svg, 218, 22, 700, 236, 'executor · terminal', tl, 0.1);
+        var cmd = addTxt(svg, 250, 86, '', { size: 16, weight: 600, fill: '#352a22', mono: true });
+        typeText(tl, cmd, '> pnpm test --filter core', 0.3, 0.7);
+
+        var chip = elSvg('g', { id: 'demoChip', opacity: 0 }, svg);
+        chip.appendChild(roughRect(rc, 0, 0, 560, 54, 8, { stroke: '#c28232', fill: '#f5ead6', fillStyle: 'solid', strokeWidth: 1.5 }));
+        var sp = addTxt(chip, 18, 24, '⠋ Running test suite...', { size: 14, weight: 600, fill: '#8c5a18', mono: true });
+        sp.setAttribute('data-spinning', '1'); attachSpinner(sp, 'Running test suite...');
+        var sub = addTxt(chip, 18, 44, '前台运行中 · 阻塞当前会话轮次', { size: 11.5, fill: '#6f6154' });
+        sub.setAttribute('id', 'demoChipSub');
+        gsap.set(chip, { x: 250, y: 108, opacity: 0 }); fadeIn(tl, chip, 0.85, 0.3);
+
+        fadeIn(tl, addTxt(svg, 218, 310, '前台等待', { size: 14, weight: 700, fill: '#c45a3c' }), 0.9);
+        svg.appendChild(elSvg('rect', { x: 294, y: 294, width: 320, height: 22, rx: 5, fill: 'rgba(196,90,60,0.12)', stroke: '#c45a3c', 'stroke-width': 1.5 }));
+        var bar = elSvg('rect', { x: 294, y: 294, width: 0, height: 22, rx: 5, fill: 'rgba(196,90,60,0.42)' }, svg);
+        var sec = addTxt(svg, 294, 340, '累计等待 0.0s', { size: 13.5, weight: 700, fill: '#c45a3c', mono: true });
+        var o = { s: 0 };
+        tl.to(bar, { attr: { width: 320 }, duration: 1.4, ease: 'none' }, 1.0)
+          .to(o, { s: 5.0, duration: 1.4, ease: 'none', onUpdate: function () { sec.textContent = '累计等待 ' + o.s.toFixed(1) + 's'; } }, 1.0);
+      }
+      if (step === 2) {
+        cueSub(tl, 0.1, '超过 5 秒后命令进程切入后台 Job 槽，会话主线程立即释放以接收后续指令');
+        var tray = roughRect(rc, 218, 358, 700, 86, 10, { stroke: '#c28232', fill: 'rgba(245,234,214,0.46)', fillStyle: 'hachure', hachureGap: 12 });
+        svg.appendChild(tray); drawRough(tl, tray, 0.08, 0.45);
+        fadeIn(tl, addTxt(svg, 236, 380, '后台 Shell Job 槽（完成后通过事件回调唤醒会话）', { size: 12, weight: 700, fill: '#8c5a18' }), 0.15);
+        var chip = document.getElementById('demoChip'), sub = document.getElementById('demoChipSub');
+        if (chip) tl.to(chip, { x: 250, y: 386, scale: 0.92, duration: 0.8, ease: 'power2.inOut' }, 0.3);
+        if (sub) tl.call(function () { sub.textContent = '✓ 已转入后台 Job 执行 · 不阻塞前台会话'; sub.setAttribute('fill', '#2c5c43'); }, null, 0.85);
+        var ok = elSvg('g', { opacity: 0 }, svg);
+        ok.appendChild(roughRect(rc, 250, 114, 560, 56, 8, { stroke: '#3d7a5a', fill: '#e1efe6', fillStyle: 'solid', strokeWidth: 1.5 }));
+        addTxt(ok, 270, 147, '✓ 前台主线程已释放 · 可即时处理补充或终止指令', { size: 14.5, weight: 700, fill: '#2c5c43' });
+        riseIn(tl, ok, 0.95, 0.4);
+      }
+    },
+    gate_demo: function (slide, step, tl) {
+      var svg = document.getElementById('svg-p03-stage');
+      if (!svg) return;
+      var rc = rough.svg(svg);
+      if (step === 1) {
+        svg.innerHTML = '';
+        cueSub(tl, 0.1, '未授权事件由纯代码确定性 Gate 在 0-Token 阶段直接拦截，避免无效模型开销');
+        var gate = roughRect(rc, 430, 52, 118, 286, 10, { stroke: '#c45a3c', fill: 'rgba(246,228,220,0.6)', fillStyle: 'hachure', hachureGap: 10, strokeWidth: 1.8 });
+        svg.appendChild(gate); drawRough(tl, gate, 0.1, 0.45);
+        fadeIn(tl, addTxt(svg, 489, 86, '确定性 Gate', { anchor: 'middle', size: 15, weight: 700, fill: '#9c3d24' }), 0.2);
+
+        var bad = elSvg('g', { opacity: 0 }, svg);
+        bad.appendChild(roughRect(rc, 0, 0, 210, 62, 9, { stroke: '#c45a3c', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.6 }));
+        addTxt(bad, 105, 36, '未授权事件 · Gate 拦截', { anchor: 'middle', size: 13.5, weight: 700, fill: '#9c3d24' });
+        gsap.set(bad, { x: 74, y: 140, opacity: 0 });
+        tl.to(bad, { opacity: 1, duration: 0.25 }, 0.35)
+          .to(bad, { x: 214, duration: 0.5, ease: 'power2.in' }, 0.6)
+          .to(bad, { x: 96, y: 84, rotation: -6, duration: 0.5, ease: 'back.out(1.7)' }, 1.1);
+      }
+      if (step === 2) {
+        cueSub(tl, 0.1, '合规事件通过确定性校验后进入研判层，并签发不可变 Mandate 授权凭证');
+        var out = roughRect(rc, 760, 146, 236, 134, 11, { stroke: '#3d7a5a', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.7 });
+        svg.appendChild(out); drawRough(tl, out, 0.1, 0.45);
+        fadeIn(tl, addTxt(svg, 878, 184, 'Ticket 执行单元', { anchor: 'middle', size: 16, weight: 700, fill: '#2c5c43' }), 0.2);
+
+        var good = elSvg('g', { opacity: 0 }, svg);
+        good.appendChild(roughRect(rc, 0, 0, 210, 62, 9, { stroke: '#3d7a5a', fill: '#e1efe6', fillStyle: 'solid', strokeWidth: 1.6 }));
+        addTxt(good, 105, 36, '合规事件 · 准入放行', { anchor: 'middle', size: 13.5, weight: 700, fill: '#2c5c43' });
+        gsap.set(good, { x: 74, y: 210, opacity: 0 }); fadeIn(tl, good, 0.2, 0.3);
+        roughArrow(rc, svg, 290, 240, 520, 224, 752, 224, '#3d7a5a', tl, 0.45, 0.6);
+
+        var stamp = elSvg('g', { opacity: 0 }, svg);
+        stamp.appendChild(roughRect(rc, 796, 206, 164, 54, 7, { stroke: '#c28232', fill: '#f5ead6', fillStyle: 'solid', strokeWidth: 2 }));
+        addTxt(stamp, 878, 238, 'MANDATE ✓', { anchor: 'middle', size: 14, weight: 800, fill: '#8c5a18', mono: true });
+        gsap.set(stamp, { scale: 1.5, transformOrigin: '878px 233px', opacity: 0 });
+        tl.to(stamp, { scale: 1, opacity: 1, duration: 0.38, ease: 'back.out(2)' }, 1.0);
+      }
+    },
+    qa: function (slide, step, tl) { if (step === 1) cueSub(tl, 0.1, ''); }
+  };
+
+  function runStep(idx, step) {
+    var slide = slides[idx], tl = makeTl(), sid = slide.getAttribute('data-slide-id');
+    if (sid && typeof SLIDE_ANIMATIONS[sid] === 'function') SLIDE_ANIMATIONS[sid](slide, step, tl);
+  }
+  function finishAnimations() { clearTimers(); runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} }); }
+  function isAutoSlide(idx) { return slides[idx].getAttribute('data-auto') === 'true'; }
+  function getMaxStep(idx) { return parseInt(slides[idx].getAttribute('data-max-step') || '1', 10); }
+
+  function updateChrome() {
+    var maxS = getMaxStep(curSlide), autoS = isAutoSlide(curSlide);
+    progressFill.style.width = (((curSlide + (curStep / Math.max(1, maxS))) / slides.length) * 100) + '%';
+    pgInd.textContent = pad2(curSlide + 1) + '/' + pad2(slides.length) + (autoS ? ' · 自动播' : (' · 拍 ' + curStep + '/' + maxS));
+    btnPrevSlide.disabled = curSlide === 0;
+    btnPrevStep.disabled = (curSlide === 0 && curStep <= 1);
+    btnNextStep.disabled = (curSlide === slides.length - 1 && curStep >= maxS);
+    btnNextStep.textContent = (curStep < maxS) ? '下一拍 →' : (curSlide < slides.length - 1 ? '下一幕 →' : '已到末幕');
+    notesTxt.textContent = slides[curSlide].getAttribute('data-note') || '';
+    var fr = slides[curSlide].querySelector('.foot-right');
+    if (fr) {
+      var dots = '';
+      if (!autoS && maxS > 1) {
+        dots = '<span class="step-dots">';
+        for (var k = 1; k <= maxS; k++) dots += '<span class="step-dot ' + (k < curStep ? 'is-done' : (k === curStep ? 'is-curr' : '')) + '"></span>';
+        dots += '</span>';
+      }
+      fr.innerHTML = dots + pad2(curSlide + 1) + ' / ' + pad2(slides.length);
+    }
+    document.querySelectorAll('.toc-card').forEach(function (c, i) { c.classList.toggle('is-curr', i === curSlide); });
+  }
+
+  function enterSlide(idx, revealAll) {
+    if (idx < 0) idx = 0; if (idx >= slides.length) idx = slides.length - 1;
+    curSlide = idx; curStep = 0;
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === curSlide); });
+    resetSlide(curSlide);
+    if (revealAll) {
+      var m = getMaxStep(curSlide);
+      for (var s = 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
+      finishAnimations(); updateChrome();
+    } else {
+      curStep = 1; runStep(curSlide, 1); updateChrome();
+    }
+  }
+  function nextStep() {
+    clearTimers();
+    var maxS = getMaxStep(curSlide);
+    if (curStep < maxS) { curStep++; runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} }); runStep(curSlide, curStep); updateChrome(); }
+    else if (curSlide < slides.length - 1) enterSlide(curSlide + 1, false);
+  }
+  function prevStep() {
+    clearTimers();
+    if (curStep > 1 && !isAutoSlide(curSlide)) {
+      var target = curStep - 1; resetSlide(curSlide); curStep = 0;
+      for (var s = 1; s <= target; s++) { curStep = s; runStep(curSlide, s); finishAnimations(); }
+      updateChrome();
+    } else if (curSlide > 0) enterSlide(curSlide - 1, true);
+  }
+  function revealRestOfSlide() {
+    var m = getMaxStep(curSlide);
+    for (var s = curStep + 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
+    finishAnimations(); updateChrome();
+  }
+
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.className = 'toc-card' + (i === 0 ? ' is-curr' : '');
+    b.innerHTML = '<div style="font-size:11px;color:#e2b372;font-weight:700;font-family:var(--font-mono);">SCENE ' + pad2(i + 1) + '</div><div style="font-size:12.5px;font-weight:700;margin-top:4px;">' + (s.getAttribute('data-title') || '') + '</div>';
+    b.addEventListener('click', function () { tocMask.classList.remove('is-open'); enterSlide(i, false); });
+    tocGrid.appendChild(b);
+  });
+
+  var activeQaIdx = 0;
+  /*QA_DATA_START*/
+  var qaData = [
+    { q: '两种架构各自的适用边界是什么？', ref: '适用边界', a: '在此填写第 1 条高频工程问题的精准回答，按 E 键即可直接在页面修改并保存为离线 HTML。' },
+    { q: '如何从程序层面防无限循环消耗？', ref: '预算控制', a: '在此填写第 2 条高频工程问题的精准回答。' },
+    { q: '外部事件如何防止误触发模型调用？', ref: '准入防线', a: '在此填写第 3 条高频工程问题的精准回答。' },
+    { q: '进程中断或上下文触顶后如何续跑？', ref: '容错恢复', a: '在此填写第 4 条高频工程问题的精准回答。' },
+    { q: '多任务并行如何避免工作区与状态污染？', ref: '并发隔离', a: '在此填写第 5 条高频工程问题的精准回答。' },
+    { q: '延迟、吞吐与稳定性如何量化验收？', ref: '性能验证', a: '在此填写第 6 条高频工程问题的精准回答。' },
+    { q: '当前设计存在哪些明确限制与代价？', ref: '已知约束', a: '在此填写第 7 条高频工程问题的精准回答。' },
+    { q: '下一阶段最值得优先补齐哪个模块？', ref: '演进方向', a: '在此填写第 8 条高频工程问题的精准回答。' }
+  ];
+  /*QA_DATA_END*/
+  var qaQ = document.getElementById('qaQ'), qaRef = document.getElementById('qaRef'), qaA = document.getElementById('qaA');
+  var qaBtns = document.querySelectorAll('#qaGrid .qa-btn');
+  function showQa(i) {
+    if (i < 0 || i >= qaData.length) return;
+    activeQaIdx = i;
+    qaBtns.forEach(function (b, idx) { b.classList.toggle('is-active', idx === i); });
+    if (qaQ) qaQ.textContent = qaData[i].q;
+    if (qaRef) qaRef.textContent = qaData[i].ref;
+    if (qaA) qaA.textContent = qaData[i].a;
+  }
+  qaBtns.forEach(function (b) { b.addEventListener('click', function () { showQa(parseInt(b.getAttribute('data-qa'), 10)); }); });
+  if (qaData.length) showQa(0);
+
+  var ebImgBtn = document.getElementById('ebImgBtn'), ebSaveBtn = document.getElementById('ebSaveBtn'), ebExitBtn = document.getElementById('ebExitBtn'), ebImgInput = document.getElementById('ebImgInput');
+  var isEditing = false, selectedImgSlot = null;
+  var EDITABLE_SELECTOR = ['.slide h1', '.slide h2', '.slide .ed-meta span', '.slide .s-foot > span:first-child', '.slide .qa-qtxt', '#qaQ', '#qaRef', '#qaA', '#notesTxt', '#subCapsule'].join(', ');
+
+  function syncActiveEditData() {
+    if (qaData[activeQaIdx]) {
+      if (qaQ) {
+        qaData[activeQaIdx].q = qaQ.textContent.trim();
+        var activeBtnTxt = qaBtns[activeQaIdx] && qaBtns[activeQaIdx].querySelector('.qa-qtxt');
+        if (activeBtnTxt && document.activeElement === qaQ) activeBtnTxt.textContent = qaData[activeQaIdx].q;
+      }
+      if (qaRef) qaData[activeQaIdx].ref = qaRef.textContent.trim();
+      if (qaA) qaData[activeQaIdx].a = qaA.textContent.trim();
+    }
+    qaBtns.forEach(function (btn, idx) {
+      var qt = btn.querySelector('.qa-qtxt');
+      if (qt && qaData[idx] && document.activeElement === qt) { qaData[idx].q = qt.textContent.trim(); if (idx === activeQaIdx && qaQ) qaQ.textContent = qaData[idx].q; }
+    });
+    if (notesTxt && slides[curSlide]) slides[curSlide].setAttribute('data-note', notesTxt.textContent.trim());
+  }
+  function setEditableState(on) {
+    document.querySelectorAll(EDITABLE_SELECTOR).forEach(function (el) {
+      if (on) { el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'false'); }
+      else { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); }
+    });
+  }
+  function selectImgSlot(slot) {
+    if (selectedImgSlot) selectedImgSlot.classList.remove('img-slot-selected');
+    selectedImgSlot = slot;
+    if (selectedImgSlot) selectedImgSlot.classList.add('img-slot-selected');
+  }
+  function applyImageToSlot(slot, dataUrl) {
+    if (!slot || !dataUrl) return;
+    if (!slot.getAttribute('data-orig-html')) slot.setAttribute('data-orig-html', slot.innerHTML);
+    slot.innerHTML = '<div class="custom-img-overlay"><img src="' + dataUrl + '" alt="自定义截图" /><button class="custom-img-remove" type="button" data-remove-img="1">恢复原动画</button></div>';
+    var rm = slot.querySelector('[data-remove-img="1"]');
+    if (rm) rm.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var orig = slot.getAttribute('data-orig-html');
+      if (orig !== null) { slot.innerHTML = orig; slot.removeAttribute('data-orig-html'); if (isEditing) setEditableState(true); }
+    });
+  }
+  function toggleEditMode(force) {
+    var next = (typeof force === 'boolean') ? force : !isEditing;
+    if (next === isEditing) return;
+    if (next) {
+      finishAnimations(); updateChrome(); isEditing = true;
+      deckRoot.classList.add('is-editing');
+      if (btnEdit) { btnEdit.classList.add('active'); btnEdit.textContent = '✓ 编辑中 (E)'; }
+      setEditableState(true); selectImgSlot(slides[curSlide].querySelector('.s-body') || null);
+    } else {
+      syncActiveEditData(); isEditing = false;
+      deckRoot.classList.remove('is-editing');
+      if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✎ 编辑 (E)'; }
+      setEditableState(false); selectImgSlot(null);
+    }
+  }
+  function exportEditedHtml() {
+    syncActiveEditData();
+    var wasEditing = isEditing; if (wasEditing) toggleEditMode(false);
+    var clone = document.documentElement.cloneNode(true);
+    var cRoot = clone.querySelector('#deckRoot'); if (cRoot) cRoot.classList.remove('is-editing');
+    clone.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); });
+    clone.querySelectorAll('.img-slot-selected').forEach(function (el) { el.classList.remove('img-slot-selected'); });
+    clone.querySelectorAll('svg[id], .ed-wave-svg').forEach(function (el) { el.innerHTML = ''; });
+    clone.querySelectorAll('.slide').forEach(function (s, idx) { s.classList.toggle('active', idx === 0); });
+    var cTocGrid = clone.querySelector('#tocGrid'); if (cTocGrid) cTocGrid.innerHTML = '';
+    var cTocMask = clone.querySelector('#tocMask'); if (cTocMask) cTocMask.classList.remove('is-open');
+    var cSub = clone.querySelector('#subCapsule'); if (cSub) { cSub.textContent = ''; cSub.classList.remove('has-text'); }
+
+    var serialized = '<!DOCTYPE html>\n' + clone.outerHTML;
+    var cfgRepl = '/*DECK_CONFIG_START*/\nwindow.__DECK_CONFIG__ = ' + JSON.stringify({ style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'editorial', subtitles: subtitlesOn }, null, 2) + ';\n/*DECK_CONFIG_END*/';
+    serialized = serialized.replace(/\/\*DECK_CONFIG_START\*\/[\s\S]*?\/\*DECK_CONFIG_END\*\//, function () { return cfgRepl; });
+    var qaRepl = '/*QA_DATA_START*/\n  var qaData = ' + JSON.stringify(qaData, null, 2) + ';\n  /*QA_DATA_END*/';
+    serialized = serialized.replace(/\/\*QA_DATA_START\*\/[\s\S]*?\/\*QA_DATA_END\*\//, function () { return qaRepl; });
+
+    var blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = (document.title || 'handdrawn-deck').replace(/\s+/g, '-') + '-edited.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    if (wasEditing) toggleEditMode(true);
+    return serialized;
+  }
+
+  stageCanvas.addEventListener('click', function (e) { if (!isEditing) return; var slot = e.target.closest('.s-body'); if (slot) selectImgSlot(slot); });
+  stageCanvas.addEventListener('dragover', function (e) { if (!isEditing) return; var slot = e.target.closest('.s-body'); if (slot) { e.preventDefault(); selectImgSlot(slot); } });
+  stageCanvas.addEventListener('drop', function (e) {
+    if (!isEditing) return;
+    var slot = e.target.closest('.s-body') || selectedImgSlot;
+    if (!slot || !e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    var file = e.dataTransfer.files[0]; if (!file.type || file.type.indexOf('image/') !== 0) return;
+    e.preventDefault();
+    var reader = new FileReader(); reader.onload = function () { applyImageToSlot(slot, reader.result); }; reader.readAsDataURL(file);
+  });
+  document.addEventListener('paste', function (e) {
+    if (!isEditing || !selectedImgSlot || !e.clipboardData) return;
+    var items = e.clipboardData.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        e.preventDefault();
+        var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(items[i].getAsFile());
+        return;
+      }
+    }
+  });
+  [qaQ, qaRef, qaA, notesTxt].forEach(function (el) { if (el) el.addEventListener('input', syncActiveEditData); });
+  qaBtns.forEach(function (btn) { var qt = btn.querySelector('.qa-qtxt'); if (qt) qt.addEventListener('input', syncActiveEditData); });
+
+  btnPrevSlide.addEventListener('click', function () { enterSlide(curSlide - 1, false); });
+  btnPrevStep.addEventListener('click', prevStep);
+  btnNextStep.addEventListener('click', nextStep);
+  btnReplay.addEventListener('click', function () { enterSlide(curSlide, false); });
+  if (btnSubToggle) btnSubToggle.addEventListener('click', function () { applySubtitleMode(!subtitlesOn); });
+  btnToc.addEventListener('click', function () { tocMask.classList.toggle('is-open'); });
+  btnCloseToc.addEventListener('click', function () { tocMask.classList.remove('is-open'); });
+  btnNotes.addEventListener('click', function () { notesBar.classList.toggle('is-open'); btnNotes.classList.toggle('active', notesBar.classList.contains('is-open')); });
+  if (btnEdit) btnEdit.addEventListener('click', function () { toggleEditMode(); });
+  if (ebExitBtn) ebExitBtn.addEventListener('click', function () { toggleEditMode(false); });
+  if (ebSaveBtn) ebSaveBtn.addEventListener('click', function () { exportEditedHtml(); });
+  if (ebImgBtn && ebImgInput) {
+    ebImgBtn.addEventListener('click', function () {
+      if (!selectedImgSlot) selectImgSlot(slides[curSlide].querySelector('.s-body'));
+      ebImgInput.value = ''; ebImgInput.click();
+    });
+    ebImgInput.addEventListener('change', function () {
+      var file = ebImgInput.files && ebImgInput.files[0]; if (!file || !selectedImgSlot) return;
+      var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(file);
+    });
+  }
+  btnFull.addEventListener('click', function () {
+    if (!document.fullscreenElement) { if (deckRoot.requestFullscreen) deckRoot.requestFullscreen(); }
+    else { if (document.exitFullscreen) document.exitFullscreen(); }
+  });
+  document.addEventListener('fullscreenchange', function () { setTimeout(resize, 60); btnFull.textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏 (F)'; });
+
+  document.addEventListener('keydown', function (e) {
+    var activeTag = document.activeElement && document.activeElement.tagName;
+    var inEditable = isEditing && document.activeElement && (document.activeElement.isContentEditable || activeTag === 'INPUT' || activeTag === 'TEXTAREA');
+    if (e.key === 'Escape') { if (isEditing) { toggleEditMode(false); return; } tocMask.classList.remove('is-open'); return; }
+    if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S') && isEditing) { e.preventDefault(); exportEditedHtml(); return; }
+    if (inEditable) return;
+    if (curSlide === slides.length - 1 && e.key >= '1' && e.key <= '9') { var qi = parseInt(e.key, 10) - 1; if (qi < qaData.length) { showQa(qi); return; } }
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); tocMask.classList.remove('is-open'); nextStep(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tocMask.classList.remove('is-open'); prevStep(); }
+    else if (e.key === 'PageDown') { e.preventDefault(); enterSlide(curSlide + 1, false); }
+    else if (e.key === 'PageUp') { e.preventDefault(); enterSlide(curSlide - 1, false); }
+    else if (e.key === 'c' || e.key === 'C') { applySubtitleMode(!subtitlesOn); }
+    else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); toggleEditMode(); }
+    else if (e.key === 'r' || e.key === 'R') { enterSlide(curSlide, false); }
+    else if (e.key === 'g' || e.key === 'G') { tocMask.classList.toggle('is-open'); }
+    else if (e.key === 'n' || e.key === 'N') { btnNotes.click(); }
+    else if (e.key === 'f' || e.key === 'F') { btnFull.click(); }
+  });
+
+  window.__API__ = {
+    enterSlide: enterSlide, nextStep: nextStep, prevStep: prevStep, revealRestOfSlide: revealRestOfSlide,
+    finishAnimations: finishAnimations, setSubtitles: applySubtitleMode,
+    showQa: showQa, toggleEditMode: toggleEditMode, exportEditedHtml: exportEditedHtml,
+    getState: function () { return { style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'editorial', slide: curSlide, step: curStep, maxStep: getMaxStep(curSlide), auto: isAutoSlide(curSlide), total: slides.length, qaCount: qaData.length, subtitles: subtitlesOn }; }
+  };
+
+  enterSlide(0, false);
+})();
+</script>
+</body>
+</html>
