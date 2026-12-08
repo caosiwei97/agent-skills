@@ -60,10 +60,10 @@ Handdrawn Motion Deck Progress:
      - `mechanism` — 交互机制对比风（暖纸底 + 左右双栏同屏对照 + 多步物理动效；适合架构评审、方案横向对比）
      - `keynote` — 产品发布宣讲风（2×2 议程封面 + KPI 趋势图 + 手机/聊天交互原型 + 三阶段路线 + Q&A；适合产品发布、季度汇报）
    - **Output & Subtitles (`--output`, `--subtitles`)**: Default is **offline HTML only** (`--output html`); ask whether to also record `.webm` video and whether to override the style's default subtitle toggle.
-2. **Audience-Calibrated Progressive Primer**:
-   - `--audience tech`: Skip basic primers; go straight into architectural mechanisms with full engineering precision.
-   - `--audience frontend` / `non-tech` / cross-domain custom: Insert **1 dedicated Prerequisite Concepts slide** right after the cover to build crisp intuition for 3–4 core terms before diving into deep mechanisms (see `references/copy-and-review.md` Section 2).
-3. **Ground Every Claim & Plan Concrete Motion**: Read primary source files, git repos, or official docs first. Explicitly tag simulated values (`示意` / `示例数据`). For every mechanism slide, define **(a) Concrete Object**, **(b) Visible State/Physical Motion**, and **(c) 3-Second Takeaway** — reject "3–4 text cards + fade-in" slides. Confirm outline & page count unless `--quick` or autonomous build was authorized.
+2. **Audience-Calibrated Context & Progressive Primer**:
+   - `--audience tech`: Skip basic primers; state the system context in 1 crisp line on Cover/Slide 2 and enter architectural mechanisms with full engineering precision.
+   - `--audience frontend` / `non-tech` / cross-domain custom: Before diving into mechanisms, ground **(a) Topic Context** (where this topic sits in the system/evolution and why it exists) and **(b) 1 dedicated Prerequisite Concepts slide** unpacking 3–4 core terms. **Zero undefined external systems**: never cite an external framework or submodule (`dsh`, `dsh-base`, internal plugin names) in later slides without introducing what it is on the primer or on first mention.
+3. **Ground Every Claim, Enforce Single Causal Spine & Plan Concrete Motion**: Read primary source files, git repos, or official docs first. Explicitly tag simulated values (`示意` / `示例数据`). Verify that slides form **one progressive causal spine** (each slide answers the question raised by the previous slide; do not jam unrelated subtopics or jump from config layering to an unrelated security quiz). For every mechanism slide, define **(a) Concrete Object**, **(b) Visible State/Physical Motion**, and **(c) 3-Second Takeaway** — reject "3–4 text cards + fade-in" slides. Confirm outline & page count unless `--quick` or autonomous build was authorized.
 
 ## Step 2: Initialize Style-Specific Scaffold
 
@@ -82,7 +82,9 @@ Load [references/styles-catalog.md](references/styles-catalog.md) for the chosen
 Before writing a single line of slide HTML, load [references/copy-and-review.md](references/copy-and-review.md) and review your entire planned copy (titles, node labels, captions, subtitles, Q&A):
 - **Reject over-simplified folksy analogies & coined slang**: NEVER dumb down real architecture into cutesy non-technical labels such as `临时工`, `工单机`, `八人工作室`, `大货车`, `看账本`, `偷师`, `拔线`, `拉电闸`, `好零件`.
 - **Preserve accurate engineering nouns**: Keep canonical terms directly in headings and diagram nodes (`Executor Session`, `Outbox`, `Mandate`, `Session Handoff`, `Budget Guard`, `0-Token Gate`, `git worktree`, `SQLite`).
-- **Controlled analogy rule (non-`tech` audiences only)**: For `frontend` or `non-tech` audiences, a brief plain-language gloss is allowed ONLY on the prerequisite primer slide or in secondary captions — and MUST immediately map back to the real engineering term.
+- **Controlled analogy & isomorphic code bridge (non-`tech` audiences)**:
+  - For `frontend` audiences, a **2–3 line isomorphic JS/TS code bridge** (e.g., `{ ...baseConfig, ...profile }` followed by the exact engineering constraint that differs) is encouraged to anchor intuition before introducing real backend/Agent mechanics.
+  - For `non-tech` audiences, a brief plain-language gloss is allowed ONLY on the prerequisite primer slide or in secondary captions — and MUST immediately map back to the real engineering term.
 - **Reject corporate/AI buzzwords**: Strip `底座`, `抓手`, `赋能`, `收口`, `闭环`, `飞轮`, `沉淀`, `全链路`, and `"不是……而是……"` rhetorical flips.
 
 ## Step 3: Author Slides & Physical Motion Prototypes

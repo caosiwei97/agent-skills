@@ -39,13 +39,19 @@ Match explanation depth strictly to `--audience` collected in Step 1:
 | Audience (`--audience`) | Prerequisite Primer Slide? | Terminology & Analogy Policy |
 |---|---|---|
 | **`tech`** (资深技术 / 后端架构) | **No** — skip primer, enter architecture directly | Full canonical engineering terms in all titles, diagrams, and subtitles. Zero folksy analogies. Emphasize invariants, failure modes, state transitions, and primary source paths. |
-| **`frontend`** (前端 / 半技术背景) | **Yes** — insert 1 compact **Prerequisite Concepts** slide after Cover | Briefly unpack 3–4 backend/infra primitives (e.g., `git worktree`, `Outbox`, `单写者 SQLite`, `0-Token Gate`) in 1 concrete line each before showing deep mechanisms. Keep exact terms in all subsequent slides. |
+| **`frontend`** (前端 / 半技术背景) | **Yes** — ground topic context + insert 1 compact **Prerequisite Concepts** slide after Cover | First anchor **where this topic sits & why it exists**, unpack 3–4 backend/Agent primitives (plus any external framework cited later, e.g., `dsh`), and use **2–3 line isomorphic JS/TS code bridges** (e.g., `{ ...baseConfig, ...profile }` + the exact backend constraint delta) instead of vague metaphor labels. Keep exact engineering terms in all subsequent slides and avoid dumping unrelated internal plugin names (`hmr`, etc.). |
 | **`non-tech`** (非技术 / 产品业务) | **Yes** — insert 1 dedicated **Prerequisite Concepts** slide after Cover | Lead with business outcome and observable workflow; brief plain-language glosses are allowed on the primer slide or secondary subtitle ONLY if immediately paired with the real term (e.g., `Outbox（事务发件箱，确保通知严格按序发出）`). Never invent silly nicknames. |
 | **`<custom>`** (其他自定义受众) | Ask 1 brief follow-up sentence in Step 1 to determine familiarity | Insert primer if the topic crosses into unfamiliar engineering territory; skip if audience already owns that domain. |
 
-**Prerequisite Primer Slide Blueprint** (1 slide, clean 2×2 or 3-row visual glossary):
+**Prerequisite Primer & Context Grounding Blueprint** (1 slide, clean 2×2 or 3-row visual glossary):
+- Start with a 1-line **Context Anchor** (what system/evolution stage we are in and why this topic exists) so readers entering cold are never lost.
 - Show at most **3–4 highest-frequency unfamiliar terms** that unlock the rest of the deck.
+- **Zero Undefined External Systems**: Every external framework, repo, or submodule referenced in later slides (`dsh`, `dsh-base`, `BullMQ`, etc.) MUST either appear here or be introduced in 1 crisp line on first mention—never assume prior knowledge.
 - Each item gives: **Exact Term** + **What problem it solves in 1 sentence** + **Mini visual cue** (never a 200-word textbook paragraph).
+
+**Progressive Single-Spine Check (Mandatory before Step 3)**:
+- Read all slide titles in sequence: each slide must answer a question directly raised by the previous slide.
+- Reject multi-topic mashups (e.g., cramming config layering + prompt-cache layout + unrelated permission edge-cases into one 10-slide deck) and ensure any closing quiz/takeaway tests the main spine rather than a tangent.
 
 ---
 
@@ -95,7 +101,8 @@ When crowded: **split into two focused slides** rather than shrinking fonts, or 
 
 ### P1 (Should Fix Before Delivery)
 - Remaining corporate/AI buzzwords, double-colon titles, or prose walls that should be split or animated.
-- Missing prerequisite primer for `frontend` / `non-tech` audiences, or unnecessary elementary primer for `tech` audiences.
+- Missing topic context or prerequisite primer for `frontend` / `non-tech` audiences, undefined external frameworks/submodules cited mid-deck without introduction, or unnecessary elementary primer for `tech` audiences.
+- Broken causal progression across slides (jumping between unrelated subtopics, mixing two complex systems side-by-side before one is understood, or a closing quiz testing a tangent instead of the main spine).
 - Redundant summary strips or visibly unbalanced left/right columns.
 
 ### P2 (Polish)
