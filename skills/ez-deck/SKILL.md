@@ -1,101 +1,101 @@
 ---
 name: ez-deck
-description: "Create interactive 16:9 hand-drawn motion HTML slide decks with Rough.js sketchy strokes, GSAP physical animations, audience-calibrated depth, 3 distinct style presets (editorial dot-grid film, mechanism side-by-side comparison, product launch keynote), built-in WYSIWYG editing (press E to edit text/images and export offline HTML), automated Playwright dark-host browser QA, and optional HD video recording. Pairs with ez-explain (--mode deck-brief) for upstream knowledge digestion. Use when the user asks to make a hand-drawn PPT, animated HTML presentation, interactive prototype deck, architecture comparison slides, product launch keynote, technical sharing deck, or export a slide deck to video. Triggers: 'ez-deck', '手绘 PPT', '动效 PPT', '交互原型 PPT', '发布会 PPT', 'HTML 演示文稿', '技术分享幻灯片', '手绘风幻灯片', 'handdrawn deck', 'motion slides', 'interactive keynote', 'animated presentation', 'Rough.js slides', '录屏导出 PPT 视频'."
-argument-hint: "[topic/source] [--style editorial|mechanism|keynote] [--audience tech|frontend|non-tech] [--output html|video|both] [--subtitles on|off] [--quick]"
+description: "Create interactive 16:9 hand-drawn motion HTML slide decks (Rough.js + GSAP) with 3 decoupled visual presets (editorial, mechanism, keynote), freeform layouts, runtime speed/pause/auto-play controls, WYSIWYG editing (E key), Playwright QA, and narrated HD MP4/WebM video export with synced TTS voiceover & optional BGM. Pairs with ez-explain (--mode deck-brief). Use for animated HTML presentations, hand-drawn PPTs, history/science explainers, architecture comparisons, product keynotes, or exporting narrated slide videos. Triggers: 'ez-deck', '手绘 PPT', '动效 PPT', '交互原型 PPT', '发布会 PPT', 'HTML 演示文稿', '技术分享幻灯片', '录屏导出 PPT 视频', '配音 PPT 视频', 'handdrawn deck', 'motion slides', 'interactive keynote'."
+argument-hint: "[topic/source] [--style editorial|mechanism|keynote] [--audience tech|frontend|non-tech] [--output html|video|both] [--subtitles on|off] [--speed 0.5..2] [--pace slow|normal|fast] [--voice yunxi|xiaoxiao|yunjian] [--quick]"
 metadata:
   category: learning-and-explanation
-  version: "2.2.0"
+  version: "2.3.0"
 ---
 
 # Ez-Deck (Handdrawn Motion Deck)
 
-IRON LAW: Never deliver a text-wall, a wireframe-card summary, dumbed-down folksy analogies that distort engineering concepts, or an unverified HTML slide deck. Pick the right style preset (`editorial` / `mechanism` / `keynote`), adapt conceptual depth to the real audience, enforce pre-generation terminology fidelity, and verify every deck in a real 1280×720 headless browser with zero console errors, zero overflow, readable dark-host button contrast, and visually inspected final-state screenshots.
+IRON LAW: Never deliver a text-wall, a wireframe-card summary, a mechanically cloned rigid template (such as forcing an 8-card Q&A ending onto a story/history/video deck), folksy slang distorting engineering nouns, or an unverified HTML deck. Treat `--style` scaffolds strictly as **visual surfaces + shared playback/editor runtime (`assets/vendor/deck-runtime.js`)**, design every layout and closing slide freely around the topic's causal spine, verify every deck in headless 1280×720 Chromium (`audit-deck.mjs`), and record videos with **animation-complete waiting + character-aware reading dwell**.
 
 ## Parameters (`$ARGUMENTS`)
 
-Parse optional flags from user arguments before starting. When flags are omitted (and `--quick` is not set), collect missing choices in **one single interactive intake card** during Step 1 — never ask multiple back-and-forth setup rounds.
+Parse optional flags first. When omitted (and `--quick` is unset), collect missing choices in **one single interactive intake card** during Step 1.
 
 | Flag | Values | Default | Behavior |
 |---|---|---|---|
-| `--style` | `editorial` \| `mechanism` \| `keynote` | Ask in Step 1 (`editorial` under `--quick`) | Selects independent template in `assets/templates/<style>.html` |
-| `--audience` | `tech` \| `frontend` \| `non-tech` \| `<custom>` | Ask in Step 1 (`tech` under `--quick`) | Controls terminology depth and whether to insert a prerequisite primer slide |
-| `--output` | `html` \| `video` \| `both` | `html` | Default delivers standalone offline HTML only; records `.webm` only on `video`/`both` or explicit user request |
-| `--subtitles` | `on` \| `off` | `on` for `editorial`; `off` for `mechanism` & `keynote` | Sets default in `window.__DECK_CONFIG__.subtitles`; all 3 styles support runtime `C` key & `?subtitles=on\|off` |
-| `--quick` | boolean flag | `false` | Skips intake card & outline confirmation gate; infers sensible defaults and builds autonomously |
+| `--style` | `editorial` \| `mechanism` \| `keynote` | Ask in Step 1 (`editorial` under `--quick`) | Selects the visual surface scaffold in `assets/templates/<style>.html` |
+| `--audience` | `tech` \| `frontend` \| `non-tech` \| `<custom>` | Ask in Step 1 (`tech` under `--quick`) | Controls conceptual depth and whether to insert a prerequisite primer slide |
+| `--output` | `html` \| `video` \| `both` | `html` | Default delivers standalone offline HTML only; records narrated `.mp4` (`.webm` also supported) only on `video`/`both` or explicit request |
+| `--subtitles` | `on` \| `off` | `on` (`editorial`); `off` (`mechanism`/`keynote`) | Sets `window.__DECK_CONFIG__.subtitles`; runtime toggle via `C` or `?subtitles=on\|off` |
+| `--speed` | `0.5`..`2` (`0.25`..`3`) | `1` | Default animation playback speed; runtime adjustable via toolbar, `[` / `]` / `0`, `?speed=`, and video `--speed` |
+| `--pace` | `slow` \| `normal` \| `fast` | `normal` | Reading dwell & TTS rate cadence for HTML auto-play (`A`) and `record-deck-video.mjs` |
+| `--voice` | `yunxi` \| `xiaoxiao` \| `yunjian` \| `<id>` | `yunxi` (`zh-CN-YunxiNeural`) | Voice preset for narrated video export (`--tts auto\|edge\|openai\|macos\|none`; optional `--bgm <audio>`) |
+| `--quick` | boolean flag | `false` | Skips intake card & outline gate; infers defaults and builds autonomously |
 
 ## Workflow Checklist
 
 ```
 Handdrawn Motion Deck Progress:
 
-- [ ] Step 1: Single Intake Card, Fact-Check & Scene Storyboard ⛔ BLOCKING
-  - [ ] 1.1 Collect missing choices in ONE intake card (Audience, Style, Output/Subtitles); skip if `--quick` or all flags provided
-  - [ ] 1.2 Verify real facts/code/docs/numbers (never fabricate metrics or architecture)
-  - [ ] 1.3 Plan Scene Storyboard (+ 1 prerequisite primer slide when audience is non-`tech`); confirm outline unless `--quick`
-- [ ] Step 2: Initialize Style-Specific Scaffold
-  - [ ] 2.1 Run `node <skill>/scripts/init-deck.mjs <output.html> --style <style> [--subtitles on|off]` (defer `--offline` to Step 6)
-  - [ ] 2.2 Load `references/styles-catalog.md` and `references/design-and-motion.md`
-- [ ] Step 2.5: Pre-Generation Copy & Terminology Fidelity Gate ⛔ BLOCKING
-  - [ ] 2.5.1 Load `references/copy-and-review.md` and audit outline, titles, node labels, subtitles, and Q&A BEFORE writing HTML
-  - [ ] 2.5.2 Strip over-simplified folksy analogies/coined slang and corporate buzzwords; preserve accurate engineering nouns
-- [ ] Step 3: Author Slides & Physical Motion Prototypes
-  - [ ] 3.1 Build slides with Rough.js strokes + calm GSAP motion routed by `SLIDE_ANIMATIONS[slideId]`
-  - [ ] 3.2 Preserve dark-host contrast shield, zero `100vh`, `E` key visual editor, and offline HTML exporter
+- [ ] Step 1: Single Intake Card, Fact-Check & Freeform Storyboard ⛔ BLOCKING
+  - [ ] 1.1 Collect missing choices in ONE intake card; skip if `--quick` or all flags provided
+  - [ ] 1.2 Verify real facts/code/docs/history/numbers (tag simulated values as `示意`)
+  - [ ] 1.3 Load `references/layout-patterns.md`; plan single-spine Storyboard + topic-fit closing slide; confirm unless `--quick`
+- [ ] Step 2: Initialize Compact Visual Scaffold
+  - [ ] 2.1 Run `node <skill>/scripts/init-deck.mjs <output.html> --style <style> [--subtitles on|off] [--speed <rate>] [--pace <pace>]`
+  - [ ] 2.2 Check the chosen `--style` section in `references/styles-catalog.md` if needed
+- [ ] Step 2.5: Pre-Generation Copy & Fidelity Gate ⛔ BLOCKING
+  - [ ] 2.5.1 Load `references/copy-and-review.md` and audit planned copy BEFORE writing HTML
+- [ ] Step 3: Author Freeform Slides & Physical Motion
+  - [ ] 3.1 Load `references/design-and-motion.md`; edit ONLY `<!-- SLIDES_START -->` and `/*SLIDE_ANIMATIONS_START*/`
+  - [ ] 3.2 Preserve dark-host contrast, zero `100vh`, `window.__DECK_CONFIG__`, and `window.__EZ_DECK_BOOT__()`
 - [ ] Step 4: Browser QA & Dark-Host Audit ⚠️ REQUIRED
   - [ ] 4.1 Run `node <skill>/scripts/audit-deck.mjs <output.html> --out-dir <frames-dir>`
-  - [ ] 4.2 Confirm 0 errors, 0 overflow, 0 hidden steps, 0 `100vh`, dark-ink buttons, and `editorOk: true`
-- [ ] Step 5: Visual Screenshot Inspection & Independent Review ⚠️ REQUIRED
-  - [ ] 5.1 Inspect rendered PNG screenshots for clipping, overlap, alignment, and label collisions
+  - [ ] 4.2 Confirm `pass: true` (0 errors, 0 overflow, 0 hidden steps, 0 `100vh`, dark-ink buttons, `svgOk: true`, `lowContrastIssues: []`, `coverIssues: []`, `controlsOk: true`, `editorOk: true`)
+- [ ] Step 5: Visual Inspection & Independent Review ⚠️ REQUIRED
+  - [ ] 5.1 Inspect rendered PNGs in `<frames-dir>` for clipping, collisions, and visual balance
   - [ ] 5.2 Audit against `references/copy-and-review.md` P0/P1 rubric and close every defect
 - [ ] Step 6: Offline Bundling & Conditional Video Export ⚠️ REQUIRED
-  - [ ] 6.1 Run `node <skill>/scripts/make-offline.mjs <output.html>` and re-verify via `audit-deck.mjs --offline`
-  - [ ] 6.2 ONLY if `--output video|both` (or explicitly requested), run `record-deck-video.mjs`
+  - [ ] 6.1 Run `node <skill>/scripts/make-offline.mjs <output.html>` (inlines Rough.js, GSAP & `deck-runtime.js`) and re-verify via `audit-deck.mjs --offline`
+  - [ ] 6.2 ONLY if `--output video|both` or explicitly requested, run `record-deck-video.mjs`
 - [ ] Step 7: Deliver
-  - [ ] 7.1 Deliver offline HTML path (plus `.webm` if requested), QA report, and keyboard shortcuts
+  - [ ] 7.1 Deliver offline HTML path (plus `.mp4`/`.webm` & timing summary if generated), QA result, and shortcuts
 ```
 
-## Step 1: Single Intake Card, Fact-Check & Storyboard ⛔ BLOCKING
+## Step 1: Single Intake Card, Fact-Check & Freeform Storyboard ⛔ BLOCKING
 
-1. **Single Intake Card (unless `--quick` or all flags specified)**: Ask at most **one** compact multi-question card (using interactive question UI if available, otherwise one numbered message) covering only missing items:
-   - **Audience (`--audience`)**: `资深技术 / 后端架构 (tech)` | `前端 / 半技术背景 (frontend)` | `非技术 / 产品业务 (non-tech)` | `其他` (if user picks custom/other, allow custom input and ask at most 1 brief follow-up sentence to calibrate background).
-   - **Style (`--style`)**:
-     - `editorial` — 手账电影风（24px 点阵纸 + ≥55% 留白 + 单焦点终端/时间流演进 + 默认开同步字幕；适合原理科普、教程解说、带字幕视频）
-     - `mechanism` — 交互机制对比风（暖纸底 + 左右双栏同屏对照 + 多步物理动效；适合架构评审、方案横向对比）
-     - `keynote` — 产品发布宣讲风（2×2 议程封面 + KPI 趋势图 + 手机/聊天交互原型 + 三阶段路线 + Q&A；适合产品发布、季度汇报）
-   - **Output & Subtitles (`--output`, `--subtitles`)**: Default is **offline HTML only** (`--output html`); ask whether to also record `.webm` video and whether to override the style's default subtitle toggle.
-2. **Audience-Calibrated Context & Progressive Primer**:
-   - `--audience tech`: Skip basic primers; state the system context in 1 crisp line on Cover/Slide 2 and enter architectural mechanisms with full engineering precision.
-   - `--audience frontend` / `non-tech` / cross-domain custom: Before diving into mechanisms, ground **(a) Topic Context** (where this topic sits in the system/evolution and why it exists) and **(b) 1 dedicated Prerequisite Concepts slide** unpacking 3–4 core terms. **Zero undefined external systems**: never cite an external framework or submodule (`dsh`, `dsh-base`, internal plugin names) in later slides without introducing what it is on the primer or on first mention.
-3. **Ground Every Claim, Enforce Single Causal Spine & Plan Concrete Motion**: Read primary source files, git repos, or official docs first. Explicitly tag simulated values (`示意` / `示例数据`). Verify that slides form **one progressive causal spine** (each slide answers the question raised by the previous slide; do not jam unrelated subtopics or jump from config layering to an unrelated security quiz). For every mechanism slide, define **(a) Concrete Object**, **(b) Visible State/Physical Motion**, and **(c) 3-Second Takeaway** — reject "3–4 text cards + fade-in" slides. Confirm outline & page count unless `--quick` or autonomous build was authorized.
+1. **Single Intake Card (unless `--quick` or all flags specified)**: Ask at most **one** compact interactive card covering only missing choices:
+   - **Audience (`--audience`)**: `资深技术 / 领域专业 (tech)` | `前端 / 跨界半技术 (frontend)` | `大众科普 / 非技术业务 (non-tech)` | `其他`
+   - **Style (`--style` — visual surface only)**:
+     - `editorial` — 手账电影风（24px 点阵暖纸 + ≥55% 留白 + 默认字幕；适合历史/科普/教程/故事/视频）
+     - `mechanism` — 交互机制对比风（暖纸双角柔光 + 蓝/赭对照体系；适合架构评审、方案横向对照）
+     - `keynote` — 宣讲发布风（清爽暖白层级 + 数据/原型积木；适合产品发布、季度汇报）
+   - **Output & Subtitles (`--output`, `--subtitles`)**: Default is offline HTML only; ask whether to also export narrated `.mp4` video (and preferred voice/BGM if needed).
+2. **Audience Calibration**:
+   - `tech`: Skip basic primers; state topic coordinate in 1 line and go straight to mechanisms.
+   - `frontend` / `non-tech` / custom: Ground topic context and insert 1 compact Prerequisite slide (3–4 terms); never cite an undefined external system/name mid-deck.
+3. **Single Causal Spine & Freeform Closing**:
+   - Load [references/layout-patterns.md](references/layout-patterns.md). Verify each slide answers the question raised by the previous slide, and define each slide's **(a) Concrete Visual Object**, **(b) Observable Motion**, and **(c) 3-Second Takeaway**.
+   - Pick a topic-fit closing pattern (Panoramic Recap Map/Timeline, Cheat Sheet, 3-Takeaway Reflection, Action/Reading List, Stepwise Deep-Dive, or optional Q&A). **When `--output` includes `video`/`both`, avoid hiding key takeaways inside click-to-switch Q&A tabs unless explicitly requested.**
+   - Confirm outline & slide count unless `--quick`.
 
-## Step 2: Initialize Style-Specific Scaffold
+## Step 2: Initialize Compact Visual Scaffold
 
-Run the scaffold script matching the chosen `--style` (do **not** pass `--offline` yet so the working file stays compact ~22–28 KB during authoring):
+Run `init-deck.mjs` (omit `--offline` during authoring so the file stays compact at **~19–24 KB / ~310–360 lines** because shared runtime lives in `assets/vendor/deck-runtime.js`):
 
 ```bash
-node <skill>/scripts/init-deck.mjs /path/to/deck.html --style editorial --subtitles on
-# or: --style mechanism (subtitles off by default)
-# or: --style keynote   (subtitles off by default)
+node <skill>/scripts/init-deck.mjs /path/to/deck.html --style editorial --subtitles on --speed 1 --pace normal
 ```
 
-Load [references/styles-catalog.md](references/styles-catalog.md) for the chosen preset's component catalog, and [references/design-and-motion.md](references/design-and-motion.md) for shared Rough.js/GSAP recipes and layout guardrails.
+Consult only the chosen preset section in [references/styles-catalog.md](references/styles-catalog.md) when you need its visual token details.
 
-## Step 2.5: Pre-Generation Copy & Terminology Fidelity Gate ⛔ BLOCKING
+## Step 2.5: Pre-Generation Copy & Fidelity Gate ⛔ BLOCKING
 
-Before writing a single line of slide HTML, load [references/copy-and-review.md](references/copy-and-review.md) and review your entire planned copy (titles, node labels, captions, subtitles, Q&A):
-- **Reject over-simplified folksy analogies & coined slang**: NEVER dumb down real architecture into cutesy non-technical labels such as `临时工`, `工单机`, `八人工作室`, `大货车`, `看账本`, `偷师`, `拔线`, `拉电闸`, `好零件`.
-- **Preserve accurate engineering nouns**: Keep canonical terms directly in headings and diagram nodes (`Executor Session`, `Outbox`, `Mandate`, `Session Handoff`, `Budget Guard`, `0-Token Gate`, `git worktree`, `SQLite`).
-- **Controlled analogy & isomorphic code bridge (non-`tech` audiences)**:
-  - For `frontend` audiences, a **2–3 line isomorphic JS/TS code bridge** (e.g., `{ ...baseConfig, ...profile }` followed by the exact engineering constraint that differs) is encouraged to anchor intuition before introducing real backend/Agent mechanics.
-  - For `non-tech` audiences, a brief plain-language gloss is allowed ONLY on the prerequisite primer slide or in secondary captions — and MUST immediately map back to the real engineering term.
-- **Reject corporate/AI buzzwords**: Strip `底座`, `抓手`, `赋能`, `收口`, `闭环`, `飞轮`, `沉淀`, `全链路`, and `"不是……而是……"` rhetorical flips.
+Load [references/copy-and-review.md](references/copy-and-review.md) and audit planned titles, labels, subtitles, and closing copy BEFORE writing HTML:
+- **Technical topics**: Keep canonical engineering nouns (`Executor Session`, `Outbox`, `Budget Guard`, etc.), ban folksy slang (`临时工`, `拉电闸`, etc.), and bridge `frontend` readers with 2–3 line isomorphic JS/TS snippets + exact constraint delta.
+- **All topics**: Strip corporate/AI buzzwords (`底座`, `抓手`, `赋能`, etc.) and `"不是……而是……"` flips; verify every date, figure, and source citation.
 
-## Step 3: Author Slides & Physical Motion Prototypes
+## Step 3: Author Freeform Slides & Physical Motion
 
-- Register every slide's animation in `SLIDE_ANIMATIONS[slideId]` keyed by `<section class="slide" data-slide-id="...">` — never route by numeric slide index.
-- Respect the selected preset's visual contract (`editorial`: ≥55% dot-grid whitespace, ≤2 Morandi accents per frame, no box-in-box nesting; `mechanism`: balanced `.ba-grid` dual columns; `keynote`: auto-play metrics + interactive before/after prototype + symmetric 3-column roadmap).
-- Protect layout & dark hosts: NEVER use CSS `100vh`; lock `<button>` ink color explicitly; put `min-width: 0; overflow-wrap: anywhere;` on every Grid/Flex container holding code/JSON/IDs.
-- Preserve runtime contracts documented in [references/editor-and-export.md](references/editor-and-export.md): `window.__DECK_CONFIG__` (`/*DECK_CONFIG_START*/`), `/*QA_DATA_START*/`, `#editBar`, `window.__API__` (including `finishAnimations` and `setSubtitles`), and callback-based `replace(..., () => ...)` in `exportEditedHtml()`.
+Load [references/design-and-motion.md](references/design-and-motion.md). Focus edits cleanly inside the two marked regions:
+- `<!-- SLIDES_START --> ... <!-- SLIDES_END -->`: Author freeform `<section class="slide" data-slide-id="...">` markup. Static hand-written inline `<svg id="...">` elements are automatically preserved across navigation and `E`-key export (only initially empty or `data-dynamic-svg` SVGs are cleared on replay).
+- `/*SLIDE_ANIMATIONS_START*/ ... /*SLIDE_ANIMATIONS_END*/`: Register animations by `data-slide-id` in `window.SLIDE_ANIMATIONS[slideId](slide, step, tl, h)` using provided helpers (`drawRough`, `roughRect`, `roughArrow`, `drawRiver`, `drawMountains`, `drawFlag`, `drawLocationPin`, `cueSub`, `makeTl`, etc.). For maps/campaigns/geography slides, ALWAYS use watercolor rivers (`drawRiver`), shaded mountain ranges (`drawMountains`), faction flags (`drawFlag`), inline `.ed-legend` in `.ed-meta`, and `>= 14px` place labels — never bare 1px rivers, empty unit circles, or `^` carets.
+- **Optional hooks**: Q&A (`#qaGrid` + `/*QA_DATA_START*/`) is strictly optional; any custom interactive tab slide can add `data-deck-item="0..N"` + `data-deck-item-panel` for `1–9` keys, auto-play, and full video narration/traversal; visual-heavy low-text slides can set `data-dwell="6500"`; per-slide/per-step voiceover overrides can use `data-narration="..."` / `data-narration-step-1="..."`. **When `--output` includes `video`/`both`**, always author clean per-beat `data-narration-step-<n>` or `cueSub` lines even on subtitle-off styles (`mechanism`/`keynote`), keeping strict **one-beat-one-meaning parity** (never preview step `k+1`'s reveal inside step `k`'s narration).
+- **Guardrails**: Zero CSS `100vh`, explicit dark button ink, readable contrast (`>= 3:1`), `min-width: 0; overflow-wrap: anywhere;` on Grid/Flex children, dedicated Cover Title Slide on Slide 1 (visible `<h1>`, no inner-page eyebrow on cover/outro), physical `.ed-map-split` isolation for map + note cards, SVG text inside `x ∈ [28, viewBoxW - 28]` & top 80% height above subtitle lane, and keep `window.__DECK_CONFIG__` + `window.__EZ_DECK_BOOT__()`. *(Load [references/editor-and-export.md](references/editor-and-export.md) only if troubleshooting editor export or advanced recording flags.)*
 
 ## Step 4: Browser QA & Dark-Host Audit ⚠️ REQUIRED
 
@@ -103,40 +103,45 @@ Before writing a single line of slide HTML, load [references/copy-and-review.md]
 node <skill>/scripts/audit-deck.mjs /path/to/deck.html --out-dir /path/to/frames
 ```
 
-Pass `--playwright-from /path/to/package.json` if `playwright` lives in another workspace. **Every gate must pass (`pass: true`)**: `errors: 0`, `overflowPages: []`, `hiddenPages: []`, `whiteButtonIssues: []`, `has100vh: false`, `editorOk: true`.
+Pass `--playwright-from /path/to/package.json` if `playwright` lives in another workspace. Must exit `0` (`pass: true`, `svgOk: true`, `controlsOk: true`, `editorOk: true`, `has100vh: false`, `whiteButtonIssues: []`, `lowContrastIssues: []`, `coverIssues: []`, `overflowPages: []`, `hiddenPages: []`). Fix any reported `svgTextOverlaps`, `svgDomOverlaps`, `svgPathTextCollisions`, `svgTextClips`, or `subtitleCollisions` before proceeding.
 
 ## Step 5: Visual Inspection & Independent Review ⚠️ REQUIRED
 
-1. Open and visually inspect rendered PNGs in `/path/to/frames` for clipped labels, colliding arrows, orphan single-character title wraps, and unbalanced column voids.
-2. Re-check all copy against [references/copy-and-review.md](references/copy-and-review.md) (especially Terminology Fidelity and P0/P1 rubric). For high-stakes decks, run an independent review session and close all P0/P1 issues before bundling.
+1. Open rendered PNGs in `/path/to/frames` and inspect for clipping, overlapping arrows/labels, orphan wraps, and column voids.
+2. Re-check copy and structure against [references/copy-and-review.md](references/copy-and-review.md) P0/P1 rubric (including anti-rigid-template compliance) and fix every defect.
 
 ## Step 6: Offline Bundling & Conditional Video Export ⚠️ REQUIRED
 
-Inline local `rough.js` + `gsap.min.js` and re-verify offline:
+Inline local `rough.js`, `gsap.min.js`, and `deck-runtime.js` into a zero-dependency offline HTML and re-verify:
 
 ```bash
 node <skill>/scripts/make-offline.mjs /path/to/deck.html
 node <skill>/scripts/audit-deck.mjs /path/to/deck.html --offline
 ```
 
-**Only when `--output video` / `--output both` or the user explicitly requests video**, record 1280×720 `.webm` passing the resolved subtitle mode:
+**Only when `--output video|both` or explicitly requested**, record crisp **1920×1080 (1080p)** narrated `.mp4` (recommended, H.264+AAC) or `.webm` (VP8+Opus):
 
 ```bash
-node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/deck.webm --subtitles on
+node <skill>/scripts/record-deck-video.mjs /path/to/deck.html /path/to/deck.mp4 \
+  --resolution 1080p --tts auto --voice yunxi --subtitles on --speed 1 --pace normal --qa-mode all \
+  [--bgm /path/to/bgm.mp3]
 ```
+
+The recorder uses a 3-pass lossless-frame audio-driven pipeline: (1) scans narration per step/item and batch-synthesizes TTS audio + sentence timing cues (cross-platform `edge-tts` by default, fallback to OpenAI-compatible API / macOS `say` / `--tts none`), (2) renders at 1080p and pipes lossless PNG frames via CDP directly into a wall-clock-anchored `ffmpeg` encoder (zero Frame 0 white screen, zero double-lossy JPEG→VP8 blur, scaled live sentence-synced subtitles via `--subtitle-mode synced`, clean slide-change clearing & full interactive traversal), and (3) stream-copies video (`-c:v copy`) while muxing `48 kHz` loudness-normalized voiceover (`-16 LUFS`) + optional low-volume fading BGM (optional `--export-srt`).
 
 ## Anti-Patterns (Strictly Forbidden)
 
-- **Dumbing down architecture with folksy slang**: Calling `Executor Session` "临时工", `Budget Guard` "拉电闸", or `Session Handoff` "拔线" in technical slides.
-- **Mixing presets blindly**: Dumping heavy box-in-box cards onto `editorial` dot-grid paper, or omitting concrete left/right interactive contrast in `mechanism`.
-- **Wireframe-text summary masquerading as animation**: Wrapping bullet summaries in `.r-card` borders with plain opacity fade-in instead of animating real state transitions.
+- **Rigid template cloning**: Forcing an 8-card Q&A ending onto a history/science/narrative deck, or cloning fixed starter slots instead of designing around the story.
+- **Burying video conclusions in hidden tabs**: Putting the core summary of a video deck inside click-to-switch panels instead of a linear readable closing slide.
+- **Dumbing down engineering architecture with folksy slang** or wrapping static bullet summaries in `.r-card` borders with plain fade-in.
 - **Cyber-neon dark slop, uninspected delivery, dark-host white buttons, Grid blowout, or CSS `100vh`**.
 
 ## Pre-Delivery Checklist
 
-- [ ] Audience, style preset, and output/subtitle options aligned with user intent (single intake card or explicit flags).
-- [ ] Pre-generation terminology fidelity gate passed: zero folksy coined slang, zero AI buzzwords, accurate engineering nouns preserved.
-- [ ] Every claim/metric verified against primary sources (or tagged `示意`).
-- [ ] `audit-deck.mjs --offline` exits 0 (`pass: true`, `editorOk: true`, `has100vh: false`, `whiteButtonIssues: []`).
+- [ ] Audience, visual surface, closing pattern, and output options aligned with user intent.
+- [ ] Layouts & closing slide crafted for the topic (zero mechanical 8-card Q&A filler).
+- [ ] Pre-generation copy & fidelity gate passed (facts verified, zero AI buzzwords, technical nouns preserved).
+- [ ] `audit-deck.mjs --offline` exits 0 (`pass: true`, `offlineInlined: true`, `svgOk: true`, `lowContrastIssues: []`, `coverIssues: []`, `controlsOk: true`, `editorOk: true`).
 - [ ] Rendered PNG screenshots visually inspected; zero clipping, overlap, or misaligned trajectories.
-- [ ] Final reply gives exact offline HTML path (and `.webm` only if generated), QA summary, and shortcuts (`Space/→` next, `R` replay, `C` subtitles, `E` edit & export, `F` fullscreen).
+- [ ] If video was exported, `actualDurationSec` and `timeline` confirm unhurried reading pace and full interactive traversal.
+- [ ] Final reply gives exact offline HTML path (plus `.mp4`/`.webm` & duration if generated), QA summary, and shortcuts (`Space/→` next, `←` prev, `P` pause, `[` / `]` speed, `0` 1x, `A` auto-play, `R` replay, `C` subtitles, `G` TOC, `N` notes, `E` edit/export, `F` fullscreen).
