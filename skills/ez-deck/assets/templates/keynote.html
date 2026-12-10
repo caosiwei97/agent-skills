@@ -3,26 +3,28 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>产品发布宣讲与交互原型演示文稿</title>
+<title>宣讲发布与交互原型演示文稿</title>
 <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+<script data-vendor="deck-runtime" src="../vendor/deck-runtime.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
     background: var(--background, #ece7dc);
     color: var(--foreground, #272019);
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Microsoft YaHei", "Segoe UI", sans-serif;
     font-style: normal;
     -webkit-font-smoothing: antialiased;
   }
 
   .deck-root {
+    --anim-speed: 1;
     --paper: #f8f4ec;
     --paper-soft: #f1eadc;
     --ink: #272019;
-    --ink-2: #5a4f44;
-    --ink-3: #847769;
+    --ink-2: #52473d;
+    --ink-3: #6b5f53;
     --ochre: #b96d2d;
     --ochre-bg: #f6e7d0;
     --blue: #2563eb;
@@ -56,10 +58,9 @@
   .stage-frame button { color: #272019; font-family: inherit; }
 
   .top-progress { position: absolute; top: 0; left: 0; right: 0; height: 3.5px; background: rgba(39,32,25,0.07); z-index: 30; }
-  .top-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ochre), var(--blue)); transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .top-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ochre), var(--blue)); transition: width calc(0.45s / var(--anim-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1); }
 
   .stage-canvas { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; transform-origin: top left; }
-
   .slide { position: absolute; inset: 0; padding: 32px 48px 24px; display: none; flex-direction: column; overflow: hidden; }
   .slide.active { display: flex; }
 
@@ -72,8 +73,8 @@
   }
   .s-rule-svg { display: block; width: 100%; height: 10px; margin-top: 5px; overflow: visible; }
   .s-sub { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.4; font-weight: 500; }
-
   .s-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow-wrap: anywhere; }
+  .s-body svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) text { paint-order: stroke fill; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; }
   .s-foot {
     margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(39,32,25,0.09);
     display: flex; align-items: center; justify-content: space-between;
@@ -81,13 +82,14 @@
   }
   .foot-right { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-2); }
   .step-dots { display: inline-flex; align-items: center; gap: 5px; }
-  .step-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(39,32,25,0.18); transition: all 0.25s ease; }
+  .step-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(39,32,25,0.18); transition: all calc(0.25s / var(--anim-speed, 1)) ease; }
   .step-dot.is-done { background: var(--blue); }
   .step-dot.is-curr { background: var(--ochre); width: 18px; border-radius: 999px; }
 
-  [data-step] { opacity: 0; transform: translateY(12px); transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-step] { opacity: 0; transform: translateY(12px); transition: opacity calc(0.45s / var(--anim-speed, 1)) ease, transform calc(0.5s / var(--anim-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1); }
   [data-step].is-visible { opacity: 1; transform: translateY(0); }
 
+  /* 可选组件原子：按内容自由取用 */
   .num-big { font-variant-numeric: tabular-nums; font-weight: 900; letter-spacing: -0.025em; line-height: 1.15; font-size: 28px; }
   .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
   .b-blue { background: var(--blue-bg); color: var(--blue-deep); }
@@ -97,18 +99,14 @@
   .b-purple { background: var(--purple-bg); color: var(--purple); }
   .b-cyan { background: var(--cyan-bg); color: var(--cyan); }
   .code-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: rgba(39,32,25,0.06); color: var(--ink-2); }
-
   .g-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
   .g-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .g-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-
   .r-card { position: relative; padding: 13px 16px; border-radius: 13px; background: rgba(255, 253, 249, 0.92); min-width: 0; overflow-wrap: anywhere; }
   .r-card-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
   .r-card-inner { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; min-width: 0; }
-
   .rect-card-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800; color: var(--ink); line-height: 1.3; }
   .rect-card-desc { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 4px; }
-
   .ba-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.88fr) 50px minmax(0, 1.12fr); gap: 6px; align-items: stretch; }
   .ba-box { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; border-radius: 14px; background: rgba(255, 253, 249, 0.94); overflow: hidden; }
   .ba-head { padding: 9px 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; flex-shrink: 0; border-bottom: 1px dashed rgba(39, 32, 25, 0.14); }
@@ -116,55 +114,54 @@
   .ba-box.is-after .ba-head { background: rgba(229, 239, 253, 0.8); color: #1d4ed8; }
   .ba-body { flex: 1; min-height: 0; padding: 12px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; overflow: hidden; }
   .ba-mid { display: flex; align-items: center; justify-content: center; }
-
   .msg-bubble { max-width: 88%; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; }
   .msg-bubble.user { align-self: flex-end; background: #2563eb; color: #ffffff; border-bottom-right-radius: 3px; }
   .msg-bubble.bot { align-self: flex-start; background: #f4f1ea; color: var(--ink); border: 1px solid rgba(39,32,25,0.1); border-bottom-left-radius: 3px; }
   .msg-bubble.err { align-self: flex-start; background: var(--red-bg); color: #9f2d2d; border: 1px solid rgba(190,58,58,0.28); }
   .queue-tray { padding: 9px 11px; border-radius: 9px; background: #fefaf2; border: 1.5px dashed rgba(185, 109, 45, 0.55); display: flex; flex-direction: column; gap: 6px; }
   .queue-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; border-radius: 7px; background: #ffffff; border: 1px solid rgba(39,32,25,0.12); font-size: 12px; }
-
   .phase-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; flex: 1; min-height: 0; align-items: stretch; }
   .phase-col { display: flex; flex-direction: column; gap: 9px; min-height: 0; min-width: 0; }
   .phase-col-hd { padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; }
-
-  .qa-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
-  .qa-btn {
+  .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; }
+  .qa-btn, [data-deck-item] {
     text-align: left; padding: 12px 14px; border-radius: 12px;
     border: 1.5px solid rgba(39,32,25,0.18); background: #fffdf9;
     color: #272019 !important; cursor: pointer; font-family: inherit; transition: all 0.16s ease;
     min-width: 0; overflow-wrap: anywhere;
   }
   .qa-btn .qa-qtxt { font-size: 13px; font-weight: 800; line-height: 1.38; color: #272019 !important; }
-  .qa-btn:hover { border-color: #2563eb; background: #ffffff; }
-  .qa-btn.is-active { background: #e5effd; border-color: #2563eb; box-shadow: 0 6px 16px rgba(37,99,235,0.12); }
+  .qa-btn:hover, [data-deck-item]:hover { border-color: #2563eb; background: #ffffff; }
+  .qa-btn.is-active, [data-deck-item].is-active { background: #e5effd; border-color: #2563eb; box-shadow: 0 6px 16px rgba(37,99,235,0.12); }
   .qa-btn.is-active .qa-qtxt { color: #1d4ed8 !important; }
-  .qa-ans { position: relative; padding: 18px 22px; border-radius: 14px; background: #fffdf9; color: #272019; min-height: 124px; min-width: 0; overflow-wrap: anywhere; }
+  .qa-ans, [data-deck-item-panel] { position: relative; padding: 18px 22px; border-radius: 14px; background: #fffdf9; color: #272019; min-height: 124px; min-width: 0; overflow-wrap: anywhere; }
 
   .sub-capsule {
     position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%);
-    z-index: 42; max-width: 840px; padding: 8px 20px; border-radius: 10px;
+    z-index: 42; max-width: 920px; padding: 6px 18px; border-radius: 10px;
     background: rgba(31, 26, 22, 0.88); color: #faf6ee;
     font-size: 15.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
     text-align: center; box-shadow: 0 8px 24px rgba(24, 19, 14, 0.22);
-    pointer-events: none; opacity: 0; transition: opacity .32s ease; white-space: nowrap;
+    pointer-events: none; opacity: 0; visibility: hidden;
+    transition: opacity calc(0.28s / var(--anim-speed, 1)) ease; white-space: normal;
   }
-  .deck-root.subtitles-on .sub-capsule.has-text { opacity: 1; }
+  .sub-capsule:not(.has-text) { padding: 0; }
+  .deck-root.subtitles-on .sub-capsule.has-text { opacity: 1; visibility: visible; }
   .deck-root.is-editing .sub-capsule { pointer-events: auto; }
 
-  .deck-bar { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .deck-bar { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .bar-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .ctrl-btn {
     border: 1px solid rgba(39,32,25,0.18); background: #fffdf9; color: #272019 !important;
-    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
-    cursor: pointer; font-family: inherit; transition: all 0.14s ease;
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: all 0.14s ease; white-space: nowrap;
   }
   .ctrl-btn:hover:not(:disabled) { border-color: var(--ochre); background: #f4eee1; }
   .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .ctrl-btn.primary { background: #272019; color: #fffdf9 !important; border-color: #272019; }
   .ctrl-btn.primary:hover:not(:disabled) { background: var(--blue-deep); border-color: var(--blue-deep); }
   .ctrl-btn.active { background: var(--ochre-bg); border-color: var(--ochre); color: #92521c !important; }
-  .page-ind { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px; padding: 0 6px; color: var(--ink-2); }
+  .page-ind { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 12.5px; padding: 0 5px; color: var(--ink-2); white-space: nowrap; }
 
   .notes-bar { display: none; margin-top: 8px; padding: 10px 14px; border-radius: 10px; background: #fffdf9; border: 1px dashed rgba(185,109,45,0.45); font-size: 13px; color: #5a4f44; line-height: 1.55; }
   .notes-bar.is-open { display: block; }
@@ -205,179 +202,46 @@
     <div class="top-progress"><div class="top-progress-fill" id="progressFill"></div></div>
 
     <div class="stage-canvas" id="stageCanvas">
-
-      <!-- P01 发布会封面：左 2×2 议程 + 右手绘产品微章 -->
-      <section class="slide active" data-slide-id="cover" data-title="01 · 封面：产品发布与迭代规划" data-auto="true" data-max-step="1" data-note="开场：清晰展示本次产品发布的核心议程与阶段目标。">
+      <!-- SLIDES_START -->
+      <section class="slide active" data-slide-id="cover" data-title="01 · 封面：核心主题" data-auto="true" data-max-step="1" data-note="开场：清晰展示本次发布或汇报的核心价值与叙事主线。">
         <div class="s-body" style="justify-content:center;">
-          <div style="display:grid;grid-template-columns:1.22fr 0.78fr;gap:28px;align-items:center;">
-            <div style="display:flex;flex-direction:column;gap:18px;">
+          <div style="display:grid;grid-template-columns:1.18fr 0.82fr;gap:28px;align-items:center;">
+            <div style="display:flex;flex-direction:column;gap:16px;">
               <div>
-                <div style="margin-bottom:10px;"><span class="badge b-ochre" style="font-size:12px;padding:4px 13px;">产品发布与迭代规划</span></div>
-                <h1 style="margin:0;font-size:40px;font-weight:900;letter-spacing:-0.025em;line-height:1.18;">产品名称：核心升级发布<br/>与下阶段演进路线</h1>
-                <svg class="s-rule-svg" data-rule-color="#b96d2d" data-rule-width="640" viewBox="0 0 640 12" style="width:640px;height:12px;margin-top:8px;"></svg>
-                <p style="margin:8px 0 0;font-size:16px;color:var(--ink-2);font-weight:500;line-height:1.5;">用运行实测数据、交互原型前后对照与清晰里程碑讲透核心交付</p>
+                <div style="margin-bottom:10px;"><span class="badge b-ochre" style="font-size:12px;padding:4px 13px;">专题发布与汇报</span></div>
+                <h1 style="margin:0;font-size:40px;font-weight:900;letter-spacing:-0.025em;line-height:1.18;">替换为本次发布或汇报主标题</h1>
+                <svg class="s-rule-svg" data-rule-color="#b96d2d" data-rule-width="620" viewBox="0 0 620 12" style="width:620px;height:12px;margin-top:8px;"></svg>
+                <p style="margin:10px 0 0;font-size:16px;color:var(--ink-2);font-weight:500;line-height:1.55;">用真实数据、可交互原型与清晰里程碑串联整场表达</p>
               </div>
-              <div class="g-2" style="gap:12px;">
-                <div class="r-card" data-rc="#2563eb" style="background:rgba(229,239,253,0.38);">
-                  <div class="r-card-inner"><div class="rect-card-hd"><span>01 · 运行实绩</span><span class="badge b-blue">P02</span></div><div class="rect-card-desc">核心调用规模、成功率与趋势曲线自动展示。</div></div>
-                </div>
-                <div class="r-card" data-rc="#0e7490" style="background:rgba(223,243,247,0.42);">
-                  <div class="r-card-inner"><div class="rect-card-hd"><span>02 · 交互原型升级</span><span class="badge b-cyan">P03</span></div><div class="rect-card-desc">旧交互痛点 vs 新交互原型同屏分步演进。</div></div>
-                </div>
-                <div class="r-card" data-rc="#227349" style="background:rgba(224,242,232,0.42);">
-                  <div class="r-card-inner"><div class="rect-card-hd"><span>03 · 三阶段路线</span><span class="badge b-green">P04</span></div><div class="rect-card-desc">近期落地、中期扩展与长期演进里程碑。</div></div>
-                </div>
-                <div class="r-card" data-rc="#603fd6" style="background:rgba(238,234,254,0.42);">
-                  <div class="r-card-inner"><div class="rect-card-hd"><span>04 · 现场答疑</span><span class="badge b-purple">P05</span></div><div class="rect-card-desc">8 个业务与技术高频问题一键切题响应。</div></div>
+              <div class="r-card" data-rc="#2563eb" style="background:rgba(229,239,253,0.34);">
+                <div class="r-card-inner">
+                  <div class="rect-card-hd"><span>自由编排提示</span><span class="badge b-blue">积木按需取用</span></div>
+                  <div class="rect-card-desc">可按需组合 KPI 趋势图、前后交互原型、三阶段路线图、行动清单或按需答疑页。</div>
                 </div>
               </div>
             </div>
             <div class="r-card" data-rc="#b96d2d" style="padding:14px;background:rgba(255,253,249,0.92);">
-              <div class="r-card-inner">
-                <svg id="svg-cover-emblem" viewBox="0 0 420 440" style="width:100%;height:420px;overflow:visible;"></svg>
-              </div>
+              <div class="r-card-inner"><svg id="svg-cover" viewBox="0 0 420 420" style="width:100%;height:404px;overflow:visible;"></svg></div>
             </div>
           </div>
         </div>
-        <div class="s-foot"><span>快捷键：空格/→ 推进 · E 编辑改字与贴图导出 · C 开关字幕 · F 全屏</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span>快捷键：空格/→ 推进 · P 暂停 · [ / ] 调速 · A 自动播 · C 字幕 · E 编辑 · F 全屏</span><span class="foot-right"></span></div>
       </section>
 
-      <!-- P02 自动连播数据趋势页（4 KPI + Rough.js 折线图 + 3 条结论卡） -->
-      <section class="slide" data-slide-id="metrics" data-title="02 · 数据总览：核心指标与增长趋势" data-auto="true" data-max-step="1" data-note="自动连播：所有数值与趋势折线入场即自动完成绘制，制作时请替换为核实后的真实统计数据。">
+      <section class="slide" data-slide-id="highlight_01" data-title="02 · 核心亮点：自由演进画布" data-max-step="2" data-note="Step 1 展示现状或背景指标；Step 2 展开升级后的核心体验与变化。">
         <div class="s-head">
-          <div class="s-head-top"><h2 class="s-title">数据总览：关键运行指标与阶段趋势（示例）</h2><span class="s-kicker">示例数据 · 自动连播</span></div>
+          <div class="s-head-top"><h2 class="s-title">核心亮点：用可视化演进呈现关键变化</h2><span class="s-kicker">分步推进 · 2 步</span></div>
           <svg class="s-rule-svg" data-rule-color="#2563eb" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
-          <p class="s-sub">制作正式演示时须将全部占位指标替换为核实后的真实查询结果，并统一分子分母口径</p>
-        </div>
-        <div class="s-body" style="gap:12px;">
-          <div class="g-4">
-            <div class="r-card" data-rc="#2563eb"><div class="r-card-inner"><div style="font-size:12px;color:var(--ink-2);font-weight:700;">月度任务总量（示意）</div><div class="num-big" style="color:var(--blue);" data-count-float="1.85" data-suffix="w">0w</div><div style="font-size:11px;color:var(--ink-3);">替换为真实统计周期</div></div></div>
-            <div class="r-card" data-rc="#227349"><div class="r-card-inner"><div style="font-size:12px;color:var(--ink-2);font-weight:700;">任务成功率（示意）</div><div class="num-big" style="color:var(--green);" data-count-float="96.4" data-suffix="%">0%</div><div style="font-size:11px;color:var(--ink-3);">标明分子/分母口径</div></div></div>
-            <div class="r-card" data-rc="#b96d2d"><div class="r-card-inner"><div style="font-size:12px;color:var(--ink-2);font-weight:700;">P95 首字响应（示意）</div><div class="num-big" style="color:var(--ochre);" data-count-float="1.4" data-suffix="s">0s</div><div style="font-size:11px;color:var(--ink-3);">来源：真实监控面板</div></div></div>
-            <div class="r-card" data-rc="#603fd6"><div class="r-card-inner"><div style="font-size:12px;color:var(--ink-2);font-weight:700;">活跃接入场景（示意）</div><div class="num-big" style="color:var(--purple);" data-count-int="12" data-suffix=" 个">0 个</div><div style="font-size:11px;color:var(--ink-3);">核实已上线业务线</div></div></div>
-          </div>
-          <div class="r-card" data-rc="#5a4f44" style="flex:1;padding:12px 16px;">
-            <div class="r-card-inner">
-              <svg id="svg-p02-chart" viewBox="0 0 1140 250" style="width:100%;height:100%;overflow:visible;"></svg>
-            </div>
-          </div>
-          <div class="g-3">
-            <div class="r-card" data-rc="#2563eb"><div class="r-card-inner"><div class="rect-card-hd"><span>增长驱动点</span><span class="badge b-blue">示意</span></div><div class="rect-card-desc">用一句话说明曲线拐点对应的真实版本上线或场景接入。</div></div></div>
-            <div class="r-card" data-rc="#227349"><div class="r-card-inner"><div class="rect-card-hd"><span>稳定性边界</span><span class="badge b-green">示意</span></div><div class="rect-card-desc">点明核心失败根因占比及已合入的修复措施。</div></div></div>
-            <div class="r-card" data-rc="#b96d2d"><div class="r-card-inner"><div class="rect-card-hd"><span>下阶段瓶颈</span><span class="badge b-ochre">示意</span></div><div class="rect-card-desc">明确接下来需要优先优化的体验或容量问题。</div></div></div>
-          </div>
-        </div>
-        <div class="s-foot"><span>注：本页为示例趋势图模板，交付前务必替换为真实数据源</span><span class="foot-right"></span></div>
-      </section>
-
-      <!-- P03 交互原型前后对比页（ba-split：左现状痛点 vs 右升级原型） -->
-      <section class="slide" data-slide-id="prototype" data-title="03 · 交互升级：改造前痛点 vs 改造后原型" data-max-step="2" data-note="Step 1 展示改造前运行中追加消息直接报错阻塞；Step 2 展示改造后自动进入待发队列并顺畅续接。">
-        <div class="s-head">
-          <div class="s-head-top"><h2 class="s-title">交互升级：运行中冲突报错 vs 待发队列平滑续接</h2><span class="s-kicker">交互原型对比 · 2 步</span></div>
-          <svg class="s-rule-svg" data-rule-color="#0e7490" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
-          <p class="s-sub">左现状直接展示阻塞反馈，右方案用可演示界面直观呈现升级后的队列流转</p>
+          <p class="s-sub">按内容自由替换为数据折线、产品原型前后对照、三列路线图或行动收尾页</p>
         </div>
         <div class="s-body">
-          <div class="ba-split">
-            <div class="ba-box is-before r-card" data-rc="#be3a3a" style="padding:0;">
-              <div class="ba-head"><span>改造前 · 并发发送直接报错</span><span class="badge b-red">痛点</span></div>
-              <div class="ba-body">
-                <div style="display:flex;flex-direction:column;gap:10px;">
-                  <div class="msg-bubble user">帮我检查上周报表数据并生成摘要</div>
-                  <div class="msg-bubble bot">正在执行工具查询（Run #1 运行中…）</div>
-                  <div class="msg-bubble user">顺便把华东区的明细也附上</div>
-                  <div class="msg-bubble err">✕ 409 Conflict：当前会话正在运行，请等待结束后重试</div>
-                </div>
-                <div style="font-size:12px;color:#9f2d2d;padding:8px 11px;background:var(--red-bg);border-radius:8px;">问题：用户必须手动盯屏等上一轮结束，否则补充意图直接丢失</div>
-              </div>
-            </div>
-            <div class="ba-mid">
-              <svg id="svg-p03-arrow" viewBox="0 0 50 120" style="width:50px;height:120px;overflow:visible;"></svg>
-            </div>
-            <div class="ba-box is-after r-card" data-rc="#2563eb" style="padding:0;" data-step="2">
-              <div class="ba-head"><span>改造后 · 输入框待发队列 FIFO 自动续接</span><span class="badge b-blue">新原型</span></div>
-              <div class="ba-body">
-                <div style="display:flex;flex-direction:column;gap:9px;">
-                  <div class="msg-bubble user">帮我检查上周报表数据并生成摘要</div>
-                  <div class="msg-bubble bot">✓ Run #1 已完成 · 自动衔接下一条待发指令</div>
-                  <div class="queue-tray">
-                    <div style="font-size:11.5px;font-weight:800;color:#8c4d18;">待发队列（按顺序自动发送 · 支持随时编辑/撤销）</div>
-                    <div class="queue-item"><span>#1 顺便把华东区的明细也附上</span><span class="badge b-green">已自动送入</span></div>
-                    <div class="queue-item"><span>#2 导出前先核对同比口径</span><span class="badge b-ochre">排队中</span></div>
-                  </div>
-                </div>
-                <div style="font-size:12px;color:#1d4ed8;padding:8px 11px;background:var(--blue-bg);border-radius:8px;">收益：随时追问不打断当前执行，前端与后端按 FIFO 顺序自动续接</div>
-              </div>
-            </div>
+          <div class="r-card" data-rc="#5a4f44" style="flex:1;padding:16px;">
+            <div class="r-card-inner"><svg id="svg-highlight-01" viewBox="0 0 1120 410" style="width:100%;height:100%;overflow:visible;"></svg></div>
           </div>
         </div>
-        <div class="s-foot"><span>按 E 键点击任一卡片，可直接拖入或粘贴真实产品界面截图替换原型</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span>按 E 键点击卡片可直接改字或粘贴真实产品界面截图</span><span class="foot-right"></span></div>
       </section>
-
-      <!-- P04 三阶段迭代路线图 -->
-      <section class="slide" data-slide-id="roadmap" data-title="04 · 演进路线：三阶段里程碑规划" data-max-step="3" data-note="分 3 步依次展开近期、中期与长期三列里程碑，每列保持对称信息密度。">
-        <div class="s-head">
-          <div class="s-head-top"><h2 class="s-title">演进路线：三阶段交付重点与验收标准</h2><span class="s-kicker">分步展开 · 3 步</span></div>
-          <svg class="s-rule-svg" data-rule-color="#227349" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
-          <p class="s-sub">按优先级拆解三个阶段的可验收交付项，确保每个卡片标题清晰不换行孤字</p>
-        </div>
-        <div class="s-body" style="gap:10px;">
-          <svg id="svg-p04-timeline" viewBox="0 0 1184 44" style="width:100%;height:44px;flex-shrink:0;overflow:visible;"></svg>
-          <div class="phase-cols">
-            <div class="phase-col" data-step="1">
-              <div class="phase-col-hd" style="background:var(--blue-bg);color:var(--blue-deep);"><span>Phase 1 · 体验止血</span><span>近期</span></div>
-              <div class="r-card" data-rc="#2563eb" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>待发消息队列</span><span class="badge b-blue">P0</span></div><div class="rect-card-desc">消除运行中 409 冲突报错，支持排队、撤销与优先插队。</div></div></div>
-              <div class="r-card" data-rc="#2563eb" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>高危操作审批卡</span><span class="badge b-blue">P0</span></div><div class="rect-card-desc">写库、发布等操作统一弹窗确认并落审计记录。</div></div></div>
-              <div class="r-card" data-rc="#2563eb" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>回归评测基线</span><span class="badge b-blue">P1</span></div><div class="rect-card-desc">固化核心场景自动化用例，上线前强制门禁校验。</div></div></div>
-            </div>
-            <div class="phase-col" data-step="2">
-              <div class="phase-col-hd" style="background:var(--ochre-bg);color:#92521c;"><span>Phase 2 · 稳定扩展</span><span>中期</span></div>
-              <div class="r-card" data-rc="#b96d2d" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>异步长任务后台化</span><span class="badge b-ochre">P0</span></div><div class="rect-card-desc">慢工具超时自动转后台 Job，完成后回调通知。</div></div></div>
-              <div class="r-card" data-rc="#b96d2d" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>细粒度配额熔断</span><span class="badge b-ochre">P1</span></div><div class="rect-card-desc">按租户与单任务设置调用与耗时上限，触顶停止。</div></div></div>
-              <div class="r-card" data-rc="#b96d2d" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>影子演练开关</span><span class="badge b-ochre">P1</span></div><div class="rect-card-desc">新自动化规则先在 observe 模式试跑验证零误触。</div></div></div>
-            </div>
-            <div class="phase-col" data-step="3">
-              <div class="phase-col-hd" style="background:var(--green-bg);color:var(--green);"><span>Phase 3 · 规模协作</span><span>长期</span></div>
-              <div class="r-card" data-rc="#227349" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>跨通道统一状态</span><span class="badge b-green">规划</span></div><div class="rect-card-desc">Web、IM 与代码仓共享一致的任务上下文与状态。</div></div></div>
-              <div class="r-card" data-rc="#227349" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>多引擎策略路由</span><span class="badge b-green">规划</span></div><div class="rect-card-desc">按任务复杂度与延迟预算自动匹配最优模型。</div></div></div>
-              <div class="r-card" data-rc="#227349" style="flex:1;"><div class="r-card-inner"><div class="rect-card-hd"><span>端到端质量看板</span><span class="badge b-green">规划</span></div><div class="rect-card-desc">追踪成功率、人工介入率与平均修复耗时趋势。</div></div></div>
-            </div>
-          </div>
-        </div>
-        <div class="s-foot"><span>注：路线项为示例结构，制作时请替换为核实后的排期与责任口径</span><span class="foot-right"></span></div>
-      </section>
-
-      <!-- P05 现场 Q&A（4×2 共 8 题） -->
-      <section class="slide" data-slide-id="qa" data-title="05 · 现场答疑（Q&A）" data-auto="true" data-max-step="1" data-note="按数字键 1–8 快速切题；按 E 直接编辑问答并导出离线 HTML。">
-        <div class="s-head">
-          <div class="s-head-top"><h2 class="s-title">现场答疑：八个高频发布追问</h2><span class="s-kicker">数字键 1–8 切题</span></div>
-          <svg class="s-rule-svg" data-rule-color="#603fd6" data-rule-width="1192" viewBox="0 0 1192 10"></svg>
-          <p class="s-sub">点击任一卡片或按键盘 1–8 立即切换回答，按 E 可原地改写后另存为离线文件</p>
-        </div>
-        <div class="s-body" style="gap:16px;justify-content:center;">
-          <div class="qa-grid" id="qaGrid">
-            <button class="qa-btn is-active" data-qa="0"><div class="qa-qtxt">01 · 本次升级最核心的体验变化是什么？</div></button>
-            <button class="qa-btn" data-qa="1"><div class="qa-qtxt">02 · 现有业务接入需要改造哪些接口？</div></button>
-            <button class="qa-btn" data-qa="2"><div class="qa-qtxt">03 · 高危写操作的审批与审计如何保障？</div></button>
-            <button class="qa-btn" data-qa="3"><div class="qa-qtxt">04 · 并发峰值下的延迟与容量表现如何？</div></button>
-            <button class="qa-btn" data-qa="4"><div class="qa-qtxt">05 · 新功能上线前如何灰度验证防回归？</div></button>
-            <button class="qa-btn" data-qa="5"><div class="qa-qtxt">06 · 成本预算和配额控制怎么落地？</div></button>
-            <button class="qa-btn" data-qa="6"><div class="qa-qtxt">07 · 当前版本有哪些已知边界暂不支持？</div></button>
-            <button class="qa-btn" data-qa="7"><div class="qa-qtxt">08 · 接下来两个月最优先交付什么？</div></button>
-          </div>
-          <div class="qa-ans r-card" data-rc="#603fd6">
-            <div class="r-card-inner">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;">
-                <strong id="qaQ" style="font-size:17px;color:var(--purple);"></strong>
-                <span class="code-ref" id="qaRef"></span>
-              </div>
-              <p id="qaA" style="margin:0;font-size:14.5px;color:#272019;line-height:1.72;"></p>
-            </div>
-          </div>
-        </div>
-        <div class="s-foot"><span>快捷键：空格/→ 推进 · R 重播 · C 开关字幕 · E 编辑保存 · F 全屏</span><span class="foot-right"></span></div>
-      </section>
-
+      <!-- SLIDES_END -->
     </div>
 
     <div class="sub-capsule" id="subCapsule"></div>
@@ -404,11 +268,14 @@
     <div class="bar-group">
       <button class="ctrl-btn" id="btnPrevSlide">« 上一页</button>
       <button class="ctrl-btn" id="btnPrevStep">← 上一步</button>
-      <span class="page-ind" id="pgInd">01/05 · 自动播</span>
+      <span class="page-ind" id="pgInd">01/02 · 自动播</span>
       <button class="ctrl-btn primary" id="btnNextStep">下一页 →</button>
       <button class="ctrl-btn" id="btnReplay">重播 (R)</button>
     </div>
     <div class="bar-group">
+      <button class="ctrl-btn" id="btnAutoPlay" title="自动连播全篇（按字数自动留出阅读时间，快捷键 A）">▶ 自动 (A)</button>
+      <button class="ctrl-btn" id="btnPause" title="暂停/继续当前动画（快捷键 P）">⏸ 暂停 (P)</button>
+      <button class="ctrl-btn" id="btnSpeed" title="点击切换动画倍速；快捷键 [ 减速 / ] 加速 / 0 恢复 1x">速度 1x</button>
       <button class="ctrl-btn" id="btnSubToggle">字幕 (C)：关</button>
       <button class="ctrl-btn" id="btnToc">目录 (G)</button>
       <button class="ctrl-btn" id="btnNotes">讲稿 (N)</button>
@@ -423,503 +290,47 @@
 /*DECK_CONFIG_START*/
 window.__DECK_CONFIG__ = {
   style: 'keynote',
-  subtitles: false
+  subtitles: false,
+  speed: 1,
+  pace: 'normal'
 };
 /*DECK_CONFIG_END*/
 
-(function () {
-  var deckRoot = document.getElementById('deckRoot');
-  var stageFrame = document.getElementById('stageFrame');
-  var stageCanvas = document.getElementById('stageCanvas');
-  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
-  var progressFill = document.getElementById('progressFill');
-  var pgInd = document.getElementById('pgInd');
-  var subCapsule = document.getElementById('subCapsule');
-  var btnPrevSlide = document.getElementById('btnPrevSlide');
-  var btnPrevStep = document.getElementById('btnPrevStep');
-  var btnNextStep = document.getElementById('btnNextStep');
-  var btnReplay = document.getElementById('btnReplay');
-  var btnSubToggle = document.getElementById('btnSubToggle');
-  var btnToc = document.getElementById('btnToc');
-  var btnCloseToc = document.getElementById('btnCloseToc');
-  var btnNotes = document.getElementById('btnNotes');
-  var btnEdit = document.getElementById('btnEdit');
-  var btnFull = document.getElementById('btnFull');
-  var tocMask = document.getElementById('tocMask');
-  var tocGrid = document.getElementById('tocGrid');
-  var notesBar = document.getElementById('notesBar');
-  var notesTxt = document.getElementById('notesTxt');
-
-  var qs = new URLSearchParams(window.location.search || '');
-  var subtitlesOn = window.__DECK_CONFIG__ ? Boolean(window.__DECK_CONFIG__.subtitles) : false;
-  if (qs.get('subtitles') === 'off' || qs.get('subtitles') === '0') subtitlesOn = false;
-  if (qs.get('subtitles') === 'on' || qs.get('subtitles') === '1') subtitlesOn = true;
-
-  function applySubtitleMode(on) {
-    subtitlesOn = !!on;
-    window.__DECK_CONFIG__.subtitles = subtitlesOn;
-    deckRoot.classList.toggle('subtitles-on', subtitlesOn);
-    if (btnSubToggle) {
-      btnSubToggle.classList.toggle('active', subtitlesOn);
-      btnSubToggle.textContent = subtitlesOn ? '字幕 (C)：开' : '字幕 (C)：关';
-    }
-  }
-  applySubtitleMode(subtitlesOn);
-
-  function setSub(text) {
-    if (!subCapsule) return;
-    if (!text) { subCapsule.textContent = ''; subCapsule.classList.remove('has-text'); }
-    else { subCapsule.textContent = text; subCapsule.classList.add('has-text'); }
-  }
-  function cueSub(tl, at, text) { tl.call(function () { setSub(text); }, null, at); }
-
-  var curSlide = 0, curStep = 0;
-  var runningTls = [], revealTimers = [];
-  var NS = 'http://www.w3.org/2000/svg';
-
-  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-  function resize() { stageCanvas.style.transform = 'scale(' + ((stageFrame.clientWidth || 1280) / 1280) + ')'; }
-  resize();
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(stageFrame);
-  window.addEventListener('resize', resize);
-
-  function clearTimers() { revealTimers.forEach(function (id) { clearTimeout(id); }); revealTimers = []; }
-  function killTimelines() { clearTimers(); runningTls.forEach(function (t) { try { t.kill(); } catch (e) {} }); runningTls = []; }
-  function makeTl() { var tl = gsap.timeline(); runningTls.push(tl); return tl; }
-
-  function elSvg(tag, attrs, parent) {
-    var n = document.createElementNS(NS, tag);
-    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
-    if (parent) parent.appendChild(n);
-    return n;
-  }
-  function addTxt(svg, x, y, txt, opt) {
-    opt = opt || {};
-    var t = elSvg('text', {
-      x: x, y: y,
-      'text-anchor': opt.anchor || 'start',
-      'font-size': opt.size || 13,
-      'font-weight': opt.weight || 600,
-      fill: opt.fill || '#272019',
-      'font-family': opt.mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : 'inherit'
-    }, svg);
-    t.textContent = txt;
-    return t;
-  }
-  function drawRough(tl, g, start, dur, stag) {
-    g.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect').forEach(function (p, i) {
-      var len = 260;
-      try { if (p.getTotalLength) len = Math.max(10, p.getTotalLength()); } catch (e) {}
-      gsap.set(p, { strokeDasharray: len + 6, strokeDashoffset: len + 6 });
-      tl.to(p, { strokeDashoffset: 0, duration: dur || 0.6, ease: 'power2.out' }, (start || 0) + i * (stag || 0.03));
-    });
-  }
-  function fadeIn(tl, el, at, dur) { gsap.set(el, { opacity: 0 }); tl.to(el, { opacity: 1, duration: dur || 0.42, ease: 'power2.out' }, at || 0); }
-  function roughRect(rc, x, y, w, h, r, opts) {
-    r = Math.min(r || 10, w / 2, h / 2);
-    var d = 'M ' + (x + r) + ' ' + y + ' H ' + (x + w - r) +
-      ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) +
-      ' V ' + (y + h - r) + ' Q ' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) +
-      ' H ' + (x + r) + ' Q ' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) +
-      ' V ' + (y + r) + ' Q ' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Z';
-    return rc.path(d, Object.assign({ roughness: 1.05, bowing: 0.8, strokeWidth: 1.6 }, opts || {}));
-  }
-  function roughArrow(rc, svg, x1, y1, cx, cy, x2, y2, color, tl, at, dur) {
-    var d = 'M ' + x1 + ' ' + y1 + ' Q ' + cx + ' ' + cy + ' ' + x2 + ' ' + y2;
-    var g = rc.path(d, { stroke: color, strokeWidth: 2, roughness: 0.9 });
-    svg.appendChild(g); drawRough(tl, g, at, dur || 0.55, 0.03);
-    var ang = Math.atan2(y2 - cy, x2 - cx), sz = 8;
-    var hd = 'M ' + (x2 - sz * Math.cos(ang - 0.45)) + ' ' + (y2 - sz * Math.sin(ang - 0.45)) +
-      ' L ' + x2 + ' ' + y2 + ' L ' + (x2 - sz * Math.cos(ang + 0.45)) + ' ' + (y2 - sz * Math.sin(ang + 0.45));
-    var hg = rc.path(hd, { stroke: color, strokeWidth: 2, roughness: 0.6 });
-    svg.appendChild(hg); drawRough(tl, hg, (at || 0) + (dur || 0.55) * 0.72, 0.24, 0.02);
-    return [g, hg];
-  }
-  function drawSlideRule(slide, tl) {
-    slide.querySelectorAll('.s-rule-svg').forEach(function (svg) {
-      svg.innerHTML = '';
-      var w = parseInt(svg.getAttribute('data-rule-width') || '1192', 10);
-      var col = svg.getAttribute('data-rule-color') || '#b96d2d';
-      var rc = rough.svg(svg);
-      var g = rc.line(2, 5, w - 2, 5, { stroke: col, strokeWidth: 2.2, roughness: 1.2, bowing: 0.6 });
-      svg.appendChild(g); drawRough(tl, g, 0.06, 0.55, 0.02);
-    });
-  }
-  function ensureHandFrame(card, tl, at) {
-    if (!card || card.offsetWidth < 10) return;
-    var old = card.querySelector('.r-card-svg'); if (old) old.remove();
-    var w = card.offsetWidth, h = card.offsetHeight;
-    var svg = elSvg('svg', { class: 'r-card-svg', viewBox: '0 0 ' + w + ' ' + h });
-    card.insertBefore(svg, card.firstChild);
+/*SLIDE_ANIMATIONS_START*/
+window.SLIDE_ANIMATIONS = {
+  cover: function (slide, step, tl) {
+    if (step !== 1) return;
+    var svg = document.getElementById('svg-cover'); if (!svg) return;
     var rc = rough.svg(svg);
-    var g = roughRect(rc, 2, 2, w - 4, h - 4, 13, { stroke: card.getAttribute('data-rc') || '#5a4f44', strokeWidth: 1.5, roughness: 1.05 });
-    svg.appendChild(g); drawRough(tl, g, at || 0.1, 0.5, 0.02);
-  }
-  function animateCounters(slide, tl) {
-    slide.querySelectorAll('[data-count-int]').forEach(function (el) {
-      var target = parseInt(el.getAttribute('data-count-int'), 10) || 0;
-      var suffix = el.getAttribute('data-suffix') || '';
-      var obj = { v: 0 };
-      tl.to(obj, { v: target, duration: 0.85, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(obj.v) + suffix; } }, 0.12);
-    });
-    slide.querySelectorAll('[data-count-float]').forEach(function (el) {
-      var target = parseFloat(el.getAttribute('data-count-float')) || 0;
-      var suffix = el.getAttribute('data-suffix') || '';
-      var dec = (el.getAttribute('data-count-float').split('.')[1] || '').length;
-      var obj = { v: 0 };
-      tl.to(obj, { v: target, duration: 0.9, ease: 'power2.out', onUpdate: function () { el.textContent = obj.v.toFixed(dec) + suffix; } }, 0.12);
-    });
-  }
-
-  function resetSlide(idx) {
-    killTimelines(); setSub('');
-    var slide = slides[idx];
-    slide.querySelectorAll('[data-step]').forEach(function (el) { el.classList.remove('is-visible'); });
-    slide.querySelectorAll('svg[id]').forEach(function (s) { s.innerHTML = ''; });
-    var tl = makeTl();
-    drawSlideRule(slide, tl);
-    slide.querySelectorAll('.r-card').forEach(function (c, i) { ensureHandFrame(c, tl, 0.08 + i * 0.035); });
-  }
-
-  /* ===== 发布会每页动效字典（按 data-slide-id 路由） ===== */
-  var SLIDE_ANIMATIONS = {
-    cover: function (slide, step, tl) {
-      if (step !== 1) return;
-      var svg = document.getElementById('svg-cover-emblem'); if (!svg) return;
-      var rc = rough.svg(svg);
-      var ring1 = rc.circle(210, 198, 252, { stroke: '#b96d2d', strokeWidth: 2, fill: 'rgba(246,231,208,0.36)', fillStyle: 'hachure', hachureGap: 14 });
-      var ring2 = rc.circle(210, 198, 162, { stroke: '#2563eb', strokeWidth: 1.8, fill: '#fffdf9', fillStyle: 'solid' });
-      svg.appendChild(ring1); svg.appendChild(ring2);
-      drawRough(tl, ring1, 0.15, 0.7); drawRough(tl, ring2, 0.45, 0.6);
-      fadeIn(tl, addTxt(svg, 210, 192, 'KEYNOTE', { anchor: 'middle', size: 22, weight: 900, fill: '#1d4ed8', mono: true }), 0.7);
-      fadeIn(tl, addTxt(svg, 210, 218, '交互原型与路线规划', { anchor: 'middle', size: 13, fill: '#5a4f44' }), 0.82);
-      var badges = [
-        { x: 64, y: 356, t: '实测指标', c: '#2563eb' },
-        { x: 162, y: 356, t: '原型对照', c: '#0e7490' },
-        { x: 260, y: 356, t: '三期路线', c: '#227349' }
-      ];
-      badges.forEach(function (b, i) {
-        var g = elSvg('g', { opacity: 0 }, svg);
-        g.appendChild(roughRect(rc, b.x, b.y, 90, 38, 19, { stroke: b.c, fill: '#fffdf9', fillStyle: 'solid', strokeWidth: 1.5 }));
-        addTxt(g, b.x + 45, b.y + 23, b.t, { anchor: 'middle', size: 12, weight: 700, fill: b.c });
-        fadeIn(tl, g, 0.95 + i * 0.14, 0.35);
-      });
-    },
-    metrics: function (slide, step, tl) {
-      if (step !== 1) return;
-      animateCounters(slide, tl);
-      var svg = document.getElementById('svg-p02-chart'); if (!svg) return;
-      var rc = rough.svg(svg);
-      var axisX = rc.line(66, 206, 1080, 206, { stroke: '#5a4f44', strokeWidth: 1.6 });
-      var axisY = rc.line(66, 28, 66, 206, { stroke: '#5a4f44', strokeWidth: 1.6 });
-      svg.appendChild(axisX); svg.appendChild(axisY);
-      drawRough(tl, axisX, 0.12, 0.45); drawRough(tl, axisY, 0.12, 0.45);
-      fadeIn(tl, addTxt(svg, 78, 26, '周调用趋势（示例曲线，制作时替换真实序列）', { size: 12.5, weight: 700, fill: '#5a4f44' }), 0.25);
-
-      var pts = [[120, 174], [280, 152], [440, 134], [600, 110], [760, 82], [920, 66], [1040, 48]];
-      var labels = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7'];
-      var curve = rc.linearPath(pts, { stroke: '#2563eb', strokeWidth: 2.6, roughness: 0.9 });
-      svg.appendChild(curve); drawRough(tl, curve, 0.35, 0.9, 0.04);
-      pts.forEach(function (pt, i) {
-        var dot = rc.circle(pt[0], pt[1], 11, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid', strokeWidth: 1.8 });
-        svg.appendChild(dot); drawRough(tl, dot, 0.5 + i * 0.1, 0.25);
-        fadeIn(tl, addTxt(svg, pt[0], 228, labels[i], { anchor: 'middle', size: 12, fill: '#5a4f44', mono: true }), 0.4 + i * 0.08);
-      });
-    },
-    prototype: function (slide, step, tl) {
-      if (step === 2) {
-        var svg = document.getElementById('svg-p03-arrow'); if (!svg) return;
-        svg.innerHTML = '';
-        var rc = rough.svg(svg);
-        roughArrow(rc, svg, 4, 60, 25, 52, 46, 60, '#2563eb', tl, 0.06, 0.45);
-        fadeIn(tl, addTxt(svg, 25, 42, '升级', { anchor: 'middle', size: 11.5, weight: 800, fill: '#1d4ed8' }), 0.2);
-      }
-    },
-    roadmap: function (slide, step, tl) {
-      var svg = document.getElementById('svg-p04-timeline'); if (!svg) return;
-      if (step === 1) {
-        svg.innerHTML = '';
-        var rc = rough.svg(svg);
-        roughArrow(rc, svg, 16, 22, 592, 16, 1166, 22, '#227349', tl, 0.08, 0.7);
-      }
-    },
-    qa: function (slide, step, tl) { if (step === 1) cueSub(tl, 0.1, ''); }
-  };
-
-  function revealStepEls(idx, step) {
-    slides[idx].querySelectorAll('[data-step]').forEach(function (el) {
-      var st = parseInt(el.getAttribute('data-step'), 10) || 1;
-      if (st <= step) el.classList.add('is-visible');
-    });
-  }
-  function runStep(idx, step) {
-    revealStepEls(idx, step);
-    var slide = slides[idx], tl = makeTl(), sid = slide.getAttribute('data-slide-id');
-    if (sid && typeof SLIDE_ANIMATIONS[sid] === 'function') SLIDE_ANIMATIONS[sid](slide, step, tl);
-  }
-  function finishAnimations() {
-    clearTimers();
-    slides[curSlide].querySelectorAll('[data-step]').forEach(function (el) { el.classList.add('is-visible'); });
-    runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} });
-  }
-  function isAutoSlide(idx) { return slides[idx].getAttribute('data-auto') === 'true'; }
-  function getMaxStep(idx) { return parseInt(slides[idx].getAttribute('data-max-step') || '1', 10); }
-
-  function updateChrome() {
-    var maxS = getMaxStep(curSlide), autoS = isAutoSlide(curSlide);
-    progressFill.style.width = (((curSlide + (curStep / Math.max(1, maxS))) / slides.length) * 100) + '%';
-    pgInd.textContent = pad2(curSlide + 1) + '/' + pad2(slides.length) + (autoS ? ' · 自动播' : (' · 步 ' + curStep + '/' + maxS));
-    btnPrevSlide.disabled = curSlide === 0;
-    btnPrevStep.disabled = (curSlide === 0 && curStep <= 1);
-    btnNextStep.disabled = (curSlide === slides.length - 1 && curStep >= maxS);
-    btnNextStep.textContent = (curStep < maxS) ? '下一步 →' : (curSlide < slides.length - 1 ? '下一页 →' : '已到末页');
-    notesTxt.textContent = slides[curSlide].getAttribute('data-note') || '';
-    var fr = slides[curSlide].querySelector('.foot-right');
-    if (fr) {
-      var dots = '';
-      if (!autoS && maxS > 1) {
-        dots = '<span class="step-dots">';
-        for (var k = 1; k <= maxS; k++) dots += '<span class="step-dot ' + (k < curStep ? 'is-done' : (k === curStep ? 'is-curr' : '')) + '"></span>';
-        dots += '</span>';
-      }
-      fr.innerHTML = dots + pad2(curSlide + 1) + ' / ' + pad2(slides.length);
+    var ring1 = rc.circle(210, 200, 240, { stroke: '#b96d2d', strokeWidth: 2, fill: 'rgba(246,231,208,0.36)', fillStyle: 'hachure', hachureGap: 14 });
+    var ring2 = rc.circle(210, 200, 152, { stroke: '#2563eb', strokeWidth: 1.8, fill: '#fffdf9', fillStyle: 'solid' });
+    svg.appendChild(ring1); svg.appendChild(ring2);
+    drawRough(tl, ring1, 0.15, 0.7); drawRough(tl, ring2, 0.45, 0.6);
+    fadeIn(tl, addTxt(svg, 210, 196, 'KEYNOTE', { anchor: 'middle', size: 22, weight: 900, fill: '#1d4ed8', mono: true }), 0.68);
+    fadeIn(tl, addTxt(svg, 210, 222, '替换为产品或主题徽章', { anchor: 'middle', size: 13, fill: '#5a4f44' }), 0.8);
+  },
+  highlight_01: function (slide, step, tl) {
+    var svg = document.getElementById('svg-highlight-01'); if (!svg) return;
+    var rc = rough.svg(svg);
+    if (step === 1) {
+      svg.innerHTML = '';
+      var a = roughRect(rc, 90, 96, 360, 196, 12, { stroke: '#b96d2d', fill: '#f6e7d0', fillStyle: 'solid', strokeWidth: 1.7 });
+      svg.appendChild(a); drawRough(tl, a, 0.12, 0.55);
+      fadeIn(tl, addTxt(svg, 270, 186, 'Step 1 · 痛点 / 基准状态', { anchor: 'middle', size: 18, weight: 800, fill: '#8c4d18' }), 0.35);
+      fadeIn(tl, addTxt(svg, 270, 218, '替换为真实场景指标或原型', { anchor: 'middle', size: 13, fill: '#5a4f44' }), 0.5);
     }
-    document.querySelectorAll('.toc-card').forEach(function (c, i) { c.classList.toggle('is-curr', i === curSlide); });
-  }
-
-  function enterSlide(idx, revealAll) {
-    if (idx < 0) idx = 0; if (idx >= slides.length) idx = slides.length - 1;
-    curSlide = idx; curStep = 0;
-    slides.forEach(function (s, i) { s.classList.toggle('active', i === curSlide); });
-    resetSlide(curSlide);
-    if (revealAll) {
-      var m = getMaxStep(curSlide);
-      for (var s = 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
-      finishAnimations(); updateChrome();
-    } else {
-      curStep = 1; runStep(curSlide, 1); updateChrome();
+    if (step === 2) {
+      roughArrow(rc, svg, 466, 194, 560, 174, 654, 194, '#2563eb', tl, 0.1, 0.55);
+      var b = roughRect(rc, 670, 96, 360, 196, 12, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid', strokeWidth: 1.7 });
+      svg.appendChild(b); drawRough(tl, b, 0.35, 0.55);
+      fadeIn(tl, addTxt(svg, 850, 186, 'Step 2 · 升级结果 / 交付价值', { anchor: 'middle', size: 18, weight: 800, fill: '#1d4ed8' }), 0.6);
+      fadeIn(tl, addTxt(svg, 850, 218, '按需展开数据趋势、路线图或收尾页', { anchor: 'middle', size: 13, fill: '#5a4f44' }), 0.75);
     }
   }
-  function nextStep() {
-    clearTimers();
-    var maxS = getMaxStep(curSlide);
-    if (curStep < maxS) { curStep++; runningTls.forEach(function (t) { try { t.progress(1); } catch (e) {} }); runStep(curSlide, curStep); updateChrome(); }
-    else if (curSlide < slides.length - 1) enterSlide(curSlide + 1, false);
-  }
-  function prevStep() {
-    clearTimers();
-    if (curStep > 1 && !isAutoSlide(curSlide)) {
-      var target = curStep - 1; resetSlide(curSlide); curStep = 0;
-      for (var s = 1; s <= target; s++) { curStep = s; runStep(curSlide, s); finishAnimations(); }
-      updateChrome();
-    } else if (curSlide > 0) enterSlide(curSlide - 1, true);
-  }
-  function revealRestOfSlide() {
-    var m = getMaxStep(curSlide);
-    for (var s = curStep + 1; s <= m; s++) { curStep = s; runStep(curSlide, s); }
-    finishAnimations(); updateChrome();
-  }
+};
+/*SLIDE_ANIMATIONS_END*/
 
-  slides.forEach(function (s, i) {
-    var b = document.createElement('button');
-    b.className = 'toc-card' + (i === 0 ? ' is-curr' : '');
-    b.innerHTML = '<div style="font-size:11px;color:#f3b574;font-weight:700;">SLIDE ' + pad2(i + 1) + '</div><div style="font-size:12.5px;font-weight:700;margin-top:4px;">' + (s.getAttribute('data-title') || '') + '</div>';
-    b.addEventListener('click', function () { tocMask.classList.remove('is-open'); enterSlide(i, false); });
-    tocGrid.appendChild(b);
-  });
-
-  var activeQaIdx = 0;
-  /*QA_DATA_START*/
-  var qaData = [
-    { q: '本次升级最核心的体验变化是什么？', ref: '产品价值', a: '在此填写第 1 条发布会问答，按 E 键可直接改写并导出单文件离线 HTML。' },
-    { q: '现有业务接入需要改造哪些接口？', ref: '兼容性说明', a: '在此填写第 2 条发布会问答。' },
-    { q: '高危写操作的审批与审计如何保障？', ref: '安全治理', a: '在此填写第 3 条发布会问答。' },
-    { q: '并发峰值下的延迟与容量表现如何？', ref: '性能基线', a: '在此填写第 4 条发布会问答。' },
-    { q: '新功能上线前如何灰度验证防回归？', ref: '质量门禁', a: '在此填写第 5 条发布会问答。' },
-    { q: '成本预算和配额控制怎么落地？', ref: '配额策略', a: '在此填写第 6 条发布会问答。' },
-    { q: '当前版本有哪些已知边界暂不支持？', ref: '已知限制', a: '在此填写第 7 条发布会问答。' },
-    { q: '接下来两个月最优先交付什么？', ref: '近期排期', a: '在此填写第 8 条发布会问答。' }
-  ];
-  /*QA_DATA_END*/
-  var qaQ = document.getElementById('qaQ'), qaRef = document.getElementById('qaRef'), qaA = document.getElementById('qaA');
-  var qaBtns = document.querySelectorAll('#qaGrid .qa-btn');
-  function showQa(i) {
-    if (i < 0 || i >= qaData.length) return;
-    activeQaIdx = i;
-    qaBtns.forEach(function (b, idx) { b.classList.toggle('is-active', idx === i); });
-    if (qaQ) qaQ.textContent = qaData[i].q;
-    if (qaRef) qaRef.textContent = qaData[i].ref;
-    if (qaA) qaA.textContent = qaData[i].a;
-  }
-  qaBtns.forEach(function (b) { b.addEventListener('click', function () { showQa(parseInt(b.getAttribute('data-qa'), 10)); }); });
-  if (qaData.length) showQa(0);
-
-  var ebImgBtn = document.getElementById('ebImgBtn'), ebSaveBtn = document.getElementById('ebSaveBtn'), ebExitBtn = document.getElementById('ebExitBtn'), ebImgInput = document.getElementById('ebImgInput');
-  var isEditing = false, selectedImgSlot = null;
-  var EDITABLE_SELECTOR = ['.slide h1', '.slide h2', '.slide .s-sub', '.slide .s-kicker', '.slide .rect-card-hd span', '.slide .rect-card-desc', '.slide .num-big', '.slide .ba-head span', '.slide .msg-bubble', '.slide .queue-item span', '.slide .s-foot > span:first-child', '.slide .qa-qtxt', '#qaQ', '#qaRef', '#qaA', '#notesTxt', '#subCapsule'].join(', ');
-
-  function syncActiveEditData() {
-    if (qaData[activeQaIdx]) {
-      if (qaQ) {
-        qaData[activeQaIdx].q = qaQ.textContent.trim();
-        var activeBtnTxt = qaBtns[activeQaIdx] && qaBtns[activeQaIdx].querySelector('.qa-qtxt');
-        if (activeBtnTxt && document.activeElement === qaQ) activeBtnTxt.textContent = qaData[activeQaIdx].q;
-      }
-      if (qaRef) qaData[activeQaIdx].ref = qaRef.textContent.trim();
-      if (qaA) qaData[activeQaIdx].a = qaA.textContent.trim();
-    }
-    qaBtns.forEach(function (btn, idx) {
-      var qt = btn.querySelector('.qa-qtxt');
-      if (qt && qaData[idx] && document.activeElement === qt) { qaData[idx].q = qt.textContent.trim(); if (idx === activeQaIdx && qaQ) qaQ.textContent = qaData[idx].q; }
-    });
-    if (notesTxt && slides[curSlide]) slides[curSlide].setAttribute('data-note', notesTxt.textContent.trim());
-  }
-  function setEditableState(on) {
-    document.querySelectorAll(EDITABLE_SELECTOR).forEach(function (el) {
-      if (on) { el.setAttribute('contenteditable', 'true'); el.setAttribute('spellcheck', 'false'); }
-      else { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); }
-    });
-  }
-  function selectImgSlot(slot) {
-    if (selectedImgSlot) selectedImgSlot.classList.remove('img-slot-selected');
-    selectedImgSlot = slot;
-    if (selectedImgSlot) selectedImgSlot.classList.add('img-slot-selected');
-  }
-  function applyImageToSlot(slot, dataUrl) {
-    if (!slot || !dataUrl) return;
-    if (!slot.getAttribute('data-orig-html')) slot.setAttribute('data-orig-html', slot.innerHTML);
-    slot.innerHTML = '<div class="custom-img-overlay"><img src="' + dataUrl + '" alt="自定义截图" /><button class="custom-img-remove" type="button" data-remove-img="1">恢复原内容</button></div>';
-    var rm = slot.querySelector('[data-remove-img="1"]');
-    if (rm) rm.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      var orig = slot.getAttribute('data-orig-html');
-      if (orig !== null) { slot.innerHTML = orig; slot.removeAttribute('data-orig-html'); if (isEditing) setEditableState(true); }
-    });
-  }
-  function toggleEditMode(force) {
-    var next = (typeof force === 'boolean') ? force : !isEditing;
-    if (next === isEditing) return;
-    if (next) {
-      revealRestOfSlide(); isEditing = true;
-      deckRoot.classList.add('is-editing');
-      if (btnEdit) { btnEdit.classList.add('active'); btnEdit.textContent = '✓ 编辑中 (E)'; }
-      setEditableState(true); selectImgSlot(slides[curSlide].querySelector('.ba-body, .r-card') || null);
-    } else {
-      syncActiveEditData(); isEditing = false;
-      deckRoot.classList.remove('is-editing');
-      if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✎ 编辑 (E)'; }
-      setEditableState(false); selectImgSlot(null);
-    }
-  }
-  function exportEditedHtml() {
-    syncActiveEditData();
-    var wasEditing = isEditing; if (wasEditing) toggleEditMode(false);
-    var clone = document.documentElement.cloneNode(true);
-    var cRoot = clone.querySelector('#deckRoot'); if (cRoot) cRoot.classList.remove('is-editing');
-    clone.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); });
-    clone.querySelectorAll('.img-slot-selected').forEach(function (el) { el.classList.remove('img-slot-selected'); });
-    clone.querySelectorAll('.r-card-svg').forEach(function (el) { el.remove(); });
-    clone.querySelectorAll('svg[id], .s-rule-svg').forEach(function (el) { el.innerHTML = ''; });
-    clone.querySelectorAll('[data-step]').forEach(function (el) { el.classList.remove('is-visible'); });
-    clone.querySelectorAll('.slide').forEach(function (s, idx) { s.classList.toggle('active', idx === 0); });
-    var cTocGrid = clone.querySelector('#tocGrid'); if (cTocGrid) cTocGrid.innerHTML = '';
-    var cTocMask = clone.querySelector('#tocMask'); if (cTocMask) cTocMask.classList.remove('is-open');
-    var cSub = clone.querySelector('#subCapsule'); if (cSub) { cSub.textContent = ''; cSub.classList.remove('has-text'); }
-
-    var serialized = '<!DOCTYPE html>\n' + clone.outerHTML;
-    var cfgRepl = '/*DECK_CONFIG_START*/\nwindow.__DECK_CONFIG__ = ' + JSON.stringify({ style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'keynote', subtitles: subtitlesOn }, null, 2) + ';\n/*DECK_CONFIG_END*/';
-    serialized = serialized.replace(/\/\*DECK_CONFIG_START\*\/[\s\S]*?\/\*DECK_CONFIG_END\*\//, function () { return cfgRepl; });
-    var qaRepl = '/*QA_DATA_START*/\n  var qaData = ' + JSON.stringify(qaData, null, 2) + ';\n  /*QA_DATA_END*/';
-    serialized = serialized.replace(/\/\*QA_DATA_START\*\/[\s\S]*?\/\*QA_DATA_END\*\//, function () { return qaRepl; });
-
-    var blob = new Blob([serialized], { type: 'text/html;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a'); a.href = url; a.download = (document.title || 'keynote-deck').replace(/\s+/g, '-') + '-edited.html';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-    if (wasEditing) toggleEditMode(true);
-    return serialized;
-  }
-
-  stageCanvas.addEventListener('click', function (e) { if (!isEditing) return; var slot = e.target.closest('.ba-body, .r-card'); if (slot) selectImgSlot(slot); });
-  stageCanvas.addEventListener('dragover', function (e) { if (!isEditing) return; var slot = e.target.closest('.ba-body, .r-card'); if (slot) { e.preventDefault(); selectImgSlot(slot); } });
-  stageCanvas.addEventListener('drop', function (e) {
-    if (!isEditing) return;
-    var slot = e.target.closest('.ba-body, .r-card') || selectedImgSlot;
-    if (!slot || !e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
-    var file = e.dataTransfer.files[0]; if (!file.type || file.type.indexOf('image/') !== 0) return;
-    e.preventDefault();
-    var reader = new FileReader(); reader.onload = function () { applyImageToSlot(slot, reader.result); }; reader.readAsDataURL(file);
-  });
-  document.addEventListener('paste', function (e) {
-    if (!isEditing || !selectedImgSlot || !e.clipboardData) return;
-    var items = e.clipboardData.items || [];
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].type && items[i].type.indexOf('image/') === 0) {
-        e.preventDefault();
-        var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(items[i].getAsFile());
-        return;
-      }
-    }
-  });
-  [qaQ, qaRef, qaA, notesTxt].forEach(function (el) { if (el) el.addEventListener('input', syncActiveEditData); });
-  qaBtns.forEach(function (btn) { var qt = btn.querySelector('.qa-qtxt'); if (qt) qt.addEventListener('input', syncActiveEditData); });
-
-  btnPrevSlide.addEventListener('click', function () { enterSlide(curSlide - 1, false); });
-  btnPrevStep.addEventListener('click', prevStep);
-  btnNextStep.addEventListener('click', nextStep);
-  btnReplay.addEventListener('click', function () { enterSlide(curSlide, false); });
-  if (btnSubToggle) btnSubToggle.addEventListener('click', function () { applySubtitleMode(!subtitlesOn); });
-  btnToc.addEventListener('click', function () { tocMask.classList.toggle('is-open'); });
-  btnCloseToc.addEventListener('click', function () { tocMask.classList.remove('is-open'); });
-  btnNotes.addEventListener('click', function () { notesBar.classList.toggle('is-open'); btnNotes.classList.toggle('active', notesBar.classList.contains('is-open')); });
-  if (btnEdit) btnEdit.addEventListener('click', function () { toggleEditMode(); });
-  if (ebExitBtn) ebExitBtn.addEventListener('click', function () { toggleEditMode(false); });
-  if (ebSaveBtn) ebSaveBtn.addEventListener('click', function () { exportEditedHtml(); });
-  if (ebImgBtn && ebImgInput) {
-    ebImgBtn.addEventListener('click', function () {
-      if (!selectedImgSlot) selectImgSlot(slides[curSlide].querySelector('.ba-body, .r-card'));
-      ebImgInput.value = ''; ebImgInput.click();
-    });
-    ebImgInput.addEventListener('change', function () {
-      var file = ebImgInput.files && ebImgInput.files[0]; if (!file || !selectedImgSlot) return;
-      var reader = new FileReader(); reader.onload = function () { applyImageToSlot(selectedImgSlot, reader.result); }; reader.readAsDataURL(file);
-    });
-  }
-  btnFull.addEventListener('click', function () {
-    if (!document.fullscreenElement) { if (deckRoot.requestFullscreen) deckRoot.requestFullscreen(); }
-    else { if (document.exitFullscreen) document.exitFullscreen(); }
-  });
-  document.addEventListener('fullscreenchange', function () { setTimeout(resize, 60); btnFull.textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏 (F)'; });
-
-  document.addEventListener('keydown', function (e) {
-    var activeTag = document.activeElement && document.activeElement.tagName;
-    var inEditable = isEditing && document.activeElement && (document.activeElement.isContentEditable || activeTag === 'INPUT' || activeTag === 'TEXTAREA');
-    if (e.key === 'Escape') { if (isEditing) { toggleEditMode(false); return; } tocMask.classList.remove('is-open'); return; }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S') && isEditing) { e.preventDefault(); exportEditedHtml(); return; }
-    if (inEditable) return;
-    if (curSlide === slides.length - 1 && e.key >= '1' && e.key <= '9') { var qi = parseInt(e.key, 10) - 1; if (qi < qaData.length) { showQa(qi); return; } }
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); tocMask.classList.remove('is-open'); nextStep(); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); tocMask.classList.remove('is-open'); prevStep(); }
-    else if (e.key === 'PageDown') { e.preventDefault(); enterSlide(curSlide + 1, false); }
-    else if (e.key === 'PageUp') { e.preventDefault(); enterSlide(curSlide - 1, false); }
-    else if (e.key === 'c' || e.key === 'C') { applySubtitleMode(!subtitlesOn); }
-    else if (e.key === 'e' || e.key === 'E') { e.preventDefault(); toggleEditMode(); }
-    else if (e.key === 'r' || e.key === 'R') { enterSlide(curSlide, false); }
-    else if (e.key === 'g' || e.key === 'G') { tocMask.classList.toggle('is-open'); }
-    else if (e.key === 'n' || e.key === 'N') { btnNotes.click(); }
-    else if (e.key === 'f' || e.key === 'F') { btnFull.click(); }
-  });
-
-  window.__API__ = {
-    enterSlide: enterSlide, nextStep: nextStep, prevStep: prevStep, revealRestOfSlide: revealRestOfSlide,
-    finishAnimations: finishAnimations, setSubtitles: applySubtitleMode,
-    showQa: showQa, toggleEditMode: toggleEditMode, exportEditedHtml: exportEditedHtml,
-    getState: function () { return { style: (window.__DECK_CONFIG__ && window.__DECK_CONFIG__.style) || 'keynote', slide: curSlide, step: curStep, maxStep: getMaxStep(curSlide), auto: isAutoSlide(curSlide), total: slides.length, qaCount: qaData.length, subtitles: subtitlesOn }; }
-  };
-
-  enterSlide(0, false);
-})();
+window.__EZ_DECK_BOOT__ && window.__EZ_DECK_BOOT__();
 </script>
 </body>
 </html>
