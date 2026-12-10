@@ -1,25 +1,43 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { loadPlaywright } from './env-detect.mjs';
 
 function parseArgs(argv) {
   const opts = {
     positional: [],
     outDir: null,
+    reportPath: null,
+    allSteps: false,
+    sheet: true,
+    summary: true,
+    verbose: false,
+    theme: null,
     playwrightFrom: null,
     offline: false,
-    waitMs: 650,
+    waitMs: 550,
     skipEditorCheck: false,
     skipControlsCheck: false,
     skipSvgCheck: false
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--out-dir') opts.outDir = argv[++i];
+    if (a === '--out-dir' || a === '--out') opts.outDir = argv[++i];
+    else if (a.startsWith('--out-dir=')) opts.outDir = a.slice('--out-dir='.length);
+    else if (a.startsWith('--out=')) opts.outDir = a.slice('--out='.length);
+    else if (a === '--report') opts.reportPath = argv[++i];
+    else if (a.startsWith('--report=')) opts.reportPath = a.slice('--report='.length);
+    else if (a === '--theme') opts.theme = argv[++i];
+    else if (a.startsWith('--theme=')) opts.theme = a.slice('--theme='.length);
+    else if (a === '--all-steps') opts.allSteps = true;
+    else if (a === '--no-sheet') opts.sheet = false;
+    else if (a === '--sheet') opts.sheet = true;
+    else if (a === '--summary') { opts.summary = true; opts.verbose = false; }
+    else if (a === '--verbose' || a === '--full-json') { opts.verbose = true; opts.summary = false; }
     else if (a === '--playwright-from') opts.playwrightFrom = argv[++i];
-    else if (a === '--wait-ms') opts.waitMs = parseInt(argv[++i], 10) || 650;
+    else if (a.startsWith('--playwright-from=')) opts.playwrightFrom = a.slice('--playwright-from='.length);
+    else if (a === '--wait-ms') opts.waitMs = parseInt(argv[++i], 10) || 550;
     else if (a === '--offline') opts.offline = true;
     else if (a === '--skip-editor-check') opts.skipEditorCheck = true;
     else if (a === '--skip-controls-check') opts.skipControlsCheck = true;
@@ -27,51 +45,6 @@ function parseArgs(argv) {
     else if (!a.startsWith('--')) opts.positional.push(a);
   }
   return opts;
-}
-
-function loadPlaywright(fromArg) {
-  const pkgNames = ['playwright', 'playwright-core'];
-  const candidates = [fromArg, process.env.PLAYWRIGHT_PACKAGE_JSON].filter(Boolean);
-  let dir = process.cwd();
-  for (let i = 0; i < 8; i++) {
-    candidates.push(path.join(dir, 'package.json'));
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-
-  for (const cand of candidates) {
-    try {
-      const target = fs.existsSync(cand) && fs.statSync(cand).isDirectory() ? path.join(cand, 'package.json') : cand;
-      if (!fs.existsSync(target)) continue;
-      const req = createRequire(target);
-      for (const pkg of pkgNames) {
-        try { return req(pkg); } catch {}
-      }
-    } catch {}
-  }
-
-  const selfReq = createRequire(import.meta.url);
-  for (const pkg of pkgNames) {
-    try { return selfReq(pkg); } catch {}
-  }
-
-  const globalDirs = [
-    ...(process.env.NODE_PATH ? process.env.NODE_PATH.split(path.delimiter) : []),
-    '/usr/lib/node_modules',
-    '/usr/local/lib/node_modules',
-    '/opt/homebrew/lib/node_modules'
-  ].filter(Boolean);
-  for (const gDir of globalDirs) {
-    for (const pkg of pkgNames) {
-      const pkgDir = path.join(gDir, pkg);
-      if (!fs.existsSync(pkgDir)) continue;
-      try { return selfReq(pkgDir); } catch {}
-    }
-  }
-
-  console.error('Could not resolve "playwright" or "playwright-core". Pass --playwright-from /path/to/package.json, set PLAYWRIGHT_PACKAGE_JSON, or run `npm i -D playwright`.');
-  process.exit(2);
 }
 
 function detectCss100vh(html) {
@@ -86,22 +59,39 @@ function detectCss100vh(html) {
   return false;
 }
 
+function detectDetachedGsap(html) {
+  const m = html.match(/\/\*SLIDE_ANIMATIONS_START\*\/([\s\S]*?)\/\*SLIDE_ANIMATIONS_END\*\//);
+  if (!m) return [];
+  const block = m[1];
+  const warnings = [];
+  const lines = block.split('\n');
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('//')) return;
+    if (/\bgsap\.(to|from|fromTo|timeline)\s*\(/.test(trimmed)) {
+      warnings.push({ line: idx + 1, snippet: trimmed.slice(0, 88) });
+    }
+  });
+  return warnings;
+}
+
 const opts = parseArgs(process.argv.slice(2));
 const htmlArg = opts.positional[0];
 if (!htmlArg) {
-  console.error('Usage: node audit-deck.mjs <deck.html> [--out-dir <frames-dir>] [--playwright-from <package.json>] [--offline] [--wait-ms 650] [--skip-editor-check] [--skip-controls-check] [--skip-svg-check]');
+  console.error('Usage: node audit-deck.mjs <deck.html> [--out-dir <frames-dir>] [--all-steps] [--no-sheet] [--report <audit.json>] [--verbose] [--theme noir|ink|mint|swiss|slate] [--playwright-from <package.json>] [--offline] [--wait-ms 550]');
   process.exit(1);
 }
 
 const htmlPath = path.resolve(htmlArg);
 const rawHtml = fs.readFileSync(htmlPath, 'utf8');
 const has100vh = detectCss100vh(rawHtml);
+const detachedGsapWarnings = detectDetachedGsap(rawHtml);
 const hasExternalRuntime = /<script[^>]+data-vendor="deck-runtime"[^>]+src=/i.test(rawHtml);
 const isOfflineInlined = rawHtml.includes('data-vendor="roughjs"') && rawHtml.includes('data-vendor="gsap"') && !hasExternalRuntime;
 
 if (opts.outDir) fs.mkdirSync(path.resolve(opts.outDir), { recursive: true });
 
-const { chromium } = loadPlaywright(opts.playwrightFrom);
+const { chromium } = loadPlaywright(opts.playwrightFrom, import.meta.url);
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
   viewport: { width: 1280, height: 720 },
@@ -114,7 +104,9 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
 
-await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'domcontentloaded' });
+const gotoUrlObj = pathToFileURL(htmlPath);
+if (opts.theme) gotoUrlObj.searchParams.set('theme', opts.theme);
+await page.goto(gotoUrlObj.href, { waitUntil: 'domcontentloaded' });
 await page.addStyleTag({
   content: `
     :root { --foreground: #ffffff !important; --background: #141414 !important; }
@@ -125,18 +117,34 @@ await page.addStyleTag({
   `
 });
 await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-await page.waitForTimeout(500);
+await page.waitForTimeout(450);
 
-const total = await page.evaluate(() => (window.__API__ ? window.__API__.getState().total : document.querySelectorAll('.slide').length));
+const deckInitState = await page.evaluate(() => {
+  const st = window.__API__ ? window.__API__.getState() : null;
+  const root = document.getElementById('deckRoot');
+  const t = (st && st.theme) || (root && root.getAttribute('data-theme')) || 'default';
+  const dark = Boolean((st && st.dark) || t === 'noir');
+  return { total: (st && st.total) || document.querySelectorAll('.slide').length, theme: t, dark };
+});
+const total = deckInitState.total;
+const activeTheme = deckInitState.theme;
+const isDarkDeck = deckInitState.dark;
+const capturedFrames = [];
 const slidesReport = [];
 const whiteButtonIssues = [];
 const svgTextOverlaps = [];
 const svgDomOverlaps = [];
 const svgPathTextCollisions = [];
+const svgShapeTextCollisions = [];
 const svgTextClips = [];
 const subtitleCollisions = [];
 const lowContrastIssues = [];
 const coverIssues = [];
+const stepLeakIssues = [];
+const stepFlashWarnings = [];
+const deadGroupWarnings = [];
+const tinyFontWarnings = [];
+const staticSlideWarnings = [];
 const narrationWarnings = [];
 
 function isTooLightColor(rgbStr) {
@@ -145,69 +153,55 @@ function isTooLightColor(rgbStr) {
   return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) > 210;
 }
 
-for (let i = 0; i < total; i++) {
-  await page.evaluate((idx) => {
-    if (window.__API__) {
-      window.__API__.enterSlide(idx, false);
-      const st = window.__API__.getState();
-      for (let s = st.step; s < st.maxStep; s++) window.__API__.nextStep();
-      if (typeof window.__API__.finishAnimations === 'function') {
-        window.__API__.finishAnimations();
-      } else if (window.gsap && window.gsap.globalTimeline) {
-        window.gsap.globalTimeline.getChildren(true, true, true).forEach((t) => {
-          try { t.progress(1); } catch {}
-        });
-      }
-    }
-  }, i);
-  // 等待 CSS transition（如 [data-step].is-visible）完整落稳，确保截取绝对终态
-  await page.waitForTimeout(opts.waitMs);
-
-  const metrics = await page.evaluate((idx) => {
-    const slide = document.querySelectorAll('.slide')[idx];
+async function measureStepState(idx, stepNum, isFinalStep) {
+  return await page.evaluate(({ idx: slideIdx, stepNum: curS, isFinalStep: finalCheck }) => {
+    const slide = document.querySelectorAll('.slide')[slideIdx];
     const body = slide ? slide.querySelector('.s-body') : null;
     const sOverflowY = slide ? Math.max(0, slide.scrollHeight - slide.clientHeight) : 0;
     const sOverflowX = slide ? Math.max(0, slide.scrollWidth - slide.clientWidth) : 0;
     const bOverflowY = body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0;
     const bOverflowX = body ? Math.max(0, body.scrollWidth - body.clientWidth) : 0;
     const hiddenSteps = slide ? slide.querySelectorAll('[data-step]:not(.is-visible)').length : 0;
-    const svgPaths = slide ? slide.querySelectorAll('svg path, svg line, svg circle').length : 0;
+    const svgPaths = slide ? slide.querySelectorAll('svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) path, svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) line, svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) circle, svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) rect').length : 0;
     const interactiveCount = (window.__API__ && typeof window.__API__.getInteractiveItems === 'function')
       ? window.__API__.getInteractiveItems().count
       : (slide ? slide.querySelectorAll('[data-deck-item], #qaGrid .qa-btn, .qa-grid .qa-btn').length : 0);
 
     const btnChecks = [];
-    if (slide) {
-      slide.querySelectorAll('button').forEach((btn) => {
-        const cs = getComputedStyle(btn);
-        const txtTarget = btn.querySelector('.qa-qtxt') || btn;
-        const tcs = getComputedStyle(txtTarget);
-        btnChecks.push({ text: (btn.textContent || '').trim().slice(0, 24), color: tcs.color, bg: cs.backgroundColor });
-      });
-    }
-
-    // SVG 文本几何巡检：同页碰撞、跨层 SVG-DOM 碰撞、画布/视口裁切、底部字幕区遮挡、弱对比度与封面核查
     const svgOverlaps = [];
     const domOverlaps = [];
     const pathHits = [];
+    const shapeHits = [];
     const svgClips = [];
     const subHits = [];
     const contrastHits = [];
     const coverHits = [];
     const narWarn = [];
+    const deadGroups = [];
+    const tinyFonts = [];
+    let fingerprint = '';
 
     if (slide) {
+      if (finalCheck) {
+        slide.querySelectorAll('button').forEach((btn) => {
+          const cs = getComputedStyle(btn);
+          const txtTarget = btn.querySelector('.qa-qtxt') || btn;
+          const tcs = getComputedStyle(txtTarget);
+          btnChecks.push({ text: (btn.textContent || '').trim().slice(0, 24), color: tcs.color, bg: cs.backgroundColor });
+        });
+      }
+
       const slideRect = slide.getBoundingClientRect();
       const deckRoot = document.getElementById('deckRoot');
       const subtitlesOn = Boolean(deckRoot && deckRoot.classList.contains('subtitles-on'));
       const subEl = document.getElementById('subCapsule');
       let subBox = null;
       if (subtitlesOn) {
-        // 取实际字幕胶囊与默认居中安全区（适配逐句同步字幕宽度）的并集
+        // 双行模拟安全区（bottom: 52px 向上覆盖双行 ~60px，严守在正常 .s-foot 之上）
         const safeBox = {
-          left: slideRect.left + 220,
-          right: slideRect.right - 220,
-          top: slideRect.bottom - 90,
+          left: slideRect.left + 200,
+          right: slideRect.right - 200,
+          top: slideRect.bottom - 112,
           bottom: slideRect.bottom - 52
         };
         if (subEl && subEl.classList.contains('has-text')) {
@@ -254,7 +248,9 @@ for (let i = 0; i < total; i++) {
         return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       };
       const findEffectiveBg = (node) => {
-        const paper = { r: 246, g: 241, b: 230, a: 1 };
+        const stageFrame = document.getElementById('stageFrame');
+        const stageBg = stageFrame ? parseRgb(getComputedStyle(stageFrame).backgroundColor) : null;
+        const paper = (stageBg && stageBg.a >= 0.95) ? stageBg : { r: 248, g: 248, b: 246, a: 1 };
         const layers = [];
         let cur = node;
         while (cur && cur.nodeType === 1) {
@@ -263,6 +259,7 @@ for (let i = 0; i < total; i++) {
             layers.push(bg);
             if (bg.a >= 0.98) break;
           }
+          if (cur === stageFrame) break;
           cur = cur.parentElement;
         }
         let acc = paper;
@@ -279,8 +276,36 @@ for (let i = 0; i < total; i++) {
         return acc;
       };
 
-      // 第 1 页必须具备独立可见主标题（h1 或 >=36px 大标题）
-      if (idx === 0) {
+      // 计算当前拍视觉指纹（覆盖可见文本 + 可见 SVG 图形属性 + 可见卡片），用于检测跨拍零变化/空拍干念
+      const visTextParts = [];
+      const visSvgTokens = [];
+      let visDomCount = 0;
+      slide.querySelectorAll('h1, h2, h3, p, li, td, span, blockquote, .r-card, .ed-note-card, .ba-box, [data-step], [data-step-only]').forEach((el) => {
+        if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask')) return;
+        if (!isVisibleNode(el)) return;
+        visDomCount++;
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) visTextParts.push(t.slice(0, 32));
+      });
+      slide.querySelectorAll('svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg)').forEach((svg) => {
+        if (!isVisibleNode(svg)) return;
+        svg.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect, text').forEach((el) => {
+          if (!isVisibleNode(el)) return;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 && r.height < 1) return;
+          const cs = getComputedStyle(el);
+          const tag = el.tagName.toLowerCase();
+          if (tag === 'text') {
+            visSvgTokens.push(`T:${(el.textContent || '').trim().slice(0, 16)}@${Math.round(r.left)},${Math.round(r.top)}`);
+          } else {
+            visSvgTokens.push(`${tag[0]}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}:${cs.fill}:${cs.stroke}:${Math.round((parseFloat(cs.opacity) || 1) * 10)}`);
+          }
+        });
+      });
+      const subNow = (subEl && subEl.classList.contains('has-text')) ? (subEl.textContent || '').trim() : '';
+      fingerprint = `${visDomCount}|${visTextParts.join(';').slice(0, 800)}|${visSvgTokens.length}|${visSvgTokens.slice(0, 180).join(';')}`;
+
+      if (finalCheck && slideIdx === 0) {
         const h1 = slide.querySelector('h1');
         const hasVisibleH1 = Boolean(h1 && (h1.textContent || '').trim() && isVisibleNode(h1));
         if (!hasVisibleH1) {
@@ -288,7 +313,19 @@ for (let i = 0; i < total; i++) {
         }
       }
 
-      // 收集独立 HTML 卡片/浮层/正文块，用于检测是否与 SVG 文本跨层碰撞
+      // 精准识别 Rough.js hachure/cross-hatch 填充排线，避免误杀多段曲线/折线主路线
+      const isRoughHachureFill = (shape, totalLen, boxW, boxH) => {
+        if (shape.tagName.toLowerCase() !== 'path') return false;
+        const dAttr = shape.getAttribute('d') || '';
+        const moveCount = (dAttr.match(/[Mm]/g) || []).length;
+        if (moveCount < 6) return false;
+        // Rough.js hachure 排线每条独立短线只有 1~2 个绘笔命令（M x y C ...），而连续折线/曲线主路线每个 M 后跟随大量点
+        const drawCmds = (dAttr.match(/[LlCcQqSsTtHhVvAa]/g) || []).length;
+        const cmdsPerMove = drawCmds / moveCount;
+        const perim = Math.max(1, 2 * (boxW + boxH));
+        return (moveCount >= 8 && cmdsPerMove <= 2.35 && totalLen > perim * 1.25);
+      };
+
       const domBoxes = [];
       slide.querySelectorAll('.r-card, .ed-note-card, .ba-box, .qa-ans, [data-deck-item-panel], article, aside, blockquote, table, p, h1, h2, h3, li').forEach((el) => {
         if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask')) return;
@@ -306,6 +343,7 @@ for (let i = 0; i < total; i++) {
 
       const textBoxes = [];
       const svgStrokes = [];
+      const svgSolidShapes = [];
       slide.querySelectorAll('svg').forEach((svg) => {
         if (svg.classList.contains('r-card-svg') || svg.classList.contains('ed-wave-svg') || svg.classList.contains('s-rule-svg')) return;
         if (!isVisibleNode(svg)) return;
@@ -325,7 +363,24 @@ for (let i = 0; i < total; i++) {
           ? svg.viewBox.baseVal
           : null;
 
-        // 采集可见有描边路线/折线/山峰，用于检测“路线穿地名”与“无底正文压背景山峰/路径”
+        // 检测终态仍为 opacity: 0 的含路径死组（排除 data-step / data-step-only / 刻意隐藏标记）
+        if (finalCheck) {
+          svg.querySelectorAll('g').forEach((grp) => {
+            if (grp.hasAttribute('data-step') || grp.hasAttribute('data-step-only') || grp.getAttribute('data-hidden-ok') === '1') return;
+            const gcs = getComputedStyle(grp);
+            if (parseFloat(gcs.opacity) <= 0.02) {
+              const drawnChildren = grp.querySelectorAll('path, line, polyline, polygon, circle, rect').length;
+              if (drawnChildren >= 1) {
+                const parentVis = grp.parentElement ? parseFloat(getComputedStyle(grp.parentElement).opacity) > 0.1 : true;
+                if (parentVis) {
+                  deadGroups.push({ page: slideIdx + 1, id: grp.id || grp.getAttribute('class') || 'anonymous-g', childShapes: drawnChildren });
+                }
+              }
+            }
+          });
+        }
+
+        // 采集可见有描边路线/折线/山峰
         svg.querySelectorAll('path, line, polyline').forEach((shape) => {
           if (!isVisibleNode(shape)) return;
           const scs = getComputedStyle(shape);
@@ -336,15 +391,10 @@ for (let i = 0; i < total; i++) {
           const op = parseFloat(scs.opacity);
           const sop = parseFloat(scs.strokeOpacity);
           if (sw < 0.7 || (Number.isFinite(op) && op < 0.24) || (Number.isFinite(sop) && sop < 0.24)) return;
-          // 跳过 Rough.js hachure/cross-hatch 填充排线（单 path 含多条独立 M 描边子路径）
-          if (shape.tagName.toLowerCase() === 'path') {
-            const dAttr = shape.getAttribute('d') || '';
-            const moveCount = (dAttr.match(/[Mm]/g) || []).length;
-            if (moveCount >= 4) return;
-          }
-          // 跳过带实心填充的闭合底块（卡片框、区域色块、箭头实心三角头等）
-          if (scs.fill && scs.fill !== 'none') {
-            const fillRgb = parseRgb(scs.fill);
+          const tag = (shape.tagName || '').toLowerCase();
+          // <line> 与 <polyline> 天生无闭合填充面积，但浏览器默认 computed fill 为 rgb(0,0,0)，必须豁免 fill 检查
+          if (tag !== 'line' && tag !== 'polyline') {
+            const fillRgb = scs.fill && scs.fill !== 'none' ? parseRgb(scs.fill) : null;
             if (fillRgb && fillRgb.a > 0.25) return;
           }
           let totalLen = 0;
@@ -352,7 +402,7 @@ for (let i = 0; i < total; i++) {
           if (!Number.isFinite(totalLen) || totalLen < 12 || totalLen > 12000) return;
           const ctm = typeof shape.getScreenCTM === 'function' ? shape.getScreenCTM() : null;
           if (!ctm) return;
-          const samples = Math.min(160, Math.max(8, Math.ceil(totalLen / 5)));
+          const samples = Math.min(180, Math.max(8, Math.ceil(totalLen / 5)));
           const pts = [];
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
           for (let s = 0; s <= samples; s++) {
@@ -368,15 +418,34 @@ for (let i = 0; i < total; i++) {
             } catch {}
           }
           if (pts.length < 2) return;
+          const boxW = maxX - minX, boxH = maxY - minY;
+          if (isRoughHachureFill(shape, totalLen, boxW, boxH)) return;
           const first = pts[0], last = pts[pts.length - 1];
           const closedDist = Math.hypot(first[0] - last[0], first[1] - last[1]);
-          const boxW = maxX - minX, boxH = maxY - minY;
-          // 排除闭合大框（如手绘卡片/节点矩形边框或圆圈包字），保留开放路线、折线、山峰等
           if (closedDist < 6 && boxW > 30 && boxH > 22) return;
           svgStrokes.push({ svg, shape, pts, minX, maxX, minY, maxY, sw });
         });
 
         const svgBg = findEffectiveBg(svg);
+        // 采集实心圆点、实心小旗面/图标（用于捕获圆点撞字与旗面盖字）
+        svg.querySelectorAll('circle, ellipse, path, polygon').forEach((shape) => {
+          if (!isVisibleNode(shape)) return;
+          const scs = getComputedStyle(shape);
+          const fillRgb = scs.fill && scs.fill !== 'none' ? parseRgb(scs.fill) : null;
+          if (!fillRgb || fillRgb.a < 0.45) return;
+          const op = parseFloat(scs.opacity);
+          if (Number.isFinite(op) && op < 0.35) return;
+          const sr = shape.getBoundingClientRect();
+          if (sr.width < 5 || sr.height < 5) return;
+          // 排除超大背景容器底板（如整页底框/大卡片背景），聚焦小图标、圆点与旗面（≤ 96×64）
+          if (sr.width > 96 || sr.height > 64) return;
+          // 排除与画布背景同色的空心圆（兼容亮色纸底与 noir 暗底）
+          const isNearPaper = (fillRgb.r > 236 && fillRgb.g > 232 && fillRgb.b > 220);
+          const isNearSvgBg = svgBg && (Math.abs(fillRgb.r - svgBg.r) + Math.abs(fillRgb.g - svgBg.g) + Math.abs(fillRgb.b - svgBg.b) < 28);
+          if (isNearPaper || isNearSvgBg) return;
+          svgSolidShapes.push({ svg, shape, r: sr, tag: shape.tagName.toLowerCase() });
+        });
+
         svg.querySelectorAll('text').forEach((el) => {
           const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
           if (!txt || !isVisibleNode(el)) return;
@@ -384,20 +453,30 @@ for (let i = 0; i < total; i++) {
           if (r.width < 3 || r.height < 3) return;
           textBoxes.push({ el, svg, txt, r, clipRect });
 
-          // 检查 SVG <text> 对比度（跳过纯装饰极低透明度文字）
           const tcs = getComputedStyle(el);
-          const tOp = parseFloat(tcs.opacity);
-          const fOp = parseFloat(tcs.fillOpacity);
-          const tFill = parseRgb(tcs.fill);
-          if (txt.length >= 2 && tFill && tFill.a >= 0.45 && (!Number.isFinite(tOp) || tOp >= 0.45) && (!Number.isFinite(fOp) || fOp >= 0.45)) {
-            const ratio = contrastRatio(tFill, svgBg);
-            if (ratio < 3.0) {
-              contrastHits.push({
-                page: idx + 1,
-                text: txt.slice(0, 24),
-                ratio: +ratio.toFixed(2),
-                color: tcs.fill
-              });
+          const fontSizePx = parseFloat(tcs.fontSize) || 0;
+          if (finalCheck && txt.length >= 2 && fontSizePx > 0 && fontSizePx < 11.2) {
+            tinyFonts.push({ page: slideIdx + 1, kind: 'svg-text', text: txt.slice(0, 20), fontSize: +fontSizePx.toFixed(1) });
+          }
+
+          if (finalCheck) {
+            const tOp = parseFloat(tcs.opacity);
+            const fOp = parseFloat(tcs.fillOpacity);
+            const tFill = parseRgb(tcs.fill);
+            if (txt.length >= 2 && tFill && tFill.a >= 0.45 && (!Number.isFinite(tOp) || tOp >= 0.45) && (!Number.isFinite(fOp) || fOp >= 0.45)) {
+              // 若文字画在深色实心图形之上（如徽章白字），跳过按浅底计算的误报
+              const isLightInk = (0.299 * tFill.r + 0.587 * tFill.g + 0.114 * tFill.b) > 210;
+              if (!isLightInk) {
+                const ratio = contrastRatio(tFill, svgBg);
+                if (ratio < 3.0) {
+                  contrastHits.push({
+                    page: slideIdx + 1,
+                    text: txt.slice(0, 24),
+                    ratio: +ratio.toFixed(2),
+                    color: tcs.fill
+                  });
+                }
+              }
             }
           }
 
@@ -438,9 +517,9 @@ for (let i = 0; i < total; i++) {
               }
             } catch {}
           }
-          if (sides.size > 0) {
+          if (sides.size > 0 && finalCheck) {
             svgClips.push({
-              page: idx + 1,
+              page: slideIdx + 1,
               text: txt.slice(0, 28),
               clippedSides: Array.from(sides),
               pos: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]
@@ -452,7 +531,9 @@ for (let i = 0; i < total; i++) {
             const iy = Math.min(r.bottom, subBox.bottom) - Math.max(r.top, subBox.top);
             if (ix >= 8 && iy >= 5) {
               subHits.push({
-                page: idx + 1,
+                page: slideIdx + 1,
+                step: curS,
+                kind: 'svg-subtitle',
                 text: txt.slice(0, 28),
                 pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
                 subtitleSafeTop: Math.round(subBox.top)
@@ -460,29 +541,60 @@ for (let i = 0; i < total; i++) {
             }
           }
 
-          // 跨层检测：独立 HTML 卡片/正文块是否压到当前 SVG 文本
-          for (const d of domBoxes) {
-            if (d.el.contains(svg) || svg.contains(d.el)) continue;
-            const ix = Math.min(r.right, d.r.right) - Math.max(r.left, d.r.left);
-            const iy = Math.min(r.bottom, d.r.bottom) - Math.max(r.top, d.r.top);
-            if (ix < 8 || iy < 5) continue;
-            const textArea = Math.max(1, r.width * r.height);
-            if ((ix * iy) / textArea >= 0.16) {
-              domOverlaps.push({
-                page: idx + 1,
-                svgText: txt.slice(0, 24),
-                domBlock: d.label,
-                overlapPx: [Math.round(ix), Math.round(iy)]
-              });
-              break;
+          if (finalCheck) {
+            for (const d of domBoxes) {
+              if (d.el.contains(svg) || svg.contains(d.el)) continue;
+              const ix = Math.min(r.right, d.r.right) - Math.max(r.left, d.r.left);
+              const iy = Math.min(r.bottom, d.r.bottom) - Math.max(r.top, d.r.top);
+              if (ix < 8 || iy < 5) continue;
+              const textArea = Math.max(1, r.width * r.height);
+              if ((ix * iy) / textArea >= 0.16) {
+                domOverlaps.push({
+                  page: slideIdx + 1,
+                  svgText: txt.slice(0, 24),
+                  domBlock: d.label,
+                  overlapPx: [Math.round(ix), Math.round(iy)]
+                });
+                break;
+              }
             }
           }
         });
       });
 
-      // 检测 SVG 路线/箭头/山峰是否贯穿同一画布的 <text> 字心
+      // 检测实心圆点/旗面撞字（排除合法的文字底徽章/圆圈包字）
       for (const tb of textBoxes) {
-        // 跳过单字符纯符号标记（如封锁线上的 ✕ / •）
+        if (tb.txt.length < 2) continue;
+        if (tb.r.width < 14 || tb.r.height < 9) continue;
+        const tArea = tb.r.width * tb.r.height;
+        for (const sh of svgSolidShapes) {
+          if (sh.svg !== tb.svg) continue;
+          const sr = sh.r;
+          // 若图形完全包裹文字（如胶囊按钮、实心圆徽章里的白字），属于合法底块，跳过
+          const fullyWraps = sr.left <= tb.r.left + 2 && sr.right >= tb.r.right - 2 && sr.top <= tb.r.top + 2 && sr.bottom >= tb.r.bottom - 2;
+          if (fullyWraps) continue;
+          const ix = Math.min(tb.r.right, sr.right) - Math.max(tb.r.left, sr.left);
+          const iy = Math.min(tb.r.bottom, sr.bottom) - Math.max(tb.r.top, sr.top);
+          if (ix < 2.5 || iy < 3) continue;
+          const interArea = ix * iy;
+          const sArea = sr.width * sr.height;
+          // 若实心圆点/旗面切入文字区域 >= 9px^2 且占较小一方面积 >= 14%，判定为撞字/盖字
+          if (interArea >= 9 && (interArea / Math.min(tArea, sArea)) >= 0.14) {
+            shapeHits.push({
+              page: slideIdx + 1,
+              step: curS,
+              shape: sh.tag,
+              text: tb.txt.slice(0, 24),
+              overlapPx: [Math.round(ix), Math.round(iy)],
+              pos: [Math.round(tb.r.left), Math.round(tb.r.top)]
+            });
+            break;
+          }
+        }
+      }
+
+      // 逐拍检测 SVG 路线/箭头/山峰是否贯穿同一画布的 <text> 字心（覆盖 data-step-only 中间拍）
+      for (const tb of textBoxes) {
         if (tb.txt.length <= 2 && !/[\u4e00-\u9fffA-Za-z0-9]/.test(tb.txt)) continue;
         if (tb.r.width < 12 || tb.r.height < 9) continue;
         const insetX = Math.min(5, tb.r.width * 0.12);
@@ -501,6 +613,7 @@ for (let i = 0; i < total; i++) {
           if (st.maxX < core.left || st.minX > core.right || st.maxY < core.top || st.minY > core.bottom) continue;
           let hits = 0;
           let hMinX = Infinity, hMaxX = -Infinity, hMinY = Infinity, hMaxY = -Infinity;
+          let hasAbove = false, hasBelow = false, hasLeft = false, hasRight = false;
           for (const [px, py] of st.pts) {
             if (px >= core.left && px <= core.right && py >= core.top && py <= core.bottom) {
               hits++;
@@ -509,16 +622,26 @@ for (let i = 0; i < total; i++) {
               if (py < hMinY) hMinY = py;
               if (py > hMaxY) hMaxY = py;
             }
+            if (px >= core.left && px <= core.right) {
+              if (py < tb.r.top - 2) hasAbove = true;
+              if (py > tb.r.bottom + 2) hasBelow = true;
+            }
+            if (py >= core.top && py <= core.bottom) {
+              if (px < tb.r.left - 2) hasLeft = true;
+              if (px > tb.r.right + 2) hasRight = true;
+            }
           }
           const span = hits >= 2 ? Math.hypot(hMaxX - hMinX, hMaxY - hMinY) : 0;
-          if (hits >= 2 && span >= 6) {
+          const cleanThrough = hits >= 1 && ((hasAbove && hasBelow) || (hasLeft && hasRight));
+          if ((hits >= 2 && span >= 6) || cleanThrough) {
             hitStrokeCount++;
-            maxSpan = Math.max(maxSpan, span);
+            maxSpan = Math.max(maxSpan, cleanThrough ? Math.max(span, Math.min(tb.r.height, tb.r.width)) : span);
           }
         }
         if (maxSpan >= 8 || hitStrokeCount >= 2) {
           pathHits.push({
-            page: idx + 1,
+            page: slideIdx + 1,
+            step: curS,
             kind: 'svg-path-text',
             text: tb.txt.slice(0, 24),
             hitStrokes: hitStrokeCount,
@@ -528,58 +651,75 @@ for (let i = 0; i < total; i++) {
         }
       }
 
-      // 检测透明 HTML 正文/结语块是否直接压在背景 SVG 山峰/路径上
-      for (const d of domBoxes) {
-        const tag = d.el.tagName.toLowerCase();
-        if (!['p', 'h2', 'h3', 'blockquote'].includes(tag)) continue;
-        const dcs = getComputedStyle(d.el);
-        const dbg = parseRgb(dcs.backgroundColor);
-        if (dbg && dbg.a >= 0.72) continue;
-        // 若父卡片本身有实底纸色遮罩，不视为直接压背景路径
-        let hasOpaqueParentCard = false;
-        let pCur = d.el.parentElement;
-        while (pCur && pCur !== slide) {
-          const pbg = parseRgb(getComputedStyle(pCur).backgroundColor);
-          if (pbg && pbg.a >= 0.72) { hasOpaqueParentCard = true; break; }
-          pCur = pCur.parentElement;
-        }
-        if (hasOpaqueParentCard) continue;
-        const box = { left: d.r.left + 4, right: d.r.right - 4, top: d.r.top + 3, bottom: d.r.bottom - 3 };
-        if (box.right - box.left < 16 || box.bottom - box.top < 10) continue;
-        let hitStrokeCount = 0;
-        let maxSpan = 0;
-        for (const st of svgStrokes) {
-          if (d.el.contains(st.svg) || st.svg.contains(d.el)) continue;
-          if (st.maxX < box.left || st.minX > box.right || st.maxY < box.top || st.minY > box.bottom) continue;
-          let hits = 0;
-          let hMinX = Infinity, hMaxX = -Infinity, hMinY = Infinity, hMaxY = -Infinity;
-          for (const [px, py] of st.pts) {
-            if (px >= box.left && px <= box.right && py >= box.top && py <= box.bottom) {
-              hits++;
-              if (px < hMinX) hMinX = px;
-              if (px > hMaxX) hMaxX = px;
-              if (py < hMinY) hMinY = py;
-              if (py > hMaxY) hMaxY = py;
+      if (finalCheck) {
+        // 检测透明 HTML 正文/结语块是否直接压在背景 SVG 山峰/路径上
+        for (const d of domBoxes) {
+          const tag = d.el.tagName.toLowerCase();
+          if (!['p', 'h2', 'h3', 'blockquote'].includes(tag)) continue;
+          const dcs = getComputedStyle(d.el);
+          const dbg = parseRgb(dcs.backgroundColor);
+          if (dbg && dbg.a >= 0.72) continue;
+          let hasOpaqueParentCard = false;
+          let pCur = d.el.parentElement;
+          while (pCur && pCur !== slide) {
+            const pbg = parseRgb(getComputedStyle(pCur).backgroundColor);
+            if (pbg && pbg.a >= 0.72) { hasOpaqueParentCard = true; break; }
+            pCur = pCur.parentElement;
+          }
+          if (hasOpaqueParentCard) continue;
+          const box = { left: d.r.left + 4, right: d.r.right - 4, top: d.r.top + 3, bottom: d.r.bottom - 3 };
+          if (box.right - box.left < 16 || box.bottom - box.top < 10) continue;
+          let hitStrokeCount = 0;
+          let maxSpan = 0;
+          for (const st of svgStrokes) {
+            if (d.el.contains(st.svg) || st.svg.contains(d.el)) continue;
+            if (st.maxX < box.left || st.minX > box.right || st.maxY < box.top || st.minY > box.bottom) continue;
+            let hits = 0;
+            let hMinX = Infinity, hMaxX = -Infinity, hMinY = Infinity, hMaxY = -Infinity;
+            for (const [px, py] of st.pts) {
+              if (px >= box.left && px <= box.right && py >= box.top && py <= box.bottom) {
+                hits++;
+                if (px < hMinX) hMinX = px;
+                if (px > hMaxX) hMaxX = px;
+                if (py < hMinY) hMinY = py;
+                if (py > hMaxY) hMaxY = py;
+              }
+            }
+            if (hits >= 2) {
+              hitStrokeCount++;
+              maxSpan = Math.max(maxSpan, Math.hypot(hMaxX - hMinX, hMaxY - hMinY));
             }
           }
-          if (hits >= 2) {
-            hitStrokeCount++;
-            maxSpan = Math.max(maxSpan, Math.hypot(hMaxX - hMinX, hMaxY - hMinY));
+          if (hitStrokeCount >= 2 || maxSpan >= 18) {
+            pathHits.push({
+              page: slideIdx + 1,
+              kind: 'dom-over-svg-path',
+              text: d.label,
+              hitStrokes: hitStrokeCount,
+              spanPx: Math.round(maxSpan)
+            });
           }
-        }
-        if (hitStrokeCount >= 2 || maxSpan >= 18) {
-          pathHits.push({
-            page: idx + 1,
-            kind: 'dom-over-svg-path',
-            text: d.label,
-            hitStrokes: hitStrokeCount,
-            spanPx: Math.round(maxSpan)
-          });
         }
       }
 
-      // 检测底部可见 HTML 卡片/自定义步骤条/正文块是否侵入字幕安全区（仅字幕开启时）
+      // 检测底部可见 HTML 卡片/步骤条及页脚 .s-foot 是否侵入双行字幕安全区
       if (subBox) {
+        const foot = slide.querySelector('.s-foot');
+        if (foot && isVisibleNode(foot)) {
+          const fr = foot.getBoundingClientRect();
+          const fiy = Math.min(fr.bottom, subBox.bottom) - Math.max(fr.top, subBox.top);
+          if (fiy >= 3) {
+            subHits.push({
+              page: slideIdx + 1,
+              step: curS,
+              kind: 'footer-subtitle',
+              text: (foot.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24),
+              pos: [Math.round(fr.left), Math.round(fr.top), Math.round(fr.bottom)],
+              subtitleSafeBottom: Math.round(subBox.bottom)
+            });
+          }
+        }
+
         const seenSubDom = new Set();
         slide.querySelectorAll('div, article, aside, blockquote, table, p, li, [data-step]').forEach((el) => {
           if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask') || el.closest('.sub-capsule')) return;
@@ -602,7 +742,8 @@ for (let i = 0; i < total; i++) {
             if (!seenSubDom.has(key)) {
               seenSubDom.add(key);
               subHits.push({
-                page: idx + 1,
+                page: slideIdx + 1,
+                step: curS,
                 kind: 'dom-subtitle',
                 text: label,
                 pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
@@ -613,37 +754,41 @@ for (let i = 0; i < total; i++) {
         });
       }
 
-      // 检测主体可见 DOM 叶子文字是否存在低对比度（<3.0:1）
-      slide.querySelectorAll('p, li, td, th, h1, h2, h3, span, div, dt, dd, label, small, strong, em, code').forEach((el) => {
-        if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask') || el.closest('.sub-capsule') || el.closest('.eyebrow')) return;
-        if (!isVisibleNode(el)) return;
-        const hasDirectText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.nodeValue || '').trim().length > 0);
-        if (!hasDirectText) return;
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt.length < 2) return;
-        const cs = getComputedStyle(el);
-        const op = parseFloat(cs.opacity);
-        if (Number.isFinite(op) && op < 0.45) return;
-        const fg = parseRgb(cs.color);
-        if (!fg || fg.a < 0.45) return;
-        const bg = findEffectiveBg(el);
-        const ratio = contrastRatio(fg, bg);
-        if (ratio < 3.0) {
-          contrastHits.push({
-            page: idx + 1,
-            text: txt.slice(0, 24),
-            ratio: +ratio.toFixed(2),
-            color: cs.color
-          });
-        }
-      });
+      if (finalCheck) {
+        slide.querySelectorAll('p, li, td, th, h1, h2, h3, span, div, dt, dd, label, small, strong, em, code').forEach((el) => {
+          if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask') || el.closest('.sub-capsule') || el.closest('.eyebrow')) return;
+          if (!isVisibleNode(el)) return;
+          const hasDirectText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.nodeValue || '').trim().length > 0);
+          if (!hasDirectText) return;
+          const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (txt.length < 2) return;
+          const cs = getComputedStyle(el);
+          const fontSizePx = parseFloat(cs.fontSize) || 0;
+          if (fontSizePx > 0 && fontSizePx < 11.2 && !el.classList.contains('code-ref') && !el.classList.contains('badge')) {
+            tinyFonts.push({ page: slideIdx + 1, kind: 'dom-text', text: txt.slice(0, 20), fontSize: +fontSizePx.toFixed(1) });
+          }
+          const op = parseFloat(cs.opacity);
+          if (Number.isFinite(op) && op < 0.45) return;
+          const fg = parseRgb(cs.color);
+          if (!fg || fg.a < 0.45) return;
+          const bg = findEffectiveBg(el);
+          const ratio = contrastRatio(fg, bg);
+          if (ratio < 3.0) {
+            contrastHits.push({
+              page: slideIdx + 1,
+              text: txt.slice(0, 24),
+              ratio: +ratio.toFixed(2),
+              color: cs.color
+            });
+          }
+        });
+      }
 
       for (let aIdx = 0; aIdx < textBoxes.length; aIdx++) {
         for (let bIdx = aIdx + 1; bIdx < textBoxes.length; bIdx++) {
           const A = textBoxes[aIdx];
           const B = textBoxes[bIdx];
           if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
-          // 上下各内缩 1.5px 避免正常紧凑行距的字脚贴边误报
           const ix = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
           const iy = Math.min(A.r.bottom - 1.5, B.r.bottom - 1.5) - Math.max(A.r.top + 1.5, B.r.top + 1.5);
           if (ix < 8 || iy < 4) continue;
@@ -651,7 +796,8 @@ for (let i = 0; i < total; i++) {
           const minArea = Math.max(1, Math.min(A.r.width * A.r.height, B.r.width * B.r.height));
           if (interArea / minArea >= 0.14) {
             svgOverlaps.push({
-              page: idx + 1,
+              page: slideIdx + 1,
+              step: curS,
               a: A.txt.slice(0, 24),
               b: B.txt.slice(0, 24),
               overlapPx: [Math.round(ix), Math.round(iy)],
@@ -662,62 +808,171 @@ for (let i = 0; i < total; i++) {
         }
       }
 
-      // 核对分步口播属性与 data-max-step 一致性
-      const maxS = parseInt(slide.getAttribute('data-max-step') || '1', 10) || 1;
-      const declaredSteps = [];
-      for (const attr of Array.from(slide.attributes)) {
-        const m = attr.name.match(/^data-narration-step-(\d+)$/);
-        if (m) declaredSteps.push(parseInt(m[1], 10));
-      }
-      if (declaredSteps.length > 0) {
-        const outOfRange = declaredSteps.filter((n) => n < 1 || n > maxS);
-        const missing = [];
-        for (let k = 1; k <= maxS; k++) {
-          if (!declaredSteps.includes(k)) missing.push(k);
+      if (finalCheck) {
+        const maxS = parseInt(slide.getAttribute('data-max-step') || '1', 10) || 1;
+        const declaredSteps = [];
+        for (const attr of Array.from(slide.attributes)) {
+          const m = attr.name.match(/^data-narration-step-(\d+)$/);
+          if (m) declaredSteps.push(parseInt(m[1], 10));
         }
-        if (outOfRange.length || missing.length) {
-          narWarn.push({ page: idx + 1, maxStep: maxS, missingSteps: missing, outOfRangeSteps: outOfRange });
+        if (declaredSteps.length > 0) {
+          const outOfRange = declaredSteps.filter((n) => n < 1 || n > maxS);
+          const missing = [];
+          for (let k = 1; k <= maxS; k++) {
+            if (!declaredSteps.includes(k)) missing.push(k);
+          }
+          if (outOfRange.length || missing.length) {
+            narWarn.push({ page: slideIdx + 1, maxStep: maxS, missingSteps: missing, outOfRangeSteps: outOfRange });
+          }
         }
       }
     }
 
     return {
-      page: idx + 1, sOverflowY, sOverflowX, bOverflowY, bOverflowX,
+      page: slideIdx + 1, step: curS, sOverflowY, sOverflowX, bOverflowY, bOverflowX,
       hiddenSteps, svgPaths, interactiveCount, btnChecks,
-      svgOverlaps, domOverlaps, pathHits, svgClips, subHits, contrastHits, coverHits, narWarn
+      svgOverlaps, domOverlaps, pathHits, shapeHits, svgClips, subHits, contrastHits, coverHits,
+      narWarn, deadGroups, tinyFonts, fingerprint
     };
+  }, { idx, stepNum, isFinalStep });
+}
+
+function dedupeIssues(list, keyFn) {
+  const seen = new Set();
+  return list.filter((item) => {
+    const k = keyFn(item);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+for (let i = 0; i < total; i++) {
+  const maxStep = await page.evaluate((idx) => {
+    if (window.__API__) {
+      window.__API__.enterSlide(idx, false);
+      return Math.max(1, window.__API__.getState().maxStep || 1);
+    }
+    const sl = document.querySelectorAll('.slide')[idx];
+    return Math.max(1, parseInt(sl?.getAttribute('data-max-step') || '1', 10) || 1);
   }, i);
 
-  for (const b of metrics.btnChecks) {
-    const bgLight = isTooLightColor(b.bg) || b.bg === 'rgba(0, 0, 0, 0)';
+  let prevFp = null;
+  let prevVisCards = 0;
+  let finalMetrics = null;
+
+  for (let s = 1; s <= maxStep; s++) {
+    if (s > 1) {
+      await page.evaluate(() => { if (window.__API__) window.__API__.nextStep(); });
+      // 在新拍切入瞬间（35ms）采样检测非幂等 fromTo 是否把前拍已有卡片突然抹白归零
+      await page.waitForTimeout(35);
+      const midCards = await page.evaluate((idx) => {
+        const sl = document.querySelectorAll('.slide')[idx];
+        if (!sl) return 0;
+        let c = 0;
+        sl.querySelectorAll('.r-card, .ba-box, .kn-window, svg g[id], svg g[data-step], svg > g > g').forEach((el) => {
+          if (el.getAttribute('data-hidden-ok') === '1') return;
+          const cs = getComputedStyle(el);
+          if (cs.display !== 'none' && parseFloat(cs.opacity) >= 0.5) c++;
+        });
+        return c;
+      }, i);
+      if (prevVisCards >= 2 && midCards < prevVisCards - 1) {
+        stepFlashWarnings.push({ page: i + 1, step: s, prevVisible: prevVisCards, flashDipTo: midCards });
+      }
+    }
+
+    await page.evaluate(() => {
+      if (window.__API__ && typeof window.__API__.finishAnimations === 'function') {
+        window.__API__.finishAnimations();
+      } else if (window.gsap && window.gsap.globalTimeline) {
+        window.gsap.globalTimeline.getChildren(true, true, true).forEach((t) => {
+          try { t.progress(1); } catch {}
+        });
+      }
+    });
+    await page.waitForTimeout(s === maxStep ? opts.waitMs : Math.min(300, opts.waitMs));
+
+    const isFinal = s === maxStep;
+    const m = await measureStepState(i, s, isFinal);
+    if (s > 1 && prevFp !== null && m.fingerprint === prevFp) {
+      stepLeakIssues.push({
+        page: i + 1,
+        step: s,
+        reason: `第 ${s} 拍与第 ${s - 1} 拍画面零视觉变化（疑似跨拍提前剧透或空拍干念）`
+      });
+    }
+    prevFp = m.fingerprint;
+    prevVisCards = await page.evaluate((idx) => {
+      const sl = document.querySelectorAll('.slide')[idx];
+      if (!sl) return 0;
+      let c = 0;
+      sl.querySelectorAll('.r-card, .ba-box, .kn-window, svg g[id], svg g[data-step], svg > g > g').forEach((el) => {
+        if (el.getAttribute('data-hidden-ok') === '1') return;
+        const cs = getComputedStyle(el);
+        if (cs.display !== 'none' && parseFloat(cs.opacity) >= 0.5) c++;
+      });
+      return c;
+    }, i);
+
+    svgTextOverlaps.push(...m.svgOverlaps);
+    svgPathTextCollisions.push(...m.pathHits);
+    svgShapeTextCollisions.push(...m.shapeHits);
+    subtitleCollisions.push(...m.subHits);
+
+    if (opts.outDir && opts.allSteps && maxStep > 1) {
+      const fname = `p${String(i + 1).padStart(2, '0')}-s${s}.png`;
+      const fpath = path.join(path.resolve(opts.outDir), fname);
+      await page.screenshot({ path: fpath });
+      capturedFrames.push({ path: fpath, label: fname.replace(/\.png$/, '') });
+    }
+    if (isFinal) finalMetrics = m;
+  }
+
+  for (const b of finalMetrics.btnChecks) {
+    const bgLight = isTooLightColor(b.bg) || (!isDarkDeck && b.bg === 'rgba(0, 0, 0, 0)');
     if (bgLight && isTooLightColor(b.color)) {
       whiteButtonIssues.push({ page: i + 1, ...b });
     }
   }
-  svgTextOverlaps.push(...metrics.svgOverlaps);
-  svgDomOverlaps.push(...metrics.domOverlaps);
-  svgPathTextCollisions.push(...metrics.pathHits);
-  svgTextClips.push(...metrics.svgClips);
-  subtitleCollisions.push(...metrics.subHits);
-  lowContrastIssues.push(...metrics.contrastHits);
-  coverIssues.push(...metrics.coverHits);
-  narrationWarnings.push(...metrics.narWarn);
+  svgDomOverlaps.push(...finalMetrics.domOverlaps);
+  svgTextClips.push(...finalMetrics.svgClips);
+  lowContrastIssues.push(...finalMetrics.contrastHits);
+  coverIssues.push(...finalMetrics.coverHits);
+  narrationWarnings.push(...finalMetrics.narWarn);
+  deadGroupWarnings.push(...finalMetrics.deadGroups);
+  tinyFontWarnings.push(...finalMetrics.tinyFonts.slice(0, 5));
+
+  if (i > 0 && i < total - 1 && finalMetrics.svgPaths <= 2 && maxStep === 1 && finalMetrics.interactiveCount === 0) {
+    staticSlideWarnings.push({ page: i + 1, svgPaths: finalMetrics.svgPaths, reason: '内容页图形路径过少且单拍静止，建议排查是否退化为静态卡片/表格' });
+  }
 
   slidesReport.push({
-    page: metrics.page,
-    sOverflowY: metrics.sOverflowY,
-    sOverflowX: metrics.sOverflowX,
-    bOverflowY: metrics.bOverflowY,
-    bOverflowX: metrics.bOverflowX,
-    hiddenSteps: metrics.hiddenSteps,
-    svgPaths: metrics.svgPaths,
-    interactiveCount: metrics.interactiveCount
+    page: finalMetrics.page,
+    maxStep,
+    sOverflowY: finalMetrics.sOverflowY,
+    sOverflowX: finalMetrics.sOverflowX,
+    bOverflowY: finalMetrics.bOverflowY,
+    bOverflowX: finalMetrics.bOverflowX,
+    hiddenSteps: finalMetrics.hiddenSteps,
+    svgPaths: finalMetrics.svgPaths,
+    interactiveCount: finalMetrics.interactiveCount
   });
 
   if (opts.outDir) {
-    await page.screenshot({ path: path.join(path.resolve(opts.outDir), 'p' + String(i + 1).padStart(2, '0') + '.png') });
+    const fname = 'p' + String(i + 1).padStart(2, '0') + '.png';
+    const fpath = path.join(path.resolve(opts.outDir), fname);
+    await page.screenshot({ path: fpath });
+    if (!(opts.allSteps && maxStep > 1)) {
+      capturedFrames.push({ path: fpath, label: fname.replace(/\.png$/, '') });
+    }
   }
 }
+
+const dedupedSvgOverlaps = dedupeIssues(svgTextOverlaps, (x) => `${x.page}:${x.a}:${x.b}`);
+const dedupedPathHits = dedupeIssues(svgPathTextCollisions, (x) => `${x.page}:${x.kind}:${x.text}`);
+const dedupedShapeHits = dedupeIssues(svgShapeTextCollisions, (x) => `${x.page}:${x.shape}:${x.text}`);
+const dedupedSubHits = dedupeIssues(subtitleCollisions, (x) => `${x.page}:${x.kind}:${x.text}`);
 
 // 同步检查底部工具栏按钮在暗色宿主下的对比度
 const toolbarBtnChecks = await page.evaluate(() => {
@@ -729,7 +984,7 @@ const toolbarBtnChecks = await page.evaluate(() => {
   return list;
 });
 for (const b of toolbarBtnChecks) {
-  const bgLight = isTooLightColor(b.bg) || b.bg === 'rgba(0, 0, 0, 0)';
+  const bgLight = isTooLightColor(b.bg) || (!isDarkDeck && b.bg === 'rgba(0, 0, 0, 0)');
   if (bgLight && isTooLightColor(b.color)) {
     whiteButtonIssues.push({ page: 'toolbar', ...b });
   }
@@ -776,20 +1031,68 @@ try {
   editorOk = false;
 }
 
+// 若指定 --out-dir 且未传 --no-sheet，自动按 2x2 拼图总览板合成 sheet-01.png...（大幅减少 Agent 看图步数与多图上下文膨胀）
+const contactSheets = [];
+if (opts.outDir && opts.sheet && capturedFrames.length > 0) {
+  try {
+    const outAbs = path.resolve(opts.outDir);
+    // 清理同目录旧拼图，避免页数缩减时残留过期 sheet-0N.png
+    try {
+      for (const f of fs.readdirSync(outAbs)) {
+        if (/^sheet-\d+\.png$/i.test(f)) fs.unlinkSync(path.join(outAbs, f));
+      }
+    } catch {}
+    const cols = 2, rows = 2, perSheet = cols * rows;
+    const cellW = 940, cellH = 528, pad = 16, hdrH = 30;
+    const sheetW = pad * (cols + 1) + cellW * cols;
+    const sheetH = pad * (rows + 1) + (cellH + hdrH) * rows;
+    const sheetPage = await context.newPage();
+    await sheetPage.setViewportSize({ width: sheetW, height: sheetH });
+    for (let sIdx = 0; sIdx < capturedFrames.length; sIdx += perSheet) {
+      const batch = capturedFrames.slice(sIdx, sIdx + perSheet);
+      const items = batch.map((f) => ({
+        label: f.label,
+        dataUri: 'data:image/png;base64,' + fs.readFileSync(f.path).toString('base64')
+      }));
+      const actualRows = Math.ceil(batch.length / cols);
+      const curH = pad * (actualRows + 1) + (cellH + hdrH) * actualRows;
+      await sheetPage.setViewportSize({ width: sheetW, height: curH });
+      await sheetPage.setContent(`<!doctype html><html><body style="margin:0;background:#111827;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">
+        <div style="display:grid;grid-template-columns:repeat(${cols},${cellW}px);gap:${pad}px;padding:${pad}px;">
+          ${items.map((it) => `
+            <div style="background:#1f2937;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);">
+              <div style="height:${hdrH}px;line-height:${hdrH}px;padding:0 12px;color:#f8fafc;font-size:14px;font-weight:700;letter-spacing:0.04em;">${it.label}</div>
+              <img src="${it.dataUri}" style="display:block;width:${cellW}px;height:${cellH}px;object-fit:contain;background:#0f172a;" />
+            </div>
+          `).join('')}
+        </div>
+      </body></html>`, { waitUntil: 'load' });
+      const sheetFile = path.join(outAbs, `sheet-${String(Math.floor(sIdx / perSheet) + 1).padStart(2, '0')}.png`);
+      await sheetPage.screenshot({ path: sheetFile });
+      contactSheets.push(sheetFile);
+    }
+    await sheetPage.close();
+  } catch (e) {
+    errors.push('contact-sheet-error: ' + String(e && e.message || e));
+  }
+}
+
 await browser.close();
 
 const overflowPages = slidesReport.filter((s) => s.sOverflowY > 2 || s.sOverflowX > 2 || s.bOverflowY > 2 || s.bOverflowX > 2);
 const hiddenPages = slidesReport.filter((s) => s.hiddenSteps > 0);
 const editorGateOk = opts.skipEditorCheck ? true : editorOk;
 const controlsGateOk = opts.skipControlsCheck ? true : controlsOk;
-const svgOk = svgTextOverlaps.length === 0 && svgDomOverlaps.length === 0 && svgPathTextCollisions.length === 0 && svgTextClips.length === 0 && subtitleCollisions.length === 0;
+const svgOk = dedupedSvgOverlaps.length === 0 && svgDomOverlaps.length === 0 && dedupedPathHits.length === 0 && dedupedShapeHits.length === 0 && svgTextClips.length === 0 && dedupedSubHits.length === 0;
 const svgGateOk = opts.skipSvgCheck ? true : svgOk;
 const offlineGateOk = opts.offline ? isOfflineInlined : true;
-const pass = errors.length === 0 && !has100vh && overflowPages.length === 0 && hiddenPages.length === 0 && whiteButtonIssues.length === 0 && lowContrastIssues.length === 0 && coverIssues.length === 0 && editorGateOk && controlsGateOk && svgGateOk && offlineGateOk;
+const pass = errors.length === 0 && !has100vh && overflowPages.length === 0 && hiddenPages.length === 0 && whiteButtonIssues.length === 0 && lowContrastIssues.length === 0 && coverIssues.length === 0 && stepLeakIssues.length === 0 && editorGateOk && controlsGateOk && svgGateOk && offlineGateOk;
 
-console.log(JSON.stringify({
+const fullReport = {
   file: htmlPath,
   sizeKB: +(Buffer.byteLength(rawHtml, 'utf8') / 1024).toFixed(1),
+  theme: activeTheme,
+  darkTheme: isDarkDeck,
   offlineInlined: isOfflineInlined,
   totalSlides: total,
   pass,
@@ -799,18 +1102,73 @@ console.log(JSON.stringify({
   svgOk,
   errorCount: errors.length,
   errors,
+  overflowPages,
+  hiddenPages,
   whiteButtonIssues,
   lowContrastIssues,
   coverIssues,
-  overflowPages,
-  hiddenPages,
-  svgTextOverlaps,
+  stepLeakIssues,
+  svgTextOverlaps: dedupedSvgOverlaps,
   svgDomOverlaps,
-  svgPathTextCollisions,
+  svgPathTextCollisions: dedupedPathHits,
+  svgShapeTextCollisions: dedupedShapeHits,
   svgTextClips,
-  subtitleCollisions,
-  narrationWarnings,
+  subtitleCollisions: dedupedSubHits,
+  warnings: {
+    stepFlashWarnings,
+    detachedGsapWarnings,
+    deadGroupWarnings,
+    tinyFontWarnings,
+    staticSlideWarnings,
+    narrationWarnings
+  },
+  contactSheets,
   slides: slidesReport
-}, null, 2));
+};
+
+const savedReportPath = opts.reportPath
+  ? path.resolve(opts.reportPath)
+  : (opts.outDir ? path.join(path.resolve(opts.outDir), 'audit-report.json') : null);
+if (savedReportPath) {
+  fs.mkdirSync(path.dirname(savedReportPath), { recursive: true });
+  fs.writeFileSync(savedReportPath, JSON.stringify(fullReport, null, 2), 'utf8');
+}
+
+if (opts.verbose) {
+  console.log(JSON.stringify({ ...fullReport, fullReportPath: savedReportPath }, null, 2));
+} else {
+  const cap = (arr, limit = 6) => (arr.length <= limit ? arr : [...arr.slice(0, limit), `... (+${arr.length - limit} more in fullReportPath)`]);
+  const blockers = {};
+  const bMap = {
+    errors, overflowPages, hiddenPages, whiteButtonIssues, lowContrastIssues, coverIssues,
+    stepLeakIssues, svgTextOverlaps: dedupedSvgOverlaps, svgDomOverlaps, svgPathTextCollisions: dedupedPathHits,
+    svgShapeTextCollisions: dedupedShapeHits, svgTextClips, subtitleCollisions: dedupedSubHits
+  };
+  for (const [k, v] of Object.entries(bMap)) {
+    if (v.length > 0) blockers[k] = cap(v, 6);
+  }
+  const warningSummary = {};
+  for (const [k, v] of Object.entries(fullReport.warnings)) {
+    if (v.length > 0) warningSummary[k] = cap(v, 5);
+  }
+  console.log(JSON.stringify({
+    file: htmlPath,
+    sizeKB: fullReport.sizeKB,
+    theme: activeTheme,
+    totalSlides: total,
+    pass,
+    offlineInlined: isOfflineInlined,
+    has100vh,
+    editorOk,
+    controlsOk,
+    svgOk,
+    blockerCounts: Object.fromEntries(Object.entries(bMap).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v.length])),
+    blockers,
+    warningCounts: Object.fromEntries(Object.entries(fullReport.warnings).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v.length])),
+    warnings: warningSummary,
+    contactSheets,
+    fullReportPath: savedReportPath
+  }, null, 2));
+}
 
 process.exit(pass ? 0 : 1);

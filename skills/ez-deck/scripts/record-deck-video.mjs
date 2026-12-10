@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { collectEnvReport, loadPlaywright } from './env-detect.mjs';
 import {
   DEFAULT_PACE_RATE,
   buildFullSrt,
@@ -16,16 +16,19 @@ import {
 } from './tts-audio.mjs';
 
 const PACE_PROFILES = {
-  slow:   { baseMs: 2400, slideCps: 12, itemCps: 9.5,  minSlideMs: 3200, maxSlideMs: 16000, minItemMs: 3800, maxItemMs: 18000, stepPauseMs: 420, slidePauseMs: 780 },
-  normal: { baseMs: 1600, slideCps: 17, itemCps: 13.5, minSlideMs: 2500, maxSlideMs: 12000, minItemMs: 3000, maxItemMs: 14000, stepPauseMs: 240, slidePauseMs: 520 },
-  fast:   { baseMs: 1100, slideCps: 24, itemCps: 19,   minSlideMs: 1800, maxSlideMs: 8500,  minItemMs: 2200, maxItemMs: 10000, stepPauseMs: 140, slidePauseMs: 320 }
+  slow:   { baseMs: 2200, slideCps: 12, itemCps: 9.5,  minSlideMs: 3000, maxSlideMs: 15000, minItemMs: 3500, maxItemMs: 17000, stepPauseMs: 280, slidePauseMs: 500, leadInMs: 150, postAnimFloorMs: 300, cueTailPadMs: 150 },
+  normal: { baseMs: 1450, slideCps: 17, itemCps: 13.5, minSlideMs: 2300, maxSlideMs: 11500, minItemMs: 2800, maxItemMs: 13500, stepPauseMs: 160, slidePauseMs: 320, leadInMs: 110, postAnimFloorMs: 220, cueTailPadMs: 110 },
+  fast:   { baseMs: 950,  slideCps: 24, itemCps: 19,   minSlideMs: 1600, maxSlideMs: 8000,  minItemMs: 2000, maxItemMs: 9500,  stepPauseMs: 85,  slidePauseMs: 175, leadInMs: 65,  postAnimFloorMs: 130, cueTailPadMs: 60 }
 };
 
 function parseArgs(argv) {
   const opts = {
     positional: [],
+    checkEnv: false,
     speed: null,
     pace: 'normal',
+    chrome: null,
+    theme: null,
     qaMode: 'all',
     tts: 'auto',
     voice: null,
@@ -33,9 +36,11 @@ function parseArgs(argv) {
     ttsBaseUrl: null,
     ttsModel: null,
     bgm: null,
-    bgmVolume: 0.1,
+    bgmVolume: null,
+    bgmDucking: true,
     narrationFile: null,
     dumpNarration: null,
+    dumpNarrationOnly: null,
     readCps: null,
     minDwell: null,
     maxDwell: null,
@@ -52,10 +57,15 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--speed') opts.speed = parseFloat(argv[++i]);
+    if (a === '--check-env') opts.checkEnv = true;
+    else if (a === '--speed') opts.speed = parseFloat(argv[++i]);
     else if (a.startsWith('--speed=')) opts.speed = parseFloat(a.slice('--speed='.length));
     else if (a === '--pace') opts.pace = argv[++i];
     else if (a.startsWith('--pace=')) opts.pace = a.slice('--pace='.length);
+    else if (a === '--chrome') opts.chrome = argv[++i];
+    else if (a.startsWith('--chrome=')) opts.chrome = a.slice('--chrome='.length);
+    else if (a === '--theme') opts.theme = argv[++i];
+    else if (a.startsWith('--theme=')) opts.theme = a.slice('--theme='.length);
     else if (a === '--qa-mode') opts.qaMode = argv[++i];
     else if (a.startsWith('--qa-mode=')) opts.qaMode = a.slice('--qa-mode='.length);
     else if (a === '--qa-steps') opts.qaMode = argv[++i];
@@ -72,8 +82,16 @@ function parseArgs(argv) {
     else if (a.startsWith('--bgm=')) opts.bgm = a.slice('--bgm='.length);
     else if (a === '--bgm-volume') opts.bgmVolume = parseFloat(argv[++i]);
     else if (a.startsWith('--bgm-volume=')) opts.bgmVolume = parseFloat(a.slice('--bgm-volume='.length));
+    else if (a === '--no-bgm-ducking') opts.bgmDucking = false;
     else if (a === '--narration-file') opts.narrationFile = argv[++i];
     else if (a === '--dump-narration') opts.dumpNarration = argv[++i];
+    else if (a.startsWith('--dump-narration=')) opts.dumpNarration = a.slice('--dump-narration='.length);
+    else if (a === '--dump-narration-only') {
+      const next = argv[i + 1];
+      if (next && !next.startsWith('--')) { opts.dumpNarrationOnly = argv[++i]; }
+      else { opts.dumpNarrationOnly = '-'; }
+    }
+    else if (a.startsWith('--dump-narration-only=')) opts.dumpNarrationOnly = a.slice('--dump-narration-only='.length) || '-';
     else if (a === '--read-cps') opts.readCps = parseFloat(argv[++i]);
     else if (a.startsWith('--read-cps=')) opts.readCps = parseFloat(a.slice('--read-cps='.length));
     else if (a === '--min-dwell') opts.minDwell = parseInt(argv[++i], 10);
@@ -99,55 +117,20 @@ function parseArgs(argv) {
   return opts;
 }
 
-function loadPlaywright(fromArg) {
-  const pkgNames = ['playwright', 'playwright-core'];
-  const candidates = [fromArg, process.env.PLAYWRIGHT_PACKAGE_JSON].filter(Boolean);
-  let dir = process.cwd();
-  for (let i = 0; i < 8; i++) {
-    candidates.push(path.join(dir, 'package.json'));
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-
-  for (const cand of candidates) {
-    try {
-      const target = fs.existsSync(cand) && fs.statSync(cand).isDirectory() ? path.join(cand, 'package.json') : cand;
-      if (!fs.existsSync(target)) continue;
-      const req = createRequire(target);
-      for (const pkg of pkgNames) {
-        try { return req(pkg); } catch {}
-      }
-    } catch {}
-  }
-
-  const selfReq = createRequire(import.meta.url);
-  for (const pkg of pkgNames) {
-    try { return selfReq(pkg); } catch {}
-  }
-
-  const globalDirs = [
-    ...(process.env.NODE_PATH ? process.env.NODE_PATH.split(path.delimiter) : []),
-    '/usr/lib/node_modules',
-    '/usr/local/lib/node_modules',
-    '/opt/homebrew/lib/node_modules'
-  ].filter(Boolean);
-  for (const gDir of globalDirs) {
-    for (const pkg of pkgNames) {
-      const pkgDir = path.join(gDir, pkg);
-      if (!fs.existsSync(pkgDir)) continue;
-      try { return selfReq(pkgDir); } catch {}
-    }
-  }
-
-  console.error('Could not resolve "playwright" or "playwright-core". Pass --playwright-from /path/to/package.json, set PLAYWRIGHT_PACKAGE_JSON, or run `npm i -D playwright`.');
-  process.exit(2);
+const opts = parseArgs(process.argv.slice(2));
+if (opts.checkEnv) {
+  console.log(JSON.stringify(collectEnvReport({
+    fromArg: opts.playwrightFrom,
+    callerUrl: import.meta.url,
+    resolveTtsFn: resolveTtsProvider
+  }), null, 2));
+  process.exit(0);
 }
 
-const opts = parseArgs(process.argv.slice(2));
 const [htmlArg, outArg] = opts.positional;
-if (!htmlArg || !outArg) {
-  console.error('Usage: node record-deck-video.mjs <deck.html> <output.mp4|output.webm> [--resolution 1080p|720p] [--fps 25|30] [--capture-mode auto|cdp-png|record-video] [--tts auto|edge|openai|macos|none] [--voice yunxi|xiaoxiao|yunjian|<id>] [--tts-rate +0%] [--bgm <music.mp3>] [--bgm-volume 0.1] [--speed 0.5..2] [--pace slow|normal|fast] [--qa-mode all|skip|<N>] [--subtitles on|off] [--subtitle-mode synced|static|off] [--export-srt <out.srt>] [--narration-file <script.json>] [--dump-narration <out.json>] [--playwright-from <package.json>]');
+const isDumpOnly = Boolean(opts.dumpNarrationOnly);
+if (!htmlArg || (!outArg && !isDumpOnly)) {
+  console.error('Usage: node record-deck-video.mjs <deck.html> <output.mp4|output.webm> [--check-env] [--dump-narration-only [out.json]] [--resolution 1080p|720p] [--fps 25|30] [--capture-mode auto|cdp-png|record-video] [--chrome full|minimal|none] [--theme default|noir|ink|mint|swiss|slate] [--tts auto|edge|openai|macos|none] [--voice yunxi|xiaoxiao|yunjian|<id>] [--tts-rate +0%] [--bgm auto|minimal|upbeat|ambient|<music.mp3>] [--bgm-volume 0.22] [--speed 0.5..2] [--pace slow|normal|fast] [--qa-mode all|skip|<N>] [--subtitles on|off] [--subtitle-mode synced|static|off] [--export-srt <out.srt>] [--narration-file <script.json>] [--dump-narration <out.json>] [--playwright-from <package.json>]');
   process.exit(1);
 }
 
@@ -180,20 +163,21 @@ else {
 }
 
 const htmlPath = path.resolve(htmlArg);
-const outPath = path.resolve(outArg);
+const outPath = outArg ? path.resolve(outArg) : path.join(os.tmpdir(), 'unused-dump-only.mp4');
 const rawHtml = fs.readFileSync(htmlPath, 'utf8');
 const hasExternalRuntime = /<script[^>]+data-vendor="deck-runtime"[^>]+src=/i.test(rawHtml);
 const isOfflineInlined = rawHtml.includes('data-vendor="roughjs"') && rawHtml.includes('data-vendor="gsap"') && !hasExternalRuntime;
 
 const narrationOverrides = opts.narrationFile ? JSON.parse(fs.readFileSync(path.resolve(opts.narrationFile), 'utf8')) : {};
 const { ffmpeg: ffmpegPath, ffprobe: ffprobePath } = detectFfmpeg();
+const warnings = [];
 
-let ttsInfo = resolveTtsProvider(opts.tts);
+let ttsInfo = isDumpOnly ? { provider: 'none', runner: null } : resolveTtsProvider(opts.tts);
 let audioFallback = null;
 const explicitAudioReq = opts.tts !== 'auto' && opts.tts !== 'none' && opts.tts !== 'off' && opts.tts !== 'false';
 
-if (ttsInfo.provider !== 'none' && !ffmpegPath) {
-  const msg = 'ffmpeg not found in PATH; install ffmpeg (`brew install ffmpeg` / `apt install ffmpeg` / `imageio-ffmpeg`) to enable narrated video muxing.';
+if (!isDumpOnly && ttsInfo.provider !== 'none' && !ffmpegPath) {
+  const msg = 'ffmpeg not found in PATH or imageio-ffmpeg; install ffmpeg (`brew install ffmpeg` / `apt install ffmpeg` / `pip install imageio-ffmpeg`) to enable narrated video muxing.';
   if (explicitAudioReq || opts.bgm || outPath.toLowerCase().endsWith('.mp4')) {
     console.error(msg);
     process.exit(3);
@@ -205,10 +189,16 @@ if (ttsInfo.fallbackReason) audioFallback = ttsInfo.fallbackReason;
 
 const voice = ttsInfo.provider !== 'none' ? resolveVoice(opts.voice, ttsInfo.provider) : null;
 const ttsRate = opts.ttsRate || DEFAULT_PACE_RATE[pace] || '+0%';
+const rateMatch = String(ttsRate).match(/^\+(\d+)%$/);
+if (rateMatch && parseInt(rateMatch[1], 10) > 20) {
+  warnings.push(`ttsRate "${ttsRate}" exceeds +20%, which may sound rushed; prefer concise copy or pace="fast" (+12%).`);
+}
 
 const queryParams = new URLSearchParams();
 if (opts.subtitles === 'off' || opts.subtitles === 'on') queryParams.set('subtitles', opts.subtitles);
 if (Number.isFinite(opts.speed) && opts.speed > 0) queryParams.set('speed', String(opts.speed));
+if (opts.chrome === 'none' || opts.chrome === 'minimal' || opts.chrome === 'full') queryParams.set('chrome', opts.chrome);
+if (opts.theme) queryParams.set('theme', opts.theme);
 queryParams.set('pace', pace);
 const qStr = queryParams.toString();
 const fileUrlObj = pathToFileURL(htmlPath);
@@ -216,12 +206,12 @@ if (qStr) fileUrlObj.search = qStr;
 const fileUrl = fileUrlObj.href;
 
 const STAGE_LOCK_CSS = `
-  html, body { margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #f8f4ec !important; }
+  html, body { margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: var(--paper, #f8fafc) !important; }
   .deck-root { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   .stage-frame { width: ${recW}px !important; height: ${recH}px !important; border-radius: 0 !important; box-shadow: none !important; border: none !important; }
-  .deck-bar, .notes-bar { display: none !important; }
+  .deck-bar, .notes-bar, .hint-interactive { display: none !important; }
   .sub-capsule {
-    bottom: ${Math.round(54 * uiScale)}px !important;
+    bottom: ${Math.round(52 * uiScale)}px !important;
     max-width: ${Math.round(920 * uiScale)}px !important;
     padding: ${Math.round(6 * uiScale)}px ${Math.round(18 * uiScale)}px !important;
     border-radius: ${Math.round(10 * uiScale)}px !important;
@@ -233,22 +223,22 @@ const STAGE_LOCK_CSS = `
 const SYNCED_SUB_CSS = `
   #subCapsule { display: none !important; }
   #ezSyncedSub {
-    position: absolute; left: 50%; bottom: ${Math.round(54 * uiScale)}px; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: ${Math.round(52 * uiScale)}px; transform: translateX(-50%);
     z-index: 44; max-width: ${Math.round(920 * uiScale)}px; padding: ${Math.round(6 * uiScale)}px ${Math.round(18 * uiScale)}px; border-radius: ${Math.round(10 * uiScale)}px;
-    background: rgba(40, 34, 29, 0.88); color: #faf6ee;
+    background: rgba(24, 24, 28, 0.90); color: #faf8f5;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    font-size: ${+(15.5 * uiScale).toFixed(1)}px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
-    text-align: center; box-shadow: 0 ${Math.round(8 * uiScale)}px ${Math.round(24 * uiScale)}px rgba(24, 19, 14, 0.22);
+    font-size: ${+(15.5 * uiScale).toFixed(1)}px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.38;
+    text-align: center; box-shadow: 0 ${Math.round(8 * uiScale)}px ${Math.round(24 * uiScale)}px rgba(15, 23, 42, 0.24);
     pointer-events: none; opacity: 0; visibility: hidden; white-space: normal;
-    transition: opacity 0.09s ease;
   }
   #ezSyncedSub.has-text { opacity: 1; visibility: visible; }
 `;
 
-async function startCdpPngCapture(context, page, { ffmpegBin, outFile, fps, isMp4 }) {
+async function startCdpPngCapture(context, page, { ffmpegBin, outFile, fps, isMp4, isFastMotion = false }) {
   const cdp = await context.newCDPSession(page);
+  const tuneArgs = isFastMotion ? [] : ['-tune', 'stillimage'];
   const vArgs = isMp4
-    ? ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'fast', '-tune', 'stillimage', '-movflags', '+faststart']
+    ? ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-preset', 'fast', ...tuneArgs, '-movflags', '+faststart']
     : ['-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '4', '-crf', '18', '-b:v', '4000k'];
   const ff = spawn(ffmpegBin, [
     '-y', '-hide_banner', '-loglevel', 'error',
@@ -413,16 +403,50 @@ async function waitForActiveAnimations(page, speed) {
         return window.__API__.getActiveAnimationRemainingMs();
       }
       if (window.gsap && window.gsap.globalTimeline) {
-        let maxR = 0;
-        window.gsap.globalTimeline.getChildren(true, true, true).forEach((t) => {
+        const calcFinite = (anim, parentScale) => {
+          if (!anim) return 0;
           try {
-            if (!t.isActive() && t.progress() >= 0.999) return;
-            const ts = (typeof t.timeScale === 'function' ? t.timeScale() : spd) || spd || 1;
-            const d = t.totalDuration();
-            if (!Number.isFinite(d) || d > 60) return;
-            const r = Math.max(0, (d - t.totalTime()) / ts * 1000);
-            if (r > maxR) maxR = r;
-          } catch {}
+            if (typeof anim.repeat === 'function' && anim.repeat() === -1) return 0;
+            if (typeof anim.paused === 'function' && anim.paused()) return 0;
+            const pScale = (parentScale && parentScale > 0) ? parentScale : 1;
+            const rawTs = typeof anim.timeScale === 'function' ? anim.timeScale() : 1;
+            const isRev = rawTs < 0 || (typeof anim.reversed === 'function' && anim.reversed());
+            const effScale = pScale * (Math.abs(rawTs) || 1);
+            const d = typeof anim.totalDuration === 'function' ? anim.totalDuration() : 0;
+            if (!Number.isFinite(d) || d > 60) {
+              if (typeof anim.getChildren === 'function') {
+                const curT = typeof anim.time === 'function' ? anim.time() : 0;
+                let childMax = 0;
+                anim.getChildren(false, true, true).forEach((c) => {
+                  if (!c || (typeof c.repeat === 'function' && c.repeat() === -1)) return;
+                  if (typeof c.paused === 'function' && c.paused()) return;
+                  const st = typeof c.startTime === 'function' ? c.startTime() : 0;
+                  const delaySec = isRev ? 0 : Math.max(0, st - curT);
+                  const cTd = typeof c.totalDuration === 'function' ? c.totalDuration() : 0;
+                  const cFinite = Number.isFinite(cTd) && cTd <= 60;
+                  const innerRem = calcFinite(c, effScale);
+                  const cr = (innerRem > 0 || (cFinite && delaySec > 0)) ? (delaySec / effScale * 1000 + innerRem) : 0;
+                  if (cr > childMax) childMax = cr;
+                });
+                return childMax;
+              }
+              return 0;
+            }
+            const tt = typeof anim.totalTime === 'function' ? anim.totalTime() : 0;
+            if (isRev) {
+              if (!anim.isActive() && tt <= 0.001) return 0;
+              return Math.max(0, tt / effScale * 1000);
+            }
+            if (!anim.isActive() && anim.progress() >= 0.999) return 0;
+            return Math.max(0, (d - tt) / effScale * 1000);
+          } catch {
+            return 0;
+          }
+        };
+        let maxR = 0;
+        window.gsap.globalTimeline.getChildren(false, true, true).forEach((t) => {
+          const r = calcFinite(t, 1);
+          if (r > maxR) maxR = r;
         });
         return Math.ceil(maxR);
       }
@@ -498,9 +522,24 @@ const tmpWorkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-video-'));
 const tmpAudioDir = path.join(tmpWorkDir, 'audio');
 fs.mkdirSync(tmpAudioDir, { recursive: true });
 
-const { chromium } = loadPlaywright(opts.playwrightFrom);
+const { chromium } = loadPlaywright(opts.playwrightFrom, import.meta.url);
 const browser = await chromium.launch({ headless: true });
 let cdpCapture = null;
+let cleanedUp = false;
+
+async function forceCleanup(exitCode = null) {
+  if (cleanedUp) return;
+  cleanedUp = true;
+  if (cdpCapture) {
+    try { cdpCapture.abort(); } catch {}
+    cdpCapture = null;
+  }
+  try { await browser.close(); } catch {}
+  try { fs.rmSync(tmpWorkDir, { recursive: true, force: true }); } catch {}
+  if (exitCode !== null) process.exit(exitCode);
+}
+process.once('SIGINT', () => { forceCleanup(130); });
+process.once('SIGTERM', () => { forceCleanup(143); });
 
 try {
   // ===== Pass 1: 静默预扫所有拍点与交互项口播脚本 + 批量并发合成 TTS =====
@@ -508,7 +547,7 @@ try {
   const narrationDump = {};
   let synthSegmentsCount = 0;
 
-  if (ttsInfo.provider !== 'none' || opts.dumpNarration) {
+  if (ttsInfo.provider !== 'none' || opts.dumpNarration || isDumpOnly) {
     const scanCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, offline: isOfflineInlined });
     const scanPage = await scanCtx.newPage();
     await scanPage.goto(fileUrl, { waitUntil: 'domcontentloaded' });
@@ -562,16 +601,34 @@ try {
           const extracted = await extractNarration(scanPage, { step: s, prevSubText });
           prevSubText = extracted.rawSubText || prevSubText;
           const finalText = Object.prototype.hasOwnProperty.call(narrationOverrides, stepKey) ? String(narrationOverrides[stepKey] || '') : extracted.text;
-          segments.push({ key: stepKey, slide: idx + 1, step: s, item: null, text: finalText, source: extracted.source });
+          const finalSubText = Object.prototype.hasOwnProperty.call(narrationOverrides, stepKey) ? finalText : (extracted.subtitleText || finalText);
+          segments.push({ key: stepKey, slide: idx + 1, step: s, item: null, text: finalText, subtitleText: finalSubText, source: extracted.source });
           narrationDump[stepKey] = finalText;
         }
       }
     }
     await scanCtx.close();
 
-    if (opts.dumpNarration) {
-      fs.mkdirSync(path.dirname(path.resolve(opts.dumpNarration)), { recursive: true });
-      fs.writeFileSync(path.resolve(opts.dumpNarration), JSON.stringify(narrationDump, null, 2), 'utf8');
+    const dumpTarget = opts.dumpNarrationOnly || opts.dumpNarration;
+    if (dumpTarget) {
+      let resolvedDump = null;
+      if (dumpTarget !== '-') {
+        resolvedDump = path.resolve(dumpTarget);
+        fs.mkdirSync(path.dirname(resolvedDump), { recursive: true });
+        fs.writeFileSync(resolvedDump, JSON.stringify(narrationDump, null, 2), 'utf8');
+      }
+      if (isDumpOnly) {
+        const outPayload = {
+          mode: 'dump-narration-only',
+          saved: resolvedDump,
+          slides: total,
+          segments: segments.length,
+          totalChars: segments.reduce((a, s) => a + (s.text || '').length, 0)
+        };
+        if (dumpTarget === '-') outPayload.narration = narrationDump;
+        console.log(JSON.stringify(outPayload, null, 2));
+        await forceCleanup(0);
+      }
     }
 
     if (ttsInfo.provider !== 'none') {
@@ -584,7 +641,8 @@ try {
         tmpDir: tmpAudioDir,
         ffprobePath,
         ffmpegPath,
-        concurrency: 3
+        concurrency: 3,
+        trimSilence: true
       });
       for (const r of synthResults) {
         segmentMap.set(r.key, r);
@@ -615,7 +673,16 @@ try {
 
   await page.goto(fileUrl, { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ content: STAGE_LOCK_CSS });
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.evaluate(() => {
+    const root = document.getElementById('deckRoot');
+    if (root) root.classList.add('is-recording');
+    // 自动隐去纯快捷键交互提示，避免烤进视频画面
+    document.querySelectorAll('.s-foot > span:first-child').forEach((sp) => {
+      const txt = (sp.textContent || '').trim();
+      if (/^快捷键[：:]|^按\s*E\s*键/.test(txt)) sp.classList.add('hint-interactive');
+    });
+    window.dispatchEvent(new Event('resize'));
+  });
 
   const effectiveSpeed = await page.evaluate((reqSpeed) => {
     if (window.__API__ && typeof window.__API__.setSpeed === 'function' && Number.isFinite(reqSpeed) && reqSpeed > 0) {
@@ -668,14 +735,20 @@ try {
         if (!Array.isArray(cues) || !cues.length) {
           return;
         }
+        // 统一补偿 CDP screencast 帧缓冲管道延迟 (~160ms)，杜绝字幕滞后音频 +350ms
+        const PIPE_COMP_MS = 160;
+        const showCue = (txt) => {
+          el.textContent = txt || '';
+          el.classList.toggle('has-text', Boolean(txt));
+        };
         cues.forEach((c, i) => {
-          const baseDelay = Math.max(0, Math.round(offsetMs + (c.startMs || 0)));
-          const firstLeadDelay = Math.max(0, Math.round(offsetMs - 140));
-          const id = setTimeout(() => {
-            el.textContent = c.text || '';
-            el.classList.toggle('has-text', Boolean(c.text));
-          }, i === 0 ? Math.min(baseDelay, firstLeadDelay) : baseDelay);
-          window.__EZ_SUB_TIMERS__.push(id);
+          const delay = Math.max(0, Math.round(offsetMs + (c.startMs || 0) - PIPE_COMP_MS));
+          if (i === 0 && delay <= 25) {
+            showCue(c.text);
+          } else {
+            const id = setTimeout(() => showCue(c.text), delay);
+            window.__EZ_SUB_TIMERS__.push(id);
+          }
         });
       };
     });
@@ -683,14 +756,23 @@ try {
     await page.addStyleTag({ content: '#subCapsule { display: none !important; }' });
   }
 
-  // 等待字体就绪与首屏舞台稳定渲染；CDP 模式于此时开启零白屏无损推帧，recordVideo 模式记录裁切起点
+  // 等待字体就绪并将首页复位到首拍入场起点后立即冻结在 t=0，待 CDP 无损推帧管道就绪再放行播放（既零回闪又不吞首屏开场动画）
   await page.evaluate(async () => {
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch {}
+    if (window.__API__ && typeof window.__API__.enterSlide === 'function') {
+      window.__API__.enterSlide(0, false);
+      if (typeof window.__API__.setPaused === 'function') window.__API__.setPaused(true);
+      if (window.gsap && window.gsap.globalTimeline) {
+        window.gsap.globalTimeline.getChildren(true, true, true).forEach((t) => {
+          try { if (typeof t.time === 'function') t.time(0); } catch {}
+        });
+      }
+    }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
-  await page.waitForTimeout(140);
 
   const isMp4Out = outPath.toLowerCase().endsWith('.mp4');
+  const isFastMotion = pace === 'fast' || recFps >= 30;
   const rawPipeVideoPath = path.join(tmpWorkDir, isMp4Out ? 'raw_cdp.mp4' : 'raw_cdp.webm');
   let trimStartMs = 0;
   if (useCdpPng) {
@@ -698,18 +780,28 @@ try {
       ffmpegBin: ffmpegPath,
       outFile: rawPipeVideoPath,
       fps: recFps,
-      isMp4: isMp4Out
+      isMp4: isMp4Out,
+      isFastMotion
     });
     videoOriginMs = cdpCapture.originMs;
   } else {
     trimStartMs = Math.max(0, Date.now() - videoOriginMs);
   }
 
-  const total = await page.evaluate(() => (window.__API__ ? window.__API__.getState().total : document.querySelectorAll('.slide').length));
+  const deckInitMeta = await page.evaluate(() => {
+    const st = window.__API__ ? window.__API__.getState() : null;
+    return {
+      total: (st && st.total) || document.querySelectorAll('.slide').length,
+      theme: (st && st.theme) || 'default'
+    };
+  });
+  const total = deckInitMeta.total;
+  const resolvedTheme = deckInitMeta.theme;
   const timeline = [];
   const recordedClips = [];
-  const leadInMs = 180;
-  const postAnimFloorMs = 360;
+  const leadInMs = prof.leadInMs || 110;
+  const postAnimFloorMs = prof.postAnimFloorMs || 220;
+  const cueTailPadMs = prof.cueTailPadMs || 110;
 
   async function clearSyncedSubNow() {
     if (effectiveSubtitleMode !== 'synced') return;
@@ -743,15 +835,15 @@ try {
         audioMs: seg.audioMs,
         startMs
       });
-      // 按 cues 真实语音尾点剥离 TTS MP3 尾部冗余静音，并区分页内换步、跨页翻页与片尾收尾气口
+      // 按 cues 真实语音尾点剥离残留静音，并按 pace 区分页内换步、跨页翻页与片尾收尾气口
       let spokenMs = seg.audioMs;
       if (Array.isArray(seg.cues) && seg.cues.length > 0) {
         const lastEnd = seg.cues[seg.cues.length - 1].endMs || 0;
-        if (lastEnd > 200 && lastEnd < seg.audioMs) {
-          spokenMs = Math.min(seg.audioMs, lastEnd + 220);
+        if (lastEnd > 180 && lastEnd < seg.audioMs) {
+          spokenMs = Math.min(seg.audioMs, lastEnd + cueTailPadMs);
         }
       }
-      const pauseMs = isLastBeat ? 180 : (isSlideEnd ? prof.slidePauseMs : prof.stepPauseMs);
+      const pauseMs = isLastBeat ? 120 : (isSlideEnd ? prof.slidePauseMs : prof.stepPauseMs);
       const targetWallEnd = Math.max(
         Date.now() + postAnimFloorMs,
         beatWallStart + leadInMs + spokenMs + pauseMs
@@ -770,7 +862,8 @@ try {
     await clearSyncedSubNow();
     const beat1Start = Date.now();
     const st = await page.evaluate((i) => {
-      window.__API__.enterSlide(i, false);
+      if (i > 0) window.__API__.enterSlide(i, false);
+      else if (window.__API__ && typeof window.__API__.setPaused === 'function') window.__API__.setPaused(false);
       return window.__API__.getState();
     }, idx);
 
@@ -851,9 +944,10 @@ try {
     });
   }
 
-  // 末句播完后平滑淡出字幕，留干净封底定格（无 BGM 收紧到 ~1.1s，有 BGM 留 ~1.6s 淡出）
+  // 末句播完后平滑淡出字幕，留干净封底定格（紧凑收尾防 2s+ 尾静默）
   await clearSyncedSubNow();
-  const effectiveTailWait = Number.isFinite(opts.tailWait) ? opts.tailWait : (opts.bgm ? 1600 : 1100);
+  const defaultTailWait = pace === 'fast' ? (opts.bgm ? 1100 : 700) : (opts.bgm ? 1400 : 900);
+  const effectiveTailWait = Number.isFinite(opts.tailWait) ? opts.tailWait : defaultTailWait;
   if (effectiveTailWait > 0) await page.waitForTimeout(effectiveTailWait);
   const desiredDurSec = +Math.max(1, (Date.now() - videoOriginMs - trimStartMs) / 1000).toFixed(3);
 
@@ -867,16 +961,18 @@ try {
     await recCtx.close();
   }
 
-  // ===== Pass 3: 视频流零二次压损直通（CDP 模式 -c:v copy）+ 精确毫秒拼轨 + 48kHz 响度标准化 + 可选 BGM =====
+  // ===== Pass 3: 视频流零二次压损直通（CDP 模式 -c:v copy）+ 精确毫秒拼轨 + 48kHz 响度标准化 + 可选 BGM/闪避 =====
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  let muxMeta = { hasAudio: false, clipCount: 0, bgm: false, trimStartMs: 0 };
+  let muxMeta = { hasAudio: false, clipCount: 0, bgm: false, synthBgmPreset: null, bgmDucking: false, trimStartMs: 0 };
   if (recordedClips.length > 0 || opts.bgm || (!useCdpPng && (isMp4Out || (trimStartMs >= 40 && ffmpegPath)))) {
     muxMeta = await muxVideoWithAudio({
       rawVideoPath,
       outPath,
       clips: recordedClips,
       bgmPath: opts.bgm,
-      bgmVolume: Number.isFinite(opts.bgmVolume) ? opts.bgmVolume : 0.1,
+      bgmVolume: (opts.bgmVolume !== null && Number.isFinite(opts.bgmVolume)) ? opts.bgmVolume : undefined,
+      bgmDucking: opts.bgmDucking,
+      isFastMotion,
       trimStartMs,
       targetDurSec: useCdpPng ? null : desiredDurSec,
       videoPreEncoded: useCdpPng,
@@ -905,6 +1001,8 @@ try {
     slides: total,
     speed: effectiveSpeed,
     pace,
+    chrome: opts.chrome || 'deck-default',
+    theme: resolvedTheme,
     qaMode,
     hasAudio: muxMeta.hasAudio,
     ttsProvider: ttsInfo.provider,
@@ -913,16 +1011,15 @@ try {
     subtitleMode: effectiveSubtitleMode,
     exportedSrt: exportedSrtPath,
     narratedClips: synthSegmentsCount,
-    bgm: Boolean(opts.bgm),
+    bgm: Boolean(muxMeta.bgm),
+    synthBgmPreset: muxMeta.synthBgmPreset || null,
+    bgmDucking: Boolean(muxMeta.bgmDucking),
     audioFallback,
     actualDurationSec,
     timeline,
+    warnings,
     errs
   }, null, 2));
 } finally {
-  if (cdpCapture) {
-    try { cdpCapture.abort(); } catch {}
-  }
-  await browser.close();
-  fs.rmSync(tmpWorkDir, { recursive: true, force: true });
+  await forceCleanup(null);
 }
