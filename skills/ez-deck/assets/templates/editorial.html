@@ -70,8 +70,13 @@
   .top-progress { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(53,42,34,0.06); z-index: 45; }
   .top-progress-fill { height: 100%; width: 0%; background: var(--terra); opacity: 0.72; transition: width calc(0.4s / var(--anim-speed, 1)) ease; }
 
-  .slide { position: absolute; inset: 0; padding: 38px 72px 30px; display: none; flex-direction: column; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 36px 68px 22px; display: none; flex-direction: column; overflow: hidden; }
   .slide.active { display: flex; }
+  .deck-root.chrome-none .top-progress,
+  .deck-root.chrome-none .s-foot { display: none !important; }
+  .deck-root.chrome-none .slide { padding: 28px 56px; }
+  .deck-root.chrome-minimal .s-foot > span:first-child { visibility: hidden; }
+  .deck-root.is-recording .hint-interactive { visibility: hidden !important; }
 
   .ed-head { flex: 0 0 auto; margin-bottom: 10px; position: relative; z-index: 5; }
   .ed-meta { font-size: 12.5px; color: var(--ink-3); letter-spacing: 0.03em; font-weight: 500; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -86,7 +91,7 @@
 
   .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 4; min-width: 0; overflow-wrap: anywhere; }
   .s-foot { flex: 0 0 auto; margin-top: 4px; height: 22px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); position: relative; z-index: 5; }
-  .foot-right { display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+  .foot-right { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
   .step-dots { display: inline-flex; gap: 5px; align-items: center; }
   .step-dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(53,42,34,0.16); transition: all calc(0.3s / var(--anim-speed, 1)) ease; }
   .step-dot.is-done { background: var(--slate); }
@@ -94,9 +99,13 @@
 
   [data-step] { opacity: 0; transform: translateY(8px); transition: opacity calc(0.42s / var(--anim-speed, 1)) ease, transform calc(0.45s / var(--anim-speed, 1)) ease; }
   [data-step].is-visible { opacity: 1; transform: translateY(0); }
+  svg [data-step] { opacity: 0; transform: none; transition: opacity calc(0.38s / var(--anim-speed, 1)) ease; }
+  svg [data-step].is-visible { opacity: 1; transform: none; }
+  [data-step-only] { opacity: 0; pointer-events: none; transition: opacity calc(0.32s / var(--anim-speed, 1)) ease; }
+  [data-step-only].is-visible { opacity: 1; pointer-events: auto; }
 
   .sub-capsule {
-    position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%);
     z-index: 42; max-width: 920px; padding: 6px 18px; border-radius: 10px;
     background: rgba(44, 38, 33, 0.88); color: #faf6ee;
     font-size: 15.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
@@ -108,8 +117,8 @@
   .deck-root.subtitles-on .sub-capsule.has-text { opacity: 1; visibility: visible; }
   .deck-root.is-editing .sub-capsule { pointer-events: auto; }
 
-  /* 可选积木样式：按题材自由取用 */
-  .s-body svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) text { paint-order: stroke fill; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; }
+  /* 可选积木样式：按题材自由取用（.svg-halo 仅用于地图/压线标签，不污染白卡与深色块文本） */
+  .s-body svg text.svg-halo { paint-order: stroke fill; stroke: var(--paper); stroke-width: 3.5px; stroke-linejoin: round; stroke-linecap: round; }
   .ed-cover-hero { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding-bottom: 36px; }
   .ed-cover-kicker { font-size: 13px; letter-spacing: 0.16em; color: var(--amber); font-weight: 700; font-family: var(--font-mono); }
   .ed-cover-title { margin: 0; font-family: var(--font-hand); font-size: 56px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.16; color: var(--ink); }
@@ -222,7 +231,7 @@
         <div class="s-body">
           <svg id="svg-scene-01" viewBox="0 0 1136 470" style="width:100%;height:470px;overflow:visible;"></svg>
         </div>
-        <div class="s-foot"><span>快捷键：空格/→ 推进 · P 暂停 · [ / ] 调速 · A 自动播 · C 字幕 · E 编辑 · F 全屏</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span class="hint-interactive">快捷键：空格/→ 推进 · P 暂停 · [ / ] 调速 · A 自动播 · C 字幕 · E 编辑 · F 全屏</span><span class="foot-right"></span></div>
       </section>
       <!-- SLIDES_END -->
     </div>
@@ -275,43 +284,46 @@ window.__DECK_CONFIG__ = {
   style: 'editorial',
   subtitles: true,
   speed: 1,
-  pace: 'normal'
+  pace: 'normal',
+  chrome: 'full'
 };
 /*DECK_CONFIG_END*/
 
 /*SLIDE_ANIMATIONS_START*/
 window.SLIDE_ANIMATIONS = {
-  cover: function (slide, step, tl) {
+  cover: function (slide, step, tl, h) {
     if (step !== 1) return;
     var svg = document.getElementById('svg-cover');
     if (!svg) return;
     var rc = rough.svg(svg);
+    var p = h.palette;
     cueSub(tl, 0.15, '按 [ / ] 可调节动画倍速，按 P 暂停，按 A 自动放映，按 C 开关字幕');
-    var frame = roughRect(rc, 120, 20, 640, 140, 14, { stroke: '#c45a3c', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.5 });
+    var frame = roughRect(rc, 120, 20, 640, 140, 14, { stroke: p.accent, fill: p.card, fillStyle: 'solid', strokeWidth: 1.5 });
     svg.appendChild(frame); drawRough(tl, frame, 0.12, 0.65);
-    fadeIn(tl, addTxt(svg, 440, 82, '独立封面页 · 首帧即完整呈现主题标题', { anchor: 'middle', size: 20, weight: 700, fill: '#352a22', hand: true }), 0.42, 0.4);
-    fadeIn(tl, addTxt(svg, 440, 118, '地理行军图 · 时间演进轴 · 运行时动画 · 架构对比 · 场景原型', { anchor: 'middle', size: 14, fill: '#5d5044' }), 0.65, 0.4);
+    fadeIn(tl, addTxt(svg, 440, 82, '独立封面页 · 首帧即完整呈现主题标题', { anchor: 'middle', size: 20, weight: 700, fill: p.ink, hand: true }), 0.42, 0.4);
+    fadeIn(tl, addTxt(svg, 440, 118, '地理行军图 · 时间演进轴 · 运行时动画 · 架构对比 · 场景原型', { anchor: 'middle', size: 14, fill: p.ink2 }), 0.65, 0.4);
   },
-  scene_01: function (slide, step, tl) {
+  scene_01: function (slide, step, tl, h) {
     var svg = document.getElementById('svg-scene-01');
     if (!svg) return;
     var rc = rough.svg(svg);
+    var p = h.palette;
     if (step === 1) {
       svg.innerHTML = '';
       cueSub(tl, 0.1, '第 1 拍：先建立核心对象的初始状态与问题张力');
       var boxA = elSvg('g', { opacity: 0 }, svg);
-      boxA.appendChild(roughRect(rc, 180, 130, 270, 150, 12, { stroke: '#3c6e9c', fill: '#fcfaf4', fillStyle: 'solid', strokeWidth: 1.6 }));
-      addTxt(boxA, 315, 196, '初始状态 / 关键问题', { anchor: 'middle', size: 18, weight: 700, fill: '#352a22', hand: true });
-      addTxt(boxA, 315, 228, '替换为真实场景或事件节点', { anchor: 'middle', size: 13, fill: '#6f6154' });
+      boxA.appendChild(roughRect(rc, 180, 130, 270, 150, 12, { stroke: p.blue, fill: p.card, fillStyle: 'solid', strokeWidth: 1.6 }));
+      addTxt(boxA, 315, 196, '初始状态 / 关键问题', { anchor: 'middle', size: 18, weight: 700, fill: p.ink, hand: true });
+      addTxt(boxA, 315, 228, '替换为真实场景或事件节点', { anchor: 'middle', size: 13, fill: p.ink3 });
       riseIn(tl, boxA, 0.2, 0.55);
     }
     if (step === 2) {
       cueSub(tl, 0.1, '第 2 拍：通过轨迹、转折或状态迁移揭示变化结果');
-      roughArrow(rc, svg, 462, 205, 568, 175, 672, 205, '#3d7a5a', tl, 0.12, 0.6);
+      roughArrow(rc, svg, 462, 205, 568, 175, 672, 205, p.green, tl, 0.12, 0.6);
       var boxB = elSvg('g', { opacity: 0 }, svg);
-      boxB.appendChild(roughRect(rc, 686, 130, 270, 150, 12, { stroke: '#3d7a5a', fill: '#e1efe6', fillStyle: 'solid', strokeWidth: 1.7 }));
-      addTxt(boxB, 821, 196, '演进结果 / 核心洞察', { anchor: 'middle', size: 18, weight: 700, fill: '#2c5c43', hand: true });
-      addTxt(boxB, 821, 228, '结尾按题材自由选收束方式', { anchor: 'middle', size: 13, fill: '#3d7a5a' });
+      boxB.appendChild(roughRect(rc, 686, 130, 270, 150, 12, { stroke: p.green, fill: p.greenSoft, fillStyle: 'solid', strokeWidth: 1.7 }));
+      addTxt(boxB, 821, 196, '演进结果 / 核心洞察', { anchor: 'middle', size: 18, weight: 700, fill: p.green, hand: true });
+      addTxt(boxB, 821, 228, '结尾按题材自由选收束方式', { anchor: 'middle', size: 13, fill: p.ink2 });
       riseIn(tl, boxB, 0.5, 0.55);
     }
   }

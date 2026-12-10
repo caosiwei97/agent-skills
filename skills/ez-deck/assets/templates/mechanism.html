@@ -67,8 +67,13 @@
   .top-progress { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: rgba(39,32,25,0.06); z-index: 40; }
   .top-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--ochre), var(--blue)); transition: width calc(0.35s / var(--anim-speed, 1)) ease; }
 
-  .slide { position: absolute; inset: 0; padding: 30px 44px 24px; display: none; flex-direction: column; overflow: hidden; }
+  .slide { position: absolute; inset: 0; padding: 30px 44px 20px; display: none; flex-direction: column; overflow: hidden; }
   .slide.active { display: flex; }
+  .deck-root.chrome-none .top-progress,
+  .deck-root.chrome-none .s-foot { display: none !important; }
+  .deck-root.chrome-none .slide { padding: 26px 44px; }
+  .deck-root.chrome-minimal .s-foot > span:first-child { visibility: hidden; }
+  .deck-root.is-recording .hint-interactive { visibility: hidden !important; }
 
   .s-head { flex: 0 0 auto; margin-bottom: 12px; }
   .s-head-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -81,12 +86,13 @@
   .s-rule-svg { display: block; width: 100%; height: 10px; margin-top: 5px; overflow: visible; }
   .s-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); font-weight: 500; line-height: 1.38; }
   .s-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; min-width: 0; overflow-wrap: anywhere; }
-  .s-body svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg) text { paint-order: stroke fill; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; }
+  .deck-root.subtitles-on .s-body:not(.no-sub-pad) { padding-bottom: 46px; }
+  .s-body svg text.svg-halo { paint-order: stroke fill; stroke: var(--paper); stroke-width: 3.5px; stroke-linejoin: round; stroke-linecap: round; }
   .s-foot {
     flex: 0 0 auto; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line);
     display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-3);
   }
-  .foot-right { display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-2); }
+  .foot-right { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink-2); }
   .step-dots { display: inline-flex; gap: 5px; align-items: center; }
   .step-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(39,32,25,0.18); transition: all calc(0.28s / var(--anim-speed, 1)) ease; }
   .step-dot.is-done { background: var(--blue); }
@@ -140,9 +146,13 @@
 
   [data-step] { opacity: 0; transform: translateY(8px); transition: opacity calc(0.42s / var(--anim-speed, 1)) ease, transform calc(0.42s / var(--anim-speed, 1)) ease; }
   [data-step].is-visible { opacity: 1; transform: translateY(0); }
+  svg [data-step] { opacity: 0; transform: none; transition: opacity calc(0.38s / var(--anim-speed, 1)) ease; }
+  svg [data-step].is-visible { opacity: 1; transform: none; }
+  [data-step-only] { opacity: 0; pointer-events: none; transition: opacity calc(0.32s / var(--anim-speed, 1)) ease; }
+  [data-step-only].is-visible { opacity: 1; pointer-events: auto; }
 
   .sub-capsule {
-    position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%);
     z-index: 42; max-width: 920px; padding: 6px 18px; border-radius: 10px;
     background: rgba(31, 26, 22, 0.88); color: #faf6ee;
     font-size: 15.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.4;
@@ -232,7 +242,7 @@
             </div>
           </div>
         </div>
-        <div class="s-foot"><span>依据：替换为核实后的真实资料或源码路径 · 按 [ / ] 调速，按 A 自动放映，按 E 编辑</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span>依据：替换为核实后的真实资料或源码路径<span class="hint-interactive"> · 按 [ / ] 调速，按 A 自动放映，按 E 编辑</span></span><span class="foot-right"></span></div>
       </section>
 
       <section class="slide" data-slide-id="compare_01" data-title="02 · 同屏对照：方案 A vs 方案 B" data-max-step="2" data-note="Step 1 展示左侧基准/现状机制；Step 2 展示右侧对比/目标机制与核心差异。">
@@ -261,12 +271,12 @@
                   <div class="sim-bar"><span class="sim-dots"><i style="background:#b83c32;"></i><i style="background:#b96d2d;"></i><i style="background:#227349;"></i></span><span>view · right</span></div>
                   <div class="sim-content"><svg id="svg-c01-right" viewBox="0 0 510 340" style="width:100%;height:100%;overflow:visible;"></svg></div>
                 </div>
-                <div style="font-size:12px;color:#8c4d18;padding:6px 10px;background:var(--ochre-bg);border-radius:8px;">替换为对象 B 的结构性优势与代价</div>
+                <div style="font-size:12px;color:var(--ochre);padding:6px 10px;background:var(--ochre-bg);border-radius:8px;">替换为对象 B 的结构性优势与代价</div>
               </div>
             </div>
           </div>
         </div>
-        <div class="s-foot"><span>快捷键：空格/→ 推进 · P 暂停 · [ / ] 调速 · A 自动播 · C 字幕 · E 编辑 · F 全屏</span><span class="foot-right"></span></div>
+        <div class="s-foot"><span class="hint-interactive">快捷键：空格/→ 推进 · P 暂停 · [ / ] 调速 · A 自动播 · C 字幕 · E 编辑 · F 全屏</span><span class="foot-right"></span></div>
       </section>
       <!-- SLIDES_END -->
     </div>
@@ -319,43 +329,46 @@ window.__DECK_CONFIG__ = {
   style: 'mechanism',
   subtitles: false,
   speed: 1,
-  pace: 'normal'
+  pace: 'normal',
+  chrome: 'full'
 };
 /*DECK_CONFIG_END*/
 
 /*SLIDE_ANIMATIONS_START*/
 window.SLIDE_ANIMATIONS = {
-  cover: function (slide, step, tl) {
+  cover: function (slide, step, tl, h) {
     if (step !== 1) return;
     var svg = document.getElementById('svg-cover'); if (!svg) return;
     var rc = rough.svg(svg);
-    var a = roughRect(rc, 36, 56, 388, 136, 12, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid', strokeWidth: 1.6 });
-    var b = roughRect(rc, 36, 246, 388, 136, 12, { stroke: '#b96d2d', fill: '#f6e7d0', fillStyle: 'solid', strokeWidth: 1.6 });
+    var p = h.palette;
+    var a = roughRect(rc, 36, 56, 388, 136, 12, { stroke: p.blue, fill: p.blueSoft, fillStyle: 'solid', strokeWidth: 1.6 });
+    var b = roughRect(rc, 36, 246, 388, 136, 12, { stroke: p.accent2, fill: p.amberSoft, fillStyle: 'solid', strokeWidth: 1.6 });
     svg.appendChild(a); svg.appendChild(b);
     drawRough(tl, a, 0.15, 0.55); drawRough(tl, b, 0.55, 0.55);
-    fadeIn(tl, addTxt(svg, 230, 128, '对象 A · 基准路径', { anchor: 'middle', size: 17, weight: 800, fill: '#1d4ed8' }), 0.35);
-    fadeIn(tl, addTxt(svg, 230, 318, '对象 B · 对比路径', { anchor: 'middle', size: 17, weight: 800, fill: '#8c4d18' }), 0.75);
-    roughArrow(rc, svg, 230, 198, 250, 220, 230, 242, '#5a4f44', tl, 0.65, 0.4);
+    fadeIn(tl, addTxt(svg, 230, 128, '对象 A · 基准路径', { anchor: 'middle', size: 17, weight: 800, fill: p.blue }), 0.35);
+    fadeIn(tl, addTxt(svg, 230, 318, '对象 B · 对比路径', { anchor: 'middle', size: 17, weight: 800, fill: p.accent2 }), 0.75);
+    roughArrow(rc, svg, 230, 198, 250, 220, 230, 242, p.ink2, tl, 0.65, 0.4);
   },
-  compare_01: function (slide, step, tl) {
+  compare_01: function (slide, step, tl, h) {
+    var p = h.palette;
     if (step === 1) {
       var svgL = document.getElementById('svg-c01-left'); if (!svgL) return;
       svgL.innerHTML = '';
       var rc = rough.svg(svgL);
-      var box = roughRect(rc, 55, 96, 400, 148, 12, { stroke: '#2563eb', fill: '#e5effd', fillStyle: 'solid' });
+      var box = roughRect(rc, 55, 96, 400, 148, 12, { stroke: p.blue, fill: p.blueSoft, fillStyle: 'solid' });
       svgL.appendChild(box); drawRough(tl, box, 0.12, 0.55);
-      fadeIn(tl, addTxt(svgL, 255, 165, '左侧动态机制图', { anchor: 'middle', size: 17, weight: 800, fill: '#1d4ed8' }), 0.35);
-      fadeIn(tl, addTxt(svgL, 255, 196, '替换为真实流程、状态或时序动画', { anchor: 'middle', size: 12.5, fill: '#5a4f44' }), 0.5);
+      fadeIn(tl, addTxt(svgL, 255, 165, '左侧动态机制图', { anchor: 'middle', size: 17, weight: 800, fill: p.blue }), 0.35);
+      fadeIn(tl, addTxt(svgL, 255, 196, '替换为真实流程、状态或时序动画', { anchor: 'middle', size: 12.5, fill: p.ink2 }), 0.5);
     }
     if (step === 2) {
-      drawMidArrow('svg-c01-mid', '#b96d2d', 'VS', tl, 0.05);
+      drawMidArrow('svg-c01-mid', p.accent2, 'VS', tl, 0.05);
       var svgR = document.getElementById('svg-c01-right'); if (!svgR) return;
       svgR.innerHTML = '';
       var rc = rough.svg(svgR);
-      var box = roughRect(rc, 55, 96, 400, 148, 12, { stroke: '#b96d2d', fill: '#f6e7d0', fillStyle: 'solid' });
+      var box = roughRect(rc, 55, 96, 400, 148, 12, { stroke: p.accent2, fill: p.amberSoft, fillStyle: 'solid' });
       svgR.appendChild(box); drawRough(tl, box, 0.12, 0.55);
-      fadeIn(tl, addTxt(svgR, 255, 165, '右侧动态机制图', { anchor: 'middle', size: 17, weight: 800, fill: '#8c4d18' }), 0.35);
-      fadeIn(tl, addTxt(svgR, 255, 196, '与左侧同屏对照并揭示结构性差异', { anchor: 'middle', size: 12.5, fill: '#5a4f44' }), 0.5);
+      fadeIn(tl, addTxt(svgR, 255, 165, '右侧动态机制图', { anchor: 'middle', size: 17, weight: 800, fill: p.accent2 }), 0.35);
+      fadeIn(tl, addTxt(svgR, 255, 196, '与左侧同屏对照并揭示结构性差异', { anchor: 'middle', size: 12.5, fill: p.ink2 }), 0.5);
     }
   }
 };
