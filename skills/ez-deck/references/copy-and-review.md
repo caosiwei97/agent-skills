@@ -19,7 +19,7 @@ Table of Contents:
 |---|---|---|
 | `临时工` / `临时工间` | Erases lifecycle & isolation semantics | `按单派生的 Executor Session` / `独立 git worktree 执行器` |
 | `工单机` / `单仓工单机` | Vague metaphor; obscures architecture | `单仓事件驱动状态机` / `单核自治编排器` |
-| `八人工作室` / `工位` (in tech decks) | Trivializes multi-agent isolation | `8 个专职常驻 Bot` / `角色隔离编排` |
+| `多角色工位` / `工作室` (in tech decks) | Trivializes multi-agent isolation | `专职角色隔离的常驻 Agent 集群` / `多角色常驻 Bot 编排` |
 | `拔线` / `拔线重连` | Hides session handoff & routing mechanics | `上下文 60% 触发 Session Handoff` / `routes.json 动态路由切换` |
 | `拉电闸` / `刹车` (as sole title) | Masks deterministic script-enforced budget guards | `程序化硬熔断（Budget Guard）` / `预算触顶熔断升级` |
 | `偷师` / `把好零件借过来` | Informal slang unsuitable for architecture review | `架构互补与能力借鉴` / `可优先复用的核心机制` |
@@ -86,8 +86,10 @@ When crowded: **split into two focused slides** rather than shrinking fonts, or 
 **Fact-Checking & Cross-Slide Visual Consistency**:
 - Cross-check every date, metric, threshold, file path, and source across all slides so nothing contradicts.
 - **Legend-to-arrow & label color lock**: If the legend defines red = side A and blue = side B, verify every arrow, unit flag, AND corresponding text annotation uses the matching semantic color (never label enemy movements in friendly red text).
-- **Count, arithmetic & refrain parity**: Verify title-to-body arithmetic (e.g., "原判 4 个团，实为 6 个团" is a delta of 2, never headline "差了三个团") and keep headline counts/refrains identical across cover, recap, and closing slides (never say "四次转身" on Slide 1 and "三次转身" on Slide 11).
-- **Spatial, hydrology topology & endpoint accuracy**: On maps/sandboxes, verify river topology (independent rivers never cross in a "+" shape — e.g., Chishui River stays strictly north of Wujiang; Jinsha River connects continuously into the upper Yangtze), geographic east/west and upstream/downstream ordering (upstream Luzhou sits west of downstream Hejiang), unit bank positions, and confirm maneuver arrows actually cross rivers and connect to their named destination nodes.
+- **Count, arithmetic, single-source data & refrain parity**: Verify title-to-body arithmetic (e.g., "原判 4 个团，实为 6 个团" is a delta of 2), serial-vs-parallel single-task durations (if Task B takes 38 min with context-switch overhead, parallel Task B cannot rise to 41 min!), progress-bar fill vs percentage text (`34%` cannot sit above an empty `0%` bar), queue depth vs visual saturation (`3/256` cannot light up a 100% red "Queue Full" bar — use `createBoundedQueue` / `drawProgressBar`), and keep headline counts/refrains identical across cover, recap, and closing slides.
+- **News / benchmark date attribution & protocol arrow direction**: When citing industry metrics (e.g., ecosystem server counts or downloads), attach the exact snapshot date right beside the number — never back-date or forward-date a 2025-12 figure as "mid-2026". On protocol/architecture diagrams, explicitly verify arrow direction matches semantics (e.g., Server announces tools → Host; Host sends call → Server → returns result).
+- **Written subtitle vs TTS pronunciation decoupling**: Never write spelled-out Chinese pronunciation hacks (`二零二五年`, `二十 B`) into visible subtitles! Keep crisp written text in `data-subtitle-step-<n>` (or standard `data-narration-step-<n>` with digits like `2025—2026`, `20B` which `tts-audio.mjs` normalizes for speech without altering on-screen display).
+- **Spatial, hydrology topology & historical-era accuracy**: On maps/sandboxes, verify macro-geography (e.g., the Great Wall sits north of Chang'an; the Yellow River rises in the Bayan Har Mountains, NOT Qinghai Lake; the Wei River joins the Yellow River north of Chang'an), upstream/downstream ordering, historical-era anachronisms (do not place later-established prefectures on an earlier-year map without explicit modern-reference styling), and ensure maneuver arrows actually connect to their named destination nodes.
 - Confirm every pass/fail badge matches its numeric threshold and every chart reference line shares the same unit/granularity as the plotted series.
 
 ---
@@ -95,10 +97,11 @@ When crowded: **split into two focused slides** rather than shrinking fonts, or 
 ## 5. Independent Review Rubric (P0 / P1 / P2)
 
 ### P0 (Must Fix — Blocks Delivery)
-- Any factual/historical error, fabricated metric, wrong source citation, or cross-slide numeric contradiction.
+- Any factual/historical error, wrong date attribution, reversed protocol arrow, fabricated metric, or cross-slide numeric/arithmetic contradiction (`3/256` full-red bar, serial vs parallel duration contradiction, etc.).
 - Any over-simplified folksy slang replacing real engineering terms in technical headings/nodes (`临时工`, `工单机`, `拔线`, `拉电闸`, `偷师`, etc.).
-- Any visual overflow, clipped text, overlapping SVG labels, CSS Grid blowout, `100vh` usage, or unreadable white-on-light buttons under dark-host CSS variables.
-- Broken playback/editor contracts (`controlsOk: false`, `editorOk: false`, presenter clicker unable to reach a slide state).
+- Any visual overflow, clipped text, overlapping SVG labels, stroked route or solid dot/flag colliding with text (`svgPathTextCollisions` / `svgShapeTextCollisions`), yellow halo stroke polluting white cards or dark blocks, CSS Grid blowout, `100vh` usage, or unreadable white-on-light buttons under dark-host CSS variables.
+- Any **multi-step spoiler, blank beat, or step-advance flash-wipe** (`stepLeakIssues` / `stepFlashWarnings`), or audio/visual off-by-one beat mismatch.
+- Broken playback/editor contracts (`controlsOk: false`, `editorOk: false`) or detached `gsap.to/fromTo` outside `tl`.
 - Unmarked simulated data presented as real measurement.
 
 ### P1 (Should Fix Before Delivery)
