@@ -9,7 +9,7 @@
 | Skill | Version | 定位与核心能力 | 安装命令 |
 | --- | --- | --- | --- |
 | [**ez-explain**](./skills/ez-explain/) | `1.2.0` | 上游知识编译器：核验时效与准确性，补齐主题背景与前置词，支持公开发文原创重写（`article`）、学习消化（`study`）及直供 Deck 的单主线分镜教案（`deck-brief`） | `npx skills add caosiwei97/agent-skills --skill ez-explain -g` |
-| [**ez-deck**](./skills/ez-deck/) | `2.3.0` | 下游手绘动效演示引擎：16:9 Rough.js + GSAP 交互 HTML（三套解耦视觉基底 + 抽离共享运行时 + 自由页型与多样化收尾）、动画调速（`0.5x–2x`）/暂停/阅读感知自动播放、`E` 键编辑导出、Playwright 暗色宿主与 SVG 叠字/裁切/字幕遮挡几何巡检，以及逐句字幕同步 + 响度标准化的有声 MP4/WebM 导出（跨平台 `edge-tts` + 可选 BGM/SRT） | `npx skills add caosiwei97/agent-skills --skill ez-deck -g` |
+| [**ez-deck**](./skills/ez-deck/) | `2.4.0` | 下游手绘动效演示引擎：16:9 Rough.js + GSAP 交互 HTML（3 套解耦布局 × 6 套色彩主题 `default/noir/ink/mint/swiss/slate` + 16 个内置场景动效原语 + `--chrome none` 无框广告模式）、一键零污染环境配齐（`setup-env.mjs`）、Playwright 逐拍门禁与 2×2 拼图总览板，以及单拍静音裁切 TTS + 自动闪避合成 BGM（`--bgm auto`）+ 1080p 无损直出 MP4/WebM 导出 | `npx skills add caosiwei97/agent-skills --skill ez-deck -g` |
 | [**teach-me**](./skills/teach-me/) | `1.0.0` | 一对一个性化教学教练：摸底校准起点、最小讲解、一次一题与反例纠偏，沉淀可离线复习的 HTML 全览与节点小课 | `npx skills add caosiwei97/agent-skills --skill teach-me -g` |
 | [**teaching-viz**](./skills/teaching-viz/) | `1.0.0` | 可运行教学站点生成器：将系统方案转化为分步课程、可执行仿真案例与本地交互站点 | `npx skills add caosiwei97/agent-skills --skill teaching-viz -g` |
 
