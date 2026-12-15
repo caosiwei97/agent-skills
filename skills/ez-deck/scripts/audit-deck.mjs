@@ -113,7 +113,7 @@ await page.addStyleTag({
     html, body { margin: 0 !important; padding: 0 !important; background: #141414 !important; }
     .deck-root { padding: 0 !important; max-width: none !important; margin: 0 !important; }
     .stage-frame { width: 1280px !important; height: 720px !important; border-radius: 0 !important; box-shadow: none !important; }
-    .deck-bar, .notes-bar { display: none !important; }
+    .deck-bar, .notes-bar, .mobile-sub-bar { display: none !important; }
   `
 });
 await page.evaluate(() => window.dispatchEvent(new Event('resize')));
@@ -195,31 +195,8 @@ async function measureStepState(idx, stepNum, isFinalStep) {
       const deckRoot = document.getElementById('deckRoot');
       const subtitlesOn = Boolean(deckRoot && deckRoot.classList.contains('subtitles-on'));
       const subEl = document.getElementById('subCapsule');
-      let subBox = null;
-      if (subtitlesOn) {
-        // 双行模拟安全区（bottom: 52px 向上覆盖双行 ~60px，严守在正常 .s-foot 之上）
-        const safeBox = {
-          left: slideRect.left + 200,
-          right: slideRect.right - 200,
-          top: slideRect.bottom - 112,
-          bottom: slideRect.bottom - 52
-        };
-        if (subEl && subEl.classList.contains('has-text')) {
-          const sr = subEl.getBoundingClientRect();
-          if (sr.width > 10 && sr.height > 10) {
-            subBox = {
-              left: Math.min(safeBox.left, sr.left),
-              right: Math.max(safeBox.right, sr.right),
-              top: Math.min(safeBox.top, sr.top),
-              bottom: Math.max(safeBox.bottom, sr.bottom)
-            };
-          } else {
-            subBox = safeBox;
-          }
-        } else {
-          subBox = safeBox;
-        }
-      }
+      const hasSubText = Boolean(subEl && subEl.classList.contains('has-text'));
+      const shouldCheckSub = subtitlesOn || hasSubText;
 
       const isVisibleNode = (node) => {
         let cur = node;
@@ -526,21 +503,6 @@ async function measureStepState(idx, stepNum, isFinalStep) {
             });
           }
 
-          if (subBox) {
-            const ix = Math.min(r.right, subBox.right) - Math.max(r.left, subBox.left);
-            const iy = Math.min(r.bottom, subBox.bottom) - Math.max(r.top, subBox.top);
-            if (ix >= 8 && iy >= 5) {
-              subHits.push({
-                page: slideIdx + 1,
-                step: curS,
-                kind: 'svg-subtitle',
-                text: txt.slice(0, 28),
-                pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
-                subtitleSafeTop: Math.round(subBox.top)
-              });
-            }
-          }
-
           if (finalCheck) {
             for (const d of domBoxes) {
               if (d.el.contains(svg) || svg.contains(d.el)) continue;
@@ -702,56 +664,107 @@ async function measureStepState(idx, stepNum, isFinalStep) {
         }
       }
 
-      // 检测底部可见 HTML 卡片/步骤条及页脚 .s-foot 是否侵入双行字幕安全区
-      if (subBox) {
-        const foot = slide.querySelector('.s-foot');
-        if (foot && isVisibleNode(foot)) {
-          const fr = foot.getBoundingClientRect();
-          const fiy = Math.min(fr.bottom, subBox.bottom) - Math.max(fr.top, subBox.top);
-          if (fiy >= 3) {
-            subHits.push({
-              page: slideIdx + 1,
-              step: curS,
-              kind: 'footer-subtitle',
-              text: (foot.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24),
-              pos: [Math.round(fr.left), Math.round(fr.top), Math.round(fr.bottom)],
-              subtitleSafeBottom: Math.round(subBox.bottom)
-            });
+      // 专项检验字幕防遮挡：即便默认关闭字幕，只要本拍定义了字幕，亦临时开启 subtitles-on（触发 .s-body 自动让位）后实测 SVG/DOM/页脚零遮挡并即刻还原
+      if (shouldCheckSub) {
+        const tempEnabled = Boolean(deckRoot && !subtitlesOn);
+        if (tempEnabled) deckRoot.classList.add('subtitles-on');
+        try {
+          const isChromeNone = Boolean(deckRoot && deckRoot.classList.contains('chrome-none'));
+          const laneBottom = isChromeNone ? 16 : 40;
+          const laneTop = laneBottom + 44; // 精致双行安全区（13px × 2 行 ≈ 44px）
+          const safeBox = {
+            left: slideRect.left + 230,
+            right: slideRect.right - 230,
+            top: slideRect.bottom - laneTop,
+            bottom: slideRect.bottom - laneBottom
+          };
+          let subBox = safeBox;
+          if (subEl && subEl.classList.contains('has-text')) {
+            const sr = subEl.getBoundingClientRect();
+            if (sr.width > 10 && sr.height > 10) {
+              subBox = {
+                left: Math.min(safeBox.left, sr.left),
+                right: Math.max(safeBox.right, sr.right),
+                top: Math.min(safeBox.top, sr.top),
+                bottom: Math.max(safeBox.bottom, sr.bottom)
+              };
+            }
           }
-        }
 
-        const seenSubDom = new Set();
-        slide.querySelectorAll('div, article, aside, blockquote, table, p, li, [data-step]').forEach((el) => {
-          if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask') || el.closest('.sub-capsule')) return;
-          if (el.classList.contains('s-body') || el.classList.contains('ed-cover-hero') || el.classList.contains('ed-outro-hero') || el.classList.contains('ed-map-split') || el.classList.contains('ed-map-pane') || el.classList.contains('ed-side-pane')) return;
-          if (!isVisibleNode(el)) return;
-          const r = el.getBoundingClientRect();
-          if (r.width < 20 || r.height < 14 || r.height > 260 || r.width > 1160) return;
-          const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          if (!txt) return;
-          const cs = getComputedStyle(el);
-          const bg = parseRgb(cs.backgroundColor);
-          const isCardLike = (bg && bg.a >= 0.35) || parseFloat(cs.borderWidth) >= 0.8 || parseFloat(cs.borderLeftWidth) >= 2;
-          const isTextBlock = ['p', 'li', 'blockquote', 'table'].includes(el.tagName.toLowerCase());
-          if (!isCardLike && !isTextBlock) return;
-          const ix = Math.min(r.right, subBox.right) - Math.max(r.left, subBox.left);
-          const iy = Math.min(r.bottom, subBox.bottom) - Math.max(r.top, subBox.top);
-          if (ix >= 24 && iy >= 4) {
-            const label = txt.slice(0, 22);
-            const key = `${Math.round(r.left)}:${Math.round(r.top)}:${label}`;
-            if (!seenSubDom.has(key)) {
-              seenSubDom.add(key);
+          slide.querySelectorAll('svg').forEach((svg) => {
+            if (svg.classList.contains('r-card-svg') || svg.classList.contains('ed-wave-svg') || svg.classList.contains('s-rule-svg')) return;
+            if (!isVisibleNode(svg)) return;
+            svg.querySelectorAll('text').forEach((el) => {
+              const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt || !isVisibleNode(el)) return;
+              const r = el.getBoundingClientRect();
+              if (r.width < 3 || r.height < 3) return;
+              const ix = Math.min(r.right, subBox.right) - Math.max(r.left, subBox.left);
+              const iy = Math.min(r.bottom, subBox.bottom) - Math.max(r.top, subBox.top);
+              if (ix >= 8 && iy >= 5) {
+                subHits.push({
+                  page: slideIdx + 1,
+                  step: curS,
+                  kind: 'svg-subtitle',
+                  text: txt.slice(0, 28),
+                  pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
+                  subtitleSafeTop: Math.round(subBox.top)
+                });
+              }
+            });
+          });
+
+          const foot = slide.querySelector('.s-foot');
+          if (foot && isVisibleNode(foot)) {
+            const fr = foot.getBoundingClientRect();
+            const fiy = Math.min(fr.bottom, subBox.bottom) - Math.max(fr.top, subBox.top);
+            if (fiy >= 3) {
               subHits.push({
                 page: slideIdx + 1,
                 step: curS,
-                kind: 'dom-subtitle',
-                text: label,
-                pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
-                subtitleSafeTop: Math.round(subBox.top)
+                kind: 'footer-subtitle',
+                text: (foot.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24),
+                pos: [Math.round(fr.left), Math.round(fr.top), Math.round(fr.bottom)],
+                subtitleSafeBottom: Math.round(subBox.bottom)
               });
             }
           }
-        });
+
+          const seenSubDom = new Set();
+          slide.querySelectorAll('div, article, aside, blockquote, table, p, li, [data-step]').forEach((el) => {
+            if (el.closest('.s-foot') || el.closest('.edit-bar') || el.closest('.toc-mask') || el.closest('.sub-capsule')) return;
+            if (el.classList.contains('s-body') || el.classList.contains('ed-cover-hero') || el.classList.contains('ed-outro-hero') || el.classList.contains('ed-map-split') || el.classList.contains('ed-map-pane') || el.classList.contains('ed-side-pane')) return;
+            if (!isVisibleNode(el)) return;
+            const r = el.getBoundingClientRect();
+            if (r.width < 20 || r.height < 14 || r.height > 260 || r.width > 1160) return;
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!txt) return;
+            const cs = getComputedStyle(el);
+            const bg = parseRgb(cs.backgroundColor);
+            const isCardLike = (bg && bg.a >= 0.35) || parseFloat(cs.borderWidth) >= 0.8 || parseFloat(cs.borderLeftWidth) >= 2;
+            const isTextBlock = ['p', 'li', 'blockquote', 'table'].includes(el.tagName.toLowerCase());
+            if (!isCardLike && !isTextBlock) return;
+            const ix = Math.min(r.right, subBox.right) - Math.max(r.left, subBox.left);
+            const iy = Math.min(r.bottom, subBox.bottom) - Math.max(r.top, subBox.top);
+            if (ix >= 24 && iy >= 4) {
+              const label = txt.slice(0, 22);
+              const key = `${Math.round(r.left)}:${Math.round(r.top)}:${label}`;
+              if (!seenSubDom.has(key)) {
+                seenSubDom.add(key);
+                subHits.push({
+                  page: slideIdx + 1,
+                  step: curS,
+                  kind: 'dom-subtitle',
+                  text: label,
+                  pos: [Math.round(r.left), Math.round(r.top), Math.round(r.bottom)],
+                  subtitleSafeTop: Math.round(subBox.top)
+                });
+              }
+            }
+          });
+        } finally {
+          if (tempEnabled) deckRoot.classList.remove('subtitles-on');
+        }
       }
 
       if (finalCheck) {
@@ -1031,6 +1044,74 @@ try {
   editorOk = false;
 }
 
+let fullscreenOk = false;
+let mobileOk = false;
+try {
+  // 真实 1920x1080 全屏铺满与悬浮底栏对比度校验（独立干净页面，无 STAGE LOCK 污染）
+  const fsPage = await context.newPage();
+  await fsPage.setViewportSize({ width: 1920, height: 1080 });
+  await fsPage.goto(gotoUrlObj.href, { waitUntil: 'domcontentloaded' });
+  await fsPage.waitForTimeout(220);
+  fullscreenOk = await fsPage.evaluate(() => {
+    const root = document.getElementById('deckRoot');
+    const frame = document.getElementById('stageFrame');
+    const bar = root && root.querySelector('.deck-bar');
+    const ind = document.getElementById('pgInd');
+    if (!root || !frame || !window.__API__) return false;
+    // 无头浏览器通常禁止原生 requestFullscreen，直接验证伪全屏铺满逻辑（与原生共用同一套 CSS/JS 尺寸计算）
+    root.classList.add('is-pseudo-fullscreen', 'fs-controls-visible');
+    window.dispatchEvent(new Event('resize'));
+    const fr = frame.getBoundingClientRect();
+    const fillsScreen = fr.width >= 1880 && fr.height >= 1050;
+    let barReadable = true;
+    if (bar && ind) {
+      const parse = (s) => {
+        const m = String(s || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? { r: +m[1], g: +m[2], b: +m[3] } : null;
+      };
+      const lum = (c) => {
+        const lin = [c.r, c.g, c.b].map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      };
+      const bg = parse(getComputedStyle(bar).backgroundColor);
+      const fg = parse(getComputedStyle(ind).color);
+      if (bg && fg) {
+        const l1 = lum(bg), l2 = lum(fg);
+        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        barReadable = ratio >= 4.0;
+      }
+    }
+    return Boolean(fillsScreen && barReadable);
+  });
+  await fsPage.close();
+
+  // 真实 390x844 移动端竖屏自适应校验
+  const mobPage = await context.newPage();
+  await mobPage.setViewportSize({ width: 390, height: 844 });
+  await mobPage.goto(gotoUrlObj.href, { waitUntil: 'domcontentloaded' });
+  await mobPage.waitForTimeout(220);
+  mobileOk = await mobPage.evaluate(() => {
+    const noHorizOverflow = document.documentElement.scrollWidth <= 394;
+    const frame = document.getElementById('stageFrame');
+    const fr = frame ? frame.getBoundingClientRect() : null;
+    const stageFits = Boolean(fr && fr.width >= 350 && fr.width <= 392 && fr.height >= 190 && fr.height <= 230);
+    const nextBtn = document.getElementById('btnNextStep');
+    const nr = nextBtn ? nextBtn.getBoundingClientRect() : null;
+    const primaryOk = Boolean(nr && nr.width >= 50 && nr.right <= 392);
+    const moreBtn = document.getElementById('btnMobileMore');
+    let moreWorks = true;
+    if (moreBtn) {
+      moreBtn.click();
+      moreWorks = document.getElementById('deckRoot').classList.contains('mobile-more-open');
+    }
+    return Boolean(noHorizOverflow && stageFits && primaryOk && moreWorks);
+  });
+  await mobPage.close();
+} catch {
+  fullscreenOk = false;
+  mobileOk = false;
+}
+
 // 若指定 --out-dir 且未传 --no-sheet，自动按 2x2 拼图总览板合成 sheet-01.png...（大幅减少 Agent 看图步数与多图上下文膨胀）
 const contactSheets = [];
 if (opts.outDir && opts.sheet && capturedFrames.length > 0) {
@@ -1086,7 +1167,8 @@ const controlsGateOk = opts.skipControlsCheck ? true : controlsOk;
 const svgOk = dedupedSvgOverlaps.length === 0 && svgDomOverlaps.length === 0 && dedupedPathHits.length === 0 && dedupedShapeHits.length === 0 && svgTextClips.length === 0 && dedupedSubHits.length === 0;
 const svgGateOk = opts.skipSvgCheck ? true : svgOk;
 const offlineGateOk = opts.offline ? isOfflineInlined : true;
-const pass = errors.length === 0 && !has100vh && overflowPages.length === 0 && hiddenPages.length === 0 && whiteButtonIssues.length === 0 && lowContrastIssues.length === 0 && coverIssues.length === 0 && stepLeakIssues.length === 0 && editorGateOk && controlsGateOk && svgGateOk && offlineGateOk;
+const responsiveGateOk = opts.skipControlsCheck ? true : (fullscreenOk && mobileOk);
+const pass = errors.length === 0 && !has100vh && overflowPages.length === 0 && hiddenPages.length === 0 && whiteButtonIssues.length === 0 && lowContrastIssues.length === 0 && coverIssues.length === 0 && stepLeakIssues.length === 0 && editorGateOk && controlsGateOk && responsiveGateOk && svgGateOk && offlineGateOk;
 
 const fullReport = {
   file: htmlPath,
@@ -1099,6 +1181,8 @@ const fullReport = {
   has100vh,
   editorOk,
   controlsOk,
+  fullscreenOk,
+  mobileOk,
   svgOk,
   errorCount: errors.length,
   errors,
@@ -1161,6 +1245,8 @@ if (opts.verbose) {
     has100vh,
     editorOk,
     controlsOk,
+    fullscreenOk,
+    mobileOk,
     svgOk,
     blockerCounts: Object.fromEntries(Object.entries(bMap).filter(([, v]) => v.length > 0).map(([k, v]) => [k, v.length])),
     blockers,

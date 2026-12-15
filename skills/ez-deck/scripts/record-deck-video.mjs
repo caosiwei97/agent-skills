@@ -209,13 +209,14 @@ const STAGE_LOCK_CSS = `
   html, body { margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: var(--paper, #f8fafc) !important; }
   .deck-root { padding: 0 !important; max-width: none !important; margin: 0 !important; }
   .stage-frame { width: ${recW}px !important; height: ${recH}px !important; border-radius: 0 !important; box-shadow: none !important; border: none !important; }
-  .deck-bar, .notes-bar, .hint-interactive { display: none !important; }
-  .sub-capsule {
-    bottom: ${Math.round(52 * uiScale)}px !important;
-    max-width: ${Math.round(920 * uiScale)}px !important;
-    padding: ${Math.round(6 * uiScale)}px ${Math.round(18 * uiScale)}px !important;
-    border-radius: ${Math.round(10 * uiScale)}px !important;
-    font-size: ${+(15.5 * uiScale).toFixed(1)}px !important;
+  .deck-bar, .notes-bar, .mobile-sub-bar, .hint-interactive { display: none !important; }
+  /* 仅兼容旧版位于 .stage-frame 下的 .sub-capsule；新版位于 .stage-canvas 内已随画布等比缩放 */
+  .stage-frame > .sub-capsule {
+    bottom: ${Math.round(40 * uiScale)}px !important;
+    max-width: ${Math.round(820 * uiScale)}px !important;
+    padding: ${Math.round(4 * uiScale)}px ${Math.round(14 * uiScale)}px !important;
+    border-radius: ${Math.round(7 * uiScale)}px !important;
+    font-size: ${+(13.5 * uiScale).toFixed(1)}px !important;
   }
   .sub-capsule:not(.has-text) { opacity: 0 !important; visibility: hidden !important; padding: 0 !important; }
 `;
@@ -223,14 +224,15 @@ const STAGE_LOCK_CSS = `
 const SYNCED_SUB_CSS = `
   #subCapsule { display: none !important; }
   #ezSyncedSub {
-    position: absolute; left: 50%; bottom: ${Math.round(52 * uiScale)}px; transform: translateX(-50%);
-    z-index: 44; max-width: ${Math.round(920 * uiScale)}px; padding: ${Math.round(6 * uiScale)}px ${Math.round(18 * uiScale)}px; border-radius: ${Math.round(10 * uiScale)}px;
-    background: rgba(24, 24, 28, 0.90); color: #faf8f5;
+    position: absolute; left: 50%; bottom: ${Math.round(40 * uiScale)}px; transform: translateX(-50%);
+    z-index: 44; max-width: ${Math.round(820 * uiScale)}px; padding: ${Math.round(4 * uiScale)}px ${Math.round(14 * uiScale)}px; border-radius: ${Math.round(7 * uiScale)}px;
+    background: rgba(24, 24, 28, 0.82); color: #faf8f5;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    font-size: ${+(15.5 * uiScale).toFixed(1)}px; font-weight: 500; letter-spacing: 0.02em; line-height: 1.38;
-    text-align: center; box-shadow: 0 ${Math.round(8 * uiScale)}px ${Math.round(24 * uiScale)}px rgba(15, 23, 42, 0.24);
+    font-size: ${+(13.5 * uiScale).toFixed(1)}px; font-weight: 500; letter-spacing: 0.015em; line-height: 1.36;
+    text-align: center; box-shadow: 0 ${Math.round(4 * uiScale)}px ${Math.round(14 * uiScale)}px rgba(15, 23, 42, 0.20);
     pointer-events: none; opacity: 0; visibility: hidden; white-space: normal;
   }
+  .deck-root.chrome-none #ezSyncedSub { bottom: ${Math.round(16 * uiScale)}px; }
   #ezSyncedSub.has-text { opacity: 1; visibility: visible; }
 `;
 
