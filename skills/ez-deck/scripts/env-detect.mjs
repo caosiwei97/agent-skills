@@ -322,11 +322,13 @@ export function collectEnvReport({ fromArg = null, callerUrl = import.meta.url, 
     } catch {}
   }
 
-  const missingDeps = [];
-  if (!playwrightOk) missingDeps.push('playwright');
-  if (!chromiumOk) missingDeps.push('chromium');
-  if (!ff.ffmpeg || !ffCaps.hasX264) missingDeps.push('ffmpeg');
-  if (tts && tts.provider === 'none') missingDeps.push('tts');
+  const missingQaDeps = [];
+  if (!playwrightOk) missingQaDeps.push('playwright');
+  if (!chromiumOk) missingQaDeps.push('chromium');
+  const missingVideoDeps = [];
+  if (!ff.ffmpeg || !ffCaps.hasX264) missingVideoDeps.push('ffmpeg');
+  if (tts && tts.provider === 'none') missingVideoDeps.push('tts');
+  const missingDeps = [...missingQaDeps, ...missingVideoDeps];
 
   return {
     node: process.version,
@@ -345,9 +347,13 @@ export function collectEnvReport({ fromArg = null, callerUrl = import.meta.url, 
     ttsProvider: tts ? tts.provider : null,
     ttsFallbackReason: tts && tts.fallbackReason ? tts.fallbackReason : null,
     cjkFonts,
+    missingQaDeps,
+    missingVideoDeps,
     missingDeps,
     readyForQa: Boolean(playwrightOk && chromiumOk),
     readyForVideo: Boolean(playwrightOk && chromiumOk && ff.ffmpeg && ffCaps.hasX264),
+    setupQaCommand: missingQaDeps.length ? 'node scripts/setup-env.mjs --only playwright,chromium' : null,
+    setupVideoCommand: missingDeps.length ? 'node scripts/setup-env.mjs' : null,
     setupCommand: missingDeps.length ? 'node scripts/setup-env.mjs' : null
   };
 }

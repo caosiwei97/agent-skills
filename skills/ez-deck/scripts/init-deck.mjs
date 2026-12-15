@@ -11,7 +11,7 @@ const VALID_THEMES = ['default', 'noir', 'ink', 'mint', 'swiss', 'slate'];
 const VALID_PACES = ['slow', 'normal', 'fast'];
 const VALID_CHROMES = ['full', 'minimal', 'none'];
 const DEFAULT_SUBTITLES = {
-  editorial: true,
+  editorial: false,
   mechanism: false,
   keynote: false
 };
