@@ -24,9 +24,9 @@ node <skill>/scripts/init-deck.mjs /path/to/deck.html \
   [--force]
 ```
 
-- `--style`: Loads the clean 2-slide visual surface + runtime scaffold in `assets/templates/<style>.html` (defaults to `editorial`).
+- `--style`: Loads the clean 2-slide visual surface + runtime scaffold in `assets/templates/<style>.html` (defaults to hand-drawn `editorial`).
 - `--theme`: Applies a decoupled color palette skin (`default`, `noir`, `ink`, `mint`, `swiss`, `slate`) on top of any layout scaffold and syncs all built-in SVG primitives + `h.palette`. Supports runtime `?theme=<name>` and `window.__API__.setTheme('<name>')`.
-- `--subtitles`: Overrides preset default (`editorial`: `on`; `mechanism` and `keynote`: `off`).
+- `--subtitles`: Overrides default (`off` across all styles).
 - `--speed`, `--pace`, `--chrome`: Writes initial animation speed (`0.25–3`, default `1`), reading cadence (`slow` / `normal` / `fast`), and frame chrome (`full` / `minimal` / `none`, use `none` for clean full-bleed commercial ads) into `window.__DECK_CONFIG__`.
 - Omit `--offline` during authoring so the draft HTML stays compact (**~22–25 KB / ~335–380 lines**), referencing the shared `assets/vendor/deck-runtime.js` locally; run `make-offline.mjs` right before final delivery to inline `rough.js`, `gsap.min.js`, and `deck-runtime.js` into a single standalone file.
 
@@ -59,7 +59,7 @@ Every visual scaffold ships with unified runtime playback controls:
 **Core runtime contract to preserve when customizing slides**:
 - Shared runtime lives in `assets/vendor/deck-runtime.js` (loaded via `<script data-vendor="deck-runtime">` and inlined by `make-offline.mjs`). Author content inside `<!-- SLIDES_START --> ... <!-- SLIDES_END -->` and `/*SLIDE_ANIMATIONS_START*/ ... /*SLIDE_ANIMATIONS_END*/`.
 - Keep `#deckRoot`, `#stageCanvas`, `#editBar`, `#tocGrid`, `#tocMask`, `#notesTxt`, `#subCapsule`, `/*DECK_CONFIG_START*/ ... /*DECK_CONFIG_END*/`, and `window.__EZ_DECK_BOOT__()`. (`/*QA_DATA_START*/` is **optional** — omit freely when no Q&A slide exists.)
-- `window.__API__` is automatically registered by `deck-runtime.js` (`enterSlide`, `nextStep`, `prevStep`, `revealRestOfSlide`, `finishAnimations`, `setSubtitles`, `setSubtitleDirect`, `setSpeed`, `getSpeed`, `cycleSpeed`, `setPaused`, `togglePause`, `setAutoPlay`, `toggleAutoPlay`, `setPace`, `setChrome`, `setTheme`, `getTheme`, `getPalette`, `getActiveAnimationRemainingMs`, `getInteractiveItems`, `selectInteractiveItem`, `getReadingMetrics`, `getNarrationText`, `showQa`, `toggleEditMode`, `exportEditedHtml`, and `getState`).
+- `window.__API__` is automatically registered by `deck-runtime.js` (`enterSlide`, `nextStep`, `prevStep`, `revealRestOfSlide`, `finishAnimations`, `setSubtitles`, `setSubtitleDirect`, `setSpeed`, `getSpeed`, `cycleSpeed`, `setPaused`, `togglePause`, `setAutoPlay`, `toggleAutoPlay`, `setPace`, `setChrome`, `setTheme`, `getTheme`, `getPalette`, `getActiveAnimationRemainingMs`, `getInteractiveItems`, `selectInteractiveItem`, `getReadingMetrics`, `getNarrationText`, `showQa`, `toggleEditMode`, `exportEditedHtml`, `enterFullscreen`, `exitFullscreen`, `toggleFullscreen`, `isFullscreen`, and `getState`).
 
 ---
 
@@ -78,15 +78,18 @@ node <skill>/scripts/make-offline.mjs /path/to/deck.html
 Browser QA and video export require Playwright + Chromium (plus `ffmpeg` and `edge-tts` for narrated video). Check availability first in 1 second, and install any missing dependency cleanly into `~/.cache/ez-deck-runtime` (zero pollution to the user's project `package.json` or system Python via isolated `pyvenv`):
 
 ```bash
-# 1. Inspect environment (returns readyForQa, readyForVideo, missingDeps)
+# 1. Inspect environment (returns readyForQa, missingQaDeps, readyForVideo, missingVideoDeps)
 node <skill>/scripts/record-deck-video.mjs --check-env
 
-# 2. Preview or auto-install all missing deps cleanly into ~/.cache/ez-deck-runtime
+# 2. For HTML delivery only (fast — skips Python ffmpeg/edge-tts):
+node <skill>/scripts/setup-env.mjs --only playwright,chromium
+
+# 3. For narrated video delivery (installs full QA + media toolchain into ~/.cache/ez-deck-runtime):
 node <skill>/scripts/setup-env.mjs --dry-run
 node <skill>/scripts/setup-env.mjs [--only playwright,chromium,ffmpeg,tts] [--dir /custom/cache]
 ```
 
-Once Playwright is ready, `audit-deck.mjs` validates every slide **step-by-step (`1..maxStep`)** in headless Chromium at `1280×720` with injected dark-host CSS variables (`--foreground: #ffffff; --background: #141414;`), supports both light and dark (`noir`) decks cleanly, detects cross-step spoilers/blank beats (`stepLeakIssues`), mid-transition flash-wipes (`stepFlashWarnings`), detached `gsap.to/fromTo` outside `tl` (`detachedGsapWarnings`), invisible `opacity: 0` groups (`deadGroupWarnings`), tiny text `< 11.2px` (`tinyFontWarnings`), static slides (`staticSlideWarnings`), slide/toolbar button contrast, low-contrast text (`< 3.0:1`), Cover `<h1>` (`coverIssues`), SVG text overlaps, SVG-DOM overlaps (`svgDomOverlaps`), stroked `<path>`/`<line>`/`<polyline>` route-over-text collisions (`svgPathTextCollisions`), solid dot/flag-over-text collisions (`svgShapeTextCollisions`), SVG/`viewBox` clipping, and 2-line subtitle-lane + `.s-foot` collisions (`subtitleCollisions`), tests playback controls (`controlsOk`) & `E`-key editor (`editorOk`), writes the complete report to `<out-dir>/audit-report.json`, emits a compact `<2 KB` stdout summary (pass `--verbose` for full stdout), and automatically renders **2×2 contact sheets (`sheet-01.png`, `sheet-02.png`...)** so agents can inspect an entire deck in 2–4 reads:
+Once Playwright is ready, `audit-deck.mjs` validates every slide **step-by-step (`1..maxStep`)** in headless Chromium at `1280×720` with injected dark-host CSS variables (`--foreground: #ffffff; --background: #141414;`), supports both light and dark (`noir`) decks cleanly, detects cross-step spoilers/blank beats (`stepLeakIssues`), mid-transition flash-wipes (`stepFlashWarnings`), detached `gsap.to/fromTo` outside `tl` (`detachedGsapWarnings`), invisible `opacity: 0` groups (`deadGroupWarnings`), tiny text `< 11.2px` (`tinyFontWarnings`), static slides (`staticSlideWarnings`), slide/toolbar button contrast, low-contrast text (`< 3.0:1`), Cover `<h1>` (`coverIssues`), SVG text overlaps, SVG-DOM overlaps (`svgDomOverlaps`), stroked `<path>`/`<line>`/`<polyline>` route-over-text collisions (`svgPathTextCollisions`), solid dot/flag-over-text collisions (`svgShapeTextCollisions`), SVG/`viewBox` clipping, and compact 2-line subtitle-lane (`bottom: 40–84px`) + `.s-foot` collisions (`subtitleCollisions`, tested even when subtitles default OFF), verifies true `1920×1080` fullscreen fill & toolbar contrast (`fullscreenOk`), `390×844` mobile layout & drawer (`mobileOk`), playback controls (`controlsOk`) & `E`-key editor (`editorOk`), writes the complete report to `<out-dir>/audit-report.json`, emits a compact `<2 KB` stdout summary (pass `--verbose` for full stdout), and automatically renders **2×2 contact sheets (`sheet-01.png`, `sheet-02.png`...)** so agents can inspect an entire deck in 2–4 reads:
 
 ```bash
 node <skill>/scripts/audit-deck.mjs /path/to/deck.html \
@@ -100,7 +103,7 @@ node <skill>/scripts/audit-deck.mjs /path/to/deck.html \
   [--offline]
 ```
 
-Exits `0` only when `pass: true` (`errors: 0`, `has100vh: false`, `overflowPages: []`, `hiddenPages: []`, `whiteButtonIssues: []`, `lowContrastIssues: []`, `coverIssues: []`, `stepLeakIssues: []`, `svgOk: true`, `controlsOk: true`, `editorOk: true`).
+Exits `0` only when `pass: true` (`errors: 0`, `has100vh: false`, `overflowPages: []`, `hiddenPages: []`, `whiteButtonIssues: []`, `lowContrastIssues: []`, `coverIssues: []`, `stepLeakIssues: []`, `svgOk: true`, `controlsOk: true`, `fullscreenOk: true`, `mobileOk: true`, `editorOk: true`).
 
 ---
 

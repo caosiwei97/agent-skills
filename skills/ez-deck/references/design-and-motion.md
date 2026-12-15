@@ -14,20 +14,21 @@ Table of Contents:
 
 All three visual scaffolds (`assets/templates/editorial.html`, `mechanism.html`, `keynote.html`) enforce these non-negotiable layout protections:
 
-1. **Fixed 1280×720 coordinate stage, proportionally scaled**:
-   - `.stage-frame` uses `width: 100%; aspect-ratio: 16 / 9; overflow: hidden;`.
-   - `.stage-canvas` stays fixed at `1280px × 720px` and scales via `transform: scale(w / 1280)` inside `ResizeObserver`.
+1. **Fixed 1280×720 coordinate stage, true fullscreen & mobile responsive**:
+   - `.stage-frame` uses `width: 100%; aspect-ratio: 16 / 9; overflow: hidden;` normally, and dynamically fills `min(availW, availH * 16/9)` edge-to-edge in fullscreen (native `:fullscreen` or iOS/iframe `.is-pseudo-fullscreen` fallback) with an auto-hiding dark-glass floating toolbar.
+   - `.stage-canvas` stays fixed at `1280px × 720px` and scales via `transform: scale(w / 1280)` inside `ResizeObserver` — `#subCapsule` lives inside `.stage-canvas` so captions scale proportionally across phones, narrow preview panes, 1080p video, and 4K fullscreen.
+   - Mobile (`<= 768px`) collapses secondary buttons into a 3×3 `⋯ 更多` drawer, turns `.toc-mask` into a full-viewport 2-column sheet, supports touch swipe + tap-to-navigate, and moves captions below the stage (`.mobile-sub-bar`) on portrait phones (`<= 640px`).
    - **NEVER use `100vh` anywhere in CSS or inline styles** — it breaks embedded iframe previews and non-16:9 panels.
 2. **Dark-host contrast shield**:
    - Host viewers (IDEs, chat panels) frequently inject `--foreground: #ffffff; --background: #141414;`.
    - Lock `.stage-frame { color: var(--ink); }` and `.stage-frame button { color: ...; }` plus explicit `!important` ink colors on `.qa-btn`, `[data-deck-item]`, `.qa-qtxt`, and `.ctrl-btn`.
-   - In fullscreen (`#deckRoot:fullscreen`), switch `.page-ind` to light text so it stays readable on dark backdrops.
+   - In fullscreen (`#deckRoot:fullscreen` / `.is-pseudo-fullscreen`), the floating `.deck-bar` uses a dark translucent glass backdrop with crisp light text across all `--theme` skins (never white-on-light).
 3. **CSS Grid blowout shield**:
    - Put `min-width: 0; overflow-wrap: anywhere;` on every Grid/Flex child that can hold text, code, JSON, paths, or long identifiers.
    - Format code/JSON snippets across multiple short lines instead of one unbreakable string.
-4. **Height budget (`720px` total)**:
-   - Reserve ~95–110px for header, ~28–34px for footer, leaving ~530px for `.s-body` (with ≥16px breathing margin).
-   - Keep `.sub-capsule` positioned at `bottom: 52px` (`padding: 6px 18px; font-size: 15.5px; white-space: normal; max-width: 920px;`) so even 2-line synced subtitles grow upward cleanly above `.s-foot` (never lift `.s-foot` via excessive `.slide { padding-bottom }`; `subtitles-on` reserves `46px` bottom space inside `.s-body` automatically unless `.no-sub-pad` is set).
+4. **Height budget (`720px` total) & compact non-blocking subtitles**:
+   - Reserve ~95–110px for header, ~22–30px for footer (`.slide` bottom padding `14px`), leaving ~540px for `.s-body` (with ≥16px breathing margin).
+   - Subtitles default to **OFF** (`subtitles: false`) across all styles. When toggled ON (`C` key), `.sub-capsule` renders as a compact `13px` translucent pill inside `.stage-canvas` at `bottom: 40px` (`bottom: 16px` under `--chrome none`; `padding: 4px 14px; max-width: 820px;`) and `.deck-root.subtitles-on .s-body:not(.no-sub-pad)` automatically adds `padding-bottom: 48px` while `.s-body > svg { max-height: 100%; }` keeps stage SVGs flexible so captions NEVER cover slide content or `.s-foot`. Always use flexible `height: 100%; max-height: ...` on solo stage `<svg>`, and `flex: 1 1 0; min-height: 0; width: 100%;` when stacking an `<svg>` above a bottom takeaway card inside `.s-body`.
    - Wrap interactive shortcut hints in `<span class="hint-interactive">` so `record-deck-video.mjs` (`.deck-root.is-recording`) hides keyboard hints from exported MP4 frames. For commercial ads or full-bleed short films, pass `--chrome none` to hide `.top-progress` and `.s-foot`.
    - In dual-column layouts (`.ba-grid` / `.ba-split`), use `justify-content: space-between` or a bottom takeaway bar inside `.ba-body` so unequal columns never leave an awkward empty bottom void.
 5. **SVG safe zone, scoped `.svg-halo`, physical split & anti-collision law (auto-gated by `audit-deck.mjs`)**:
@@ -35,7 +36,7 @@ All three visual scaffolds (`assets/templates/editorial.html`, `mechanism.html`,
    - **Scoped text halo (NO global yellow outline pollution)**: Templates no longer apply a blanket 4px paper stroke to every `<svg> text`. Only apply `.svg-halo` (or `{ halo: true }` in `addTxt`/`addWrappedTxt`) to labels sitting directly over map rivers, mountains, or route strokes (`drawRiver`, `drawFlag`, `drawLocationPin` apply it automatically). Never add paper halo strokes onto white cards, UI windows, or dark color blocks.
    - **Physical map + note split & clear text lanes**: Pair maps/diagrams with notes using `.ed-map-split`. `audit-deck.mjs` checks every step (`1..maxStep`), blocks stroked multi-segment Rough.js routes crossing labels (`svgPathTextCollisions`), AND blocks solid dots/flags/badges colliding with text cores (`svgShapeTextCollisions`).
    - **Rich cartographic & sandbox visual floor (anti-minimalist degradation)**: Never degrade maps, campaigns, or geography decks into bare 1px river lines, empty circles, or `^` carets. Always compose with `drawRiver`, `drawMountains`, `drawFlag` (keep protagonist/main forces flagged across every maneuver slide), `drawLocationPin` (`>= 14px` place names; NEVER delete labels into nameless dots), and inline `.ed-legend` in `.ed-meta`.
-   - **Margins, font floor & subtitle lane**: Keep SVG `<text>` inside `x ∈ [28, viewBoxW - 28]`, keep body/diagram text `>= 12px` (map place names `>= 14px`, secondary `>= 13px`; `audit-deck.mjs` flags `< 11.2px`), and keep content above `bottom: 112px` when subtitles are ON (2-line safe zone gated by `audit-deck.mjs` `subtitleCollisions`).
+   - **Margins, font floor & subtitle lane**: Keep SVG `<text>` inside `x ∈ [28, viewBoxW - 28]`, keep body/diagram text `>= 12px` (map place names `>= 14px`, secondary `>= 13px`; `audit-deck.mjs` flags `< 11.2px`), and keep content flexible above `bottom: 84px` when subtitles are toggled ON (compact 2-line safe zone `bottom: 40–84px` gated by `audit-deck.mjs` `subtitleCollisions`, even when subtitles default OFF).
    - **Single-path continuous curves**: Draw rivers and long maneuver arcs as one continuous SVG path rather than stitching two segments with sharp kinks.
 
 ---
