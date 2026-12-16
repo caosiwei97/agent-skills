@@ -1,4 +1,4 @@
-/* ez-deck shared runtime v2.5.0 (hand-drawn default, true fullscreen fit, responsive mobile + touch gestures, compact non-blocking subtitles, visual-surface agnostic playback, speed, auto-play, reading dwell, synced narration, multi-domain motion primitives, WYSIWYG editor & export) */
+/* ez-deck shared runtime v2.6.0 (hand-drawn default, concrete visual carriers + anti-box-with-text primitives, true fullscreen fit, responsive mobile + touch gestures, compact non-blocking subtitles, visual-surface agnostic playback, speed, auto-play, reading dwell, synced narration, multi-domain motion primitives, WYSIWYG editor & export) */
 (function (global) {
   'use strict';
 
@@ -236,7 +236,7 @@
       ].join('\n') : '';
       stEl.textContent = [
         '.deck-root[data-theme="' + t + '"] {',
-        '  --paper: ' + p.paper + '; --paper-2: ' + p.paper2 + '; --paper-soft: ' + p.paper2 + ';',
+        '  --paper: ' + p.paper + '; --paper-2: ' + p.paper2 + '; --paper-soft: ' + p.paper2 + '; --paper-card: ' + p.card + ';',
         '  --card: ' + p.card + '; --surface: ' + p.card + '; --card-bg: ' + p.card + ';',
         '  --ink: ' + p.ink + '; --ink-2: ' + p.ink2 + '; --ink-3: ' + p.ink3 + ';',
         '  --line: ' + p.line + '; --line-strong: ' + p.lineStrong + ';',
@@ -369,7 +369,13 @@
       if (global.__EZ_VIDEO_SUB_LOCK__) return;
       setSubtitleDirect(text);
     }
-    function cueSub(tl, at, text) { tl.call(function () { setSub(text); }, null, at); }
+    function cueSub(tl, at, text) {
+      if (text) {
+        if (!Array.isArray(window.__EZ_CUE_SUBS__)) window.__EZ_CUE_SUBS__ = [];
+        window.__EZ_CUE_SUBS__.push(String(text));
+      }
+      tl.call(function () { setSub(text); }, null, at);
+    }
 
     var fsIdleTimer = null;
     var fsHoveringBar = false;
@@ -706,7 +712,7 @@
       });
     }
     function drawTerminalWindow(rc, svg, x, y, w, h, title, tl, at) {
-      var g = elSvg('g', { opacity: 0 }, svg);
+      var g = elSvg('g', { opacity: 0, 'data-ez-primitive': 'terminal' }, svg);
       g.appendChild(elSvg('rect', { x: x + 3, y: y + 5, width: w, height: h, rx: 10, fill: activePalette.shadow }));
       g.appendChild(elSvg('rect', { x: x, y: y, width: w, height: h, rx: 10, fill: activePalette.card, stroke: activePalette.lineStrong, 'stroke-width': 1.45 }));
       g.appendChild(elSvg('line', { x1: x, y1: y + 32, x2: x + w, y2: y + 32, stroke: activePalette.line, 'stroke-width': 1 }));
@@ -719,7 +725,7 @@
     }
     function drawRiver(rc, svg, d, opt, tl, at, dur) {
       opt = opt || {};
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'map-river' }, svg);
       var wash = elSvg('path', {
         d: d, fill: 'none',
         stroke: opt.washColor || 'rgba(126, 174, 206, 0.36)',
@@ -748,7 +754,7 @@
     }
     function drawMountains(rc, svg, peaks, opt) {
       opt = opt || {};
-      var g = elSvg('g', { opacity: opt.opacity != null ? opt.opacity : 0.88 }, svg);
+      var g = elSvg('g', { opacity: opt.opacity != null ? opt.opacity : 0.88, 'data-ez-primitive': 'map-mountains' }, svg);
       var strokeCol = opt.stroke || '#8c765a';
       var shadeCol = opt.shadeColor || 'rgba(154, 132, 102, 0.34)';
       (peaks || []).forEach(function (pk) {
@@ -777,7 +783,7 @@
       var fw = opt.flagW || 26;
       var fh = opt.flagH || 16;
       var dir = opt.flip ? -1 : 1;
-      var g = elSvg('g', { transform: 'translate(' + x + ',' + y + ')' }, svg);
+      var g = elSvg('g', { transform: 'translate(' + x + ',' + y + ')', 'data-ez-primitive': 'map-flag' }, svg);
       elSvg('ellipse', { cx: 0, cy: 1, rx: 5, ry: 2.2, fill: activePalette.shadow }, g);
       g.appendChild(rc.line(0, 0, 0, -poleH, { stroke: activePalette.ink2, strokeWidth: 1.8, roughness: 0.6 }));
       var fx = dir * fw;
@@ -824,7 +830,7 @@
     }
     function drawLocationPin(rc, svg, x, y, label, opt) {
       opt = opt || {};
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'map-pin' }, svg);
       var col = opt.color || activePalette.ink;
       var r = opt.r || (opt.ring ? 5 : 3.8);
       if (opt.ring) {
@@ -868,14 +874,47 @@
       spinTimers.push(setTimeout(tick, Math.max(40, Math.round(110 / animSpeed))));
     }
 
-    /* ===== Cross-Domain Motion Primitives (v2.4.0: Tech / Product UI / News Data / Commercial Ad) ===== */
+    /* ===== Cross-Domain Motion Primitives (v2.6.0: Tech / System Carriers / Product UI / News Data / Commercial Ad) ===== */
     var clipSeq = 0;
+    function estLabelW(str, fontSize, opt) {
+      opt = opt || {};
+      var chars = Array.from(String(str || ''));
+      var fs = fontSize || 12;
+      var scale = (opt.bold ? 1.05 : 1) * (opt.mono ? 1.04 : 1);
+      var w = 0;
+      for (var i = 0; i < chars.length; i++) {
+        var cp = chars[i].codePointAt(0);
+        if (cp > 0xFFFF) {
+          w += fs * 1.15;
+        } else if (cp > 255) {
+          w += fs * 1.02;
+        } else if (' ilI1|.,:;\'"!()[]'.indexOf(chars[i]) !== -1) {
+          w += fs * 0.36;
+        } else if (cp >= 65 && cp <= 90) {
+          w += fs * 0.68;
+        } else {
+          w += fs * 0.58;
+        }
+      }
+      return Math.ceil(w * scale);
+    }
+    function fitText(str, maxW, fontSize, opt) {
+      var s = String(str || '');
+      if (!maxW || maxW <= 0 || estLabelW(s, fontSize, opt) <= maxW) return s;
+      var chars = Array.from(s);
+      var ell = '…';
+      var ellW = estLabelW(ell, fontSize, opt);
+      while (chars.length > 1 && estLabelW(chars.join(''), fontSize, opt) + ellW > maxW) {
+        chars.pop();
+      }
+      return chars.join('') + ell;
+    }
     // 1. 沿任意 SVG 路径飞行的动态数据包/消息流（替代静态线条）
     function animatePacketFlow(rc, svg, d, opt, tl, at, dur) {
       opt = opt || {};
       var col = opt.color || '#2563eb';
       var t0 = at || 0, duration = dur || 0.9;
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'packet-flow' }, svg);
       var track = elSvg('path', {
         d: d, fill: 'none', stroke: opt.trackColor || 'rgba(37,99,235,0.22)',
         'stroke-width': opt.trackWidth || 2.4, 'stroke-linecap': 'round',
@@ -897,13 +936,13 @@
         fill: 'none', stroke: col, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
       }, g);
       var count = Math.max(1, Math.min(4, opt.count || 1));
-      var badgeW = opt.label ? Math.max(54, opt.label.length * 9 + 18) : 14;
+      var badgeW = opt.label ? (opt.labelWidth || Math.max(58, estLabelW(opt.label, 12) + 22)) : 14;
       for (var k = 0; k < count; k++) {
         var isLabelPkt = Boolean(opt.label && k === 0);
         var pkt = elSvg('g', { opacity: 0, 'data-hidden-ok': isLabelPkt ? '0' : '1' }, g);
         if (isLabelPkt) {
           elSvg('rect', { x: -badgeW / 2, y: -32, width: badgeW, height: 22, rx: 11, fill: col }, pkt);
-          addTxt(pkt, 0, -17, opt.label, { anchor: 'middle', size: 12, weight: 700, fill: '#ffffff', mono: Boolean(opt.mono) });
+          addTxt(pkt, 0, -17, opt.label, { anchor: 'middle', size: 12, weight: 700, fill: activePalette.dark ? '#0b1120' : '#ffffff', mono: Boolean(opt.mono) });
         } else {
           elSvg('circle', { cx: 0, cy: 0, r: opt.radius || 5.5, fill: col, stroke: '#ffffff', 'stroke-width': 1.8 }, pkt);
         }
@@ -951,7 +990,7 @@
       var pad = 10;
       var slotW = (w - pad * 2 - gap * (slots - 1)) / slots;
       var slotH = h - 24;
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'append-track' }, svg);
       var bg = elSvg('rect', {
         x: x, y: y, width: w, height: h, rx: 10,
         fill: opt.bg || activePalette.card,
@@ -1028,7 +1067,7 @@
       opt = opt || {};
       var capacity = Math.max(1, opt.capacity || 256);
       var visualSlots = Math.max(4, Math.min(12, opt.slots || 8));
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'bounded-queue' }, svg);
       elSvg('rect', {
         x: x, y: y, width: w, height: h, rx: 10,
         fill: opt.bg || activePalette.card, stroke: activePalette.lineStrong, 'stroke-width': 1.4
@@ -1074,7 +1113,7 @@
     // 4. 高质感现代应用窗口壳（支持 keynote 清透风格 / mechanism 暖纸风格 / 可选侧栏）
     function drawAppWindow(rc, svg, x, y, w, h, opt, tl, at) {
       opt = opt || {};
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'app-window' }, svg);
       var barH = opt.barHeight || 34;
       var surface = opt.bg || activePalette.card;
       var barBg = opt.barBg || activePalette.barBg;
@@ -1094,7 +1133,7 @@
         addTxt(g, x + 70, y + barH / 2 + 4.5, opt.title, { size: 12.5, weight: 700, fill: activePalette.ink2, mono: Boolean(opt.mono) });
       }
       if (opt.badge) {
-        var bw = Math.max(58, opt.badge.length * 10 + 18);
+        var bw = Math.max(58, estLabelW(opt.badge, 12) + 20);
         var bCol = opt.badgeColor || activePalette.accent;
         var bBg = opt.badgeBg || activePalette.accentSoft;
         elSvg('rect', { x: x + w - bw - 12, y: y + 7, width: bw, height: 20, rx: 10, fill: bBg }, g);
@@ -1123,7 +1162,7 @@
         warn:    { accent: activePalette.amber, bg: isDark ? activePalette.card : '#fff7ed', pill: activePalette.amberSoft, text: isDark ? activePalette.ink : '#7c2d12' },
         error:   { accent: activePalette.red,   bg: isDark ? activePalette.card : '#fef2f2', pill: activePalette.redSoft,   text: isDark ? activePalette.ink : '#7f1d1d' }
       }[tone] || { accent: activePalette.blue, bg: activePalette.card, pill: activePalette.blueSoft, text: activePalette.ink };
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'notification' }, svg);
       elSvg('rect', { x: x + 2, y: y + 4, width: w, height: h, rx: 10, fill: activePalette.shadow }, g);
       elSvg('rect', { x: x, y: y, width: w, height: h, rx: 10, fill: opt.bg || palette.bg, stroke: palette.accent, 'stroke-opacity': 0.4, 'stroke-width': 1.3 }, g);
       elSvg('rect', { x: x, y: y, width: 5, height: h, rx: 2.5, fill: palette.accent }, g);
@@ -1148,7 +1187,7 @@
     // 6. 虚拟指针移动与点击涟漪动画
     function animatePointerClick(svg, fromX, fromY, toX, toY, tl, at, dur) {
       var t0 = at || 0, d = dur || 0.52;
-      var g = elSvg('g', { opacity: 0 }, svg);
+      var g = elSvg('g', { opacity: 0, 'data-ez-primitive': 'pointer-click' }, svg);
       var ptr = elSvg('g', { transform: 'translate(' + fromX + ',' + fromY + ')' }, g);
       elSvg('path', {
         d: 'M 0 0 L 0 18 L 4.8 14 L 8.2 21 L 11 19.6 L 7.6 12.8 L 13.5 12.5 Z',
@@ -1172,10 +1211,13 @@
       opt = opt || {};
       var fromPct = Math.max(0, Math.min(100, opt.fromPct != null ? opt.fromPct : 0));
       var toPct = Math.max(0, Math.min(100, opt.toPct != null ? opt.toPct : 75));
+      var fracLen = function (n) { var p = String(n).split('.')[1]; return p ? p.length : 0; };
+      var dec = opt.decimals != null ? opt.decimals : Math.min(2, Math.max(fracLen(fromPct), fracLen(toPct)));
+      var fmtPct = function (v) { return (dec > 0 ? v.toFixed(dec) : String(Math.round(v))) + '%'; };
       var col = opt.color || activePalette.accent;
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'progress-bar' }, svg);
       if (opt.label) addTxt(g, x, y - 8, opt.label, { size: 12.5, weight: 700, fill: activePalette.ink });
-      var pctTxt = addTxt(g, x + w, y - 8, Math.round(fromPct) + '%', { anchor: 'end', size: 12.5, weight: 800, fill: col, mono: true });
+      var pctTxt = addTxt(g, x + w, y - 8, fmtPct(fromPct), { anchor: 'end', size: 12.5, weight: 800, fill: col, mono: true });
       elSvg('rect', { x: x, y: y, width: w, height: h, rx: h / 2, fill: opt.track || activePalette.barBg }, g);
       var fill = elSvg('rect', { x: x, y: y, width: (w * fromPct / 100).toFixed(1), height: h, rx: h / 2, fill: col }, g);
       if (tl) {
@@ -1184,12 +1226,12 @@
           p: toPct, duration: opt.dur || 0.72, ease: 'power2.out',
           onUpdate: function () {
             fill.setAttribute('width', ((w * st.p) / 100).toFixed(1));
-            pctTxt.textContent = Math.round(st.p) + '%';
+            pctTxt.textContent = fmtPct(st.p);
           }
         }, at || 0.1);
       } else {
         fill.setAttribute('width', ((w * toPct) / 100).toFixed(1));
-        pctTxt.textContent = Math.round(toPct) + '%';
+        pctTxt.textContent = fmtPct(toPct);
       }
       return { g: g, fill: fill, pctTxt: pctTxt };
     }
@@ -1198,7 +1240,7 @@
     function drawTimeline(rc, svg, x, y, w, milestones, opt, tl, at) {
       opt = opt || {};
       var items = Array.isArray(milestones) ? milestones : [];
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'timeline' }, svg);
       var lineCol = opt.lineColor || activePalette.lineStrong;
       var axis = rc.line(x, y, x + w, y, { stroke: lineCol, strokeWidth: 2.2, roughness: 0.9 });
       g.appendChild(axis);
@@ -1231,7 +1273,7 @@
     function drawBarChart(rc, svg, x, y, w, h, bars, opt, tl, at) {
       opt = opt || {};
       var items = Array.isArray(bars) ? bars : [];
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'bar-chart' }, svg);
       var maxV = opt.maxVal || Math.max(1, Math.max.apply(null, items.map(function (b) { return Number(b.value) || 0; })));
       var baseY = y + h - 30;
       var chartH = Math.max(40, h - 62);
@@ -1265,7 +1307,7 @@
       opt = opt || {};
       var list = Array.isArray(series) ? series : [];
       var labels = Array.isArray(opt.xLabels) ? opt.xLabels : [];
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'line-chart' }, svg);
       var padL = 44, padR = 18, padT = 30, padB = 34;
       var cw = Math.max(40, w - padL - padR), ch = Math.max(40, h - padT - padB);
       var ox = x + padL, oy = y + padT + ch;
@@ -1320,7 +1362,7 @@
     // 11. 大字 Kinetic 冲击指标（适用于广告与发布会抓眼）
     function drawHeroStat(svg, x, y, value, unit, label, opt, tl, at) {
       opt = opt || {};
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'hero-stat' }, svg);
       var valSize = opt.size || 78;
       var col = opt.color || activePalette.ink;
       var accent = opt.underlineColor || opt.accent || activePalette.accent;
@@ -1353,7 +1395,7 @@
       opt = opt || {};
       var r = opt.radius != null ? opt.radius : 22;
       var bezel = opt.bezel != null ? opt.bezel : 14;
-      var g = elSvg('g', {}, svg);
+      var g = elSvg('g', { 'data-ez-primitive': 'device-frame' }, svg);
       var defs = svg.querySelector('defs') || elSvg('defs', {}, svg);
       var clipId = 'ez-dev-clip-' + (++clipSeq);
       var cp = elSvg('clipPath', { id: clipId }, defs);
@@ -1365,6 +1407,204 @@
       var screenGroup = elSvg('g', { 'clip-path': 'url(#' + clipId + ')' }, g);
       if (tl) revealOnce(tl, g, at || 0.08, { dur: 0.42, dy: 8 });
       return { g: g, screenGroup: screenGroup, clipId: clipId, screenRect: { x: sx, y: sy, w: sw, h: sh } };
+    }
+
+    // 13. 具象执行视角/上下文面板（展示模型眼前菜单、工具抽屉、服务目录的可见/折叠/常驻/拦截状态，返回每行锚点供连线与指针点击）
+    function drawContextPanel(rc, svg, x, y, w, h, opt, tl, at) {
+      opt = opt || {};
+      var isDark = activePalette.dark;
+      var toneMap = {
+        info:    { col: activePalette.blue,  soft: activePalette.blueSoft },
+        warn:    { col: activePalette.amber, soft: activePalette.amberSoft },
+        error:   { col: activePalette.red,   soft: activePalette.redSoft },
+        success: { col: activePalette.green, soft: activePalette.greenSoft }
+      };
+      var tm = toneMap[opt.tone || 'info'] || toneMap.info;
+      var toneColor = opt.color || tm.col;
+      var g = elSvg('g', { 'data-ez-primitive': 'context-panel' }, svg);
+      var hdrH = 34;
+      elSvg('rect', { x: x + 3, y: y + 6, width: w, height: h, rx: 12, fill: activePalette.shadow }, g);
+      elSvg('rect', { x: x, y: y, width: w, height: h, rx: 12, fill: opt.bg || activePalette.card, stroke: toneColor, 'stroke-opacity': 0.55, 'stroke-width': 1.6 }, g);
+      elSvg('path', {
+        d: 'M ' + (x + 12) + ' ' + y + ' H ' + (x + w - 12) + ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 12) +
+           ' V ' + (y + hdrH) + ' H ' + x + ' V ' + (y + 12) + ' Q ' + x + ' ' + y + ' ' + (x + 12) + ' ' + y + ' Z',
+        fill: opt.headerBg || activePalette.barBg
+      }, g);
+      elSvg('line', { x1: x, y1: y + hdrH, x2: x + w, y2: y + hdrH, stroke: activePalette.line, 'stroke-width': 1 }, g);
+      elSvg('circle', { cx: x + 16, cy: y + hdrH / 2, r: 4.5, fill: toneColor }, g);
+      var badgeW = 0;
+      if (opt.badge) {
+        badgeW = Math.max(52, estLabelW(opt.badge, 12, { bold: true }) + 18);
+        elSvg('rect', { x: x + w - badgeW - 10, y: y + 7, width: badgeW, height: 20, rx: 10, fill: opt.badgeBg || tm.soft }, g);
+        addTxt(g, x + w - badgeW / 2 - 10, y + 21, opt.badge, { anchor: 'middle', size: 12, weight: 700, fill: opt.badgeColor || toneColor });
+      }
+      var maxTitleW = Math.max(60, w - 38 - (badgeW ? badgeW + 16 : 12));
+      addTxt(g, x + 28, y + hdrH / 2 + 4.5, fitText(opt.title || 'Context View', maxTitleW, 13, { bold: true, mono: Boolean(opt.mono) }), { size: 13, weight: 800, fill: activePalette.ink, mono: Boolean(opt.mono) });
+      var curY = y + hdrH + 10;
+      var promptRect = null;
+      if (opt.prompt) {
+        var ph = 32;
+        elSvg('rect', { x: x + 12, y: curY, width: w - 24, height: ph, rx: 8, fill: isDark ? activePalette.cardSoft : activePalette.blueSoft, stroke: activePalette.blue, 'stroke-opacity': 0.35, 'stroke-width': 1.1 }, g);
+        addTxt(g, x + 22, curY + 20, fitText(opt.prompt, w - 44, 12.5, { bold: true }), { size: 12.5, weight: 700, fill: activePalette.ink });
+        promptRect = { x: x + 12, y: curY, w: w - 24, h: ph, midY: curY + ph / 2 };
+        curY += ph + 10;
+      }
+      var items = Array.isArray(opt.items) ? opt.items : [];
+      var itemNodes = [], itemAnchors = [];
+      var availH = Math.max(24, (y + h - 10) - curY);
+      var gap = items.length > 4 ? 5 : 8;
+      var rawRowH = items.length ? Math.floor((availH - gap * (items.length - 1)) / items.length) : 36;
+      var rowH = Math.min(48, Math.max(16, rawRowH));
+      var stateStyles = {
+        active:  { stroke: activePalette.green, fill: isDark ? 'rgba(52,211,153,0.14)' : '#eefbf2', dot: activePalette.green, dash: 'none', op: 1 },
+        pinned:  { stroke: activePalette.amber, fill: isDark ? 'rgba(251,191,36,0.16)' : '#fff7e6', dot: activePalette.amber, dash: 'none', op: 1 },
+        hidden:  { stroke: activePalette.lineStrong, fill: isDark ? activePalette.paper2 : activePalette.paper, dot: activePalette.ink3, dash: '5 4', op: 0.72 },
+        blocked: { stroke: activePalette.red, fill: isDark ? 'rgba(248,113,113,0.14)' : '#fef1ef', dot: activePalette.red, dash: '5 3', op: 0.94 },
+        dim:     { stroke: activePalette.line, fill: activePalette.paper, dot: activePalette.ink3, dash: 'none', op: 0.45 },
+        normal:  { stroke: activePalette.lineStrong, fill: activePalette.cardSoft, dot: activePalette.blue, dash: 'none', op: 1 }
+      };
+      items.forEach(function (it, idx) {
+        var st = stateStyles[it.state || 'normal'] || stateStyles.normal;
+        var iy = curY + idx * (rowH + gap);
+        var ig = elSvg('g', Object.assign({ opacity: st.op }, it.step ? { 'data-step': String(it.step) } : {}), g);
+        elSvg('rect', {
+          x: x + 12, y: iy, width: w - 24, height: rowH, rx: 8,
+          fill: st.fill, stroke: st.stroke, 'stroke-width': it.state === 'pinned' || it.state === 'active' ? 1.8 : 1.2,
+          'stroke-dasharray': st.dash
+        }, ig);
+        var dotX = x + 26, dotY = iy + rowH / 2;
+        if (it.state === 'blocked') {
+          elSvg('path', { d: 'M ' + (dotX - 4) + ' ' + (dotY - 4) + ' L ' + (dotX + 4) + ' ' + (dotY + 4) + ' M ' + (dotX + 4) + ' ' + (dotY - 4) + ' L ' + (dotX - 4) + ' ' + (dotY + 4), stroke: st.dot, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, ig);
+        } else if (it.state === 'hidden') {
+          elSvg('circle', { cx: dotX, cy: dotY, r: 4.2, fill: 'none', stroke: st.dot, 'stroke-width': 1.6, 'stroke-dasharray': '2 2' }, ig);
+        } else {
+          elSvg('circle', { cx: dotX, cy: dotY, r: 4.5, fill: st.dot }, ig);
+        }
+        var tw = 0;
+        if (it.tag) {
+          tw = Math.max(44, estLabelW(it.tag, 11.5, { bold: true }) + 16);
+          elSvg('rect', { x: x + w - 12 - tw - 8, y: iy + (rowH - 20) / 2, width: tw, height: 20, rx: 10, fill: it.tagBg || (isDark ? activePalette.barBg : '#ffffff'), stroke: st.stroke, 'stroke-opacity': 0.55, 'stroke-width': 1 }, ig);
+          addTxt(ig, x + w - 12 - tw / 2 - 8, iy + rowH / 2 + 4, it.tag, { anchor: 'middle', size: 11.5, weight: 700, fill: it.tagColor || st.dot });
+        }
+        var maxTextW = Math.max(50, w - 58 - (tw ? tw + 14 : 8));
+        var twoLine = Boolean(it.meta && rowH >= 38);
+        var labelY = twoLine ? (iy + 17) : (iy + rowH / 2 + 4.2);
+        var mainStr = (!twoLine && it.meta) ? ((it.label || '') + ' · ' + it.meta) : (it.label || '');
+        addTxt(ig, x + 40, labelY, fitText(mainStr, maxTextW, 12.5, { bold: true, mono: Boolean(it.mono) }), { size: 12.5, weight: 700, fill: activePalette.ink, mono: Boolean(it.mono) });
+        if (twoLine) {
+          addTxt(ig, x + 40, iy + 34, fitText(it.meta, maxTextW, 11.8, { mono: Boolean(it.metaMono) }), { size: 11.8, weight: 500, fill: activePalette.ink3, mono: Boolean(it.metaMono) });
+        }
+        itemNodes.push(ig);
+        itemAnchors.push({ leftX: x + 12, rightX: x + w - 12, midX: x + w / 2, midY: iy + rowH / 2, rect: { x: x + 12, y: iy, w: w - 24, h: rowH } });
+      });
+      if (tl) revealOnce(tl, g, at || 0.08, { dur: 0.42, dy: 8 });
+      return { g: g, itemNodes: itemNodes, itemAnchors: itemAnchors, promptRect: promptRect };
+    }
+
+    // 14. 具象数据载荷/契约报文卡（用于直观对比 JSON Schema、any 参数、multipart 边界或鉴权票据）
+    function drawPayloadCard(rc, svg, x, y, w, h, opt, tl, at) {
+      opt = opt || {};
+      var isDark = activePalette.dark;
+      var toneCol = opt.color || (opt.tone === 'error' ? activePalette.red : (opt.tone === 'warn' ? activePalette.amber : (opt.tone === 'success' ? activePalette.green : activePalette.blue)));
+      var g = elSvg('g', { 'data-ez-primitive': 'payload-card' }, svg);
+      var hdrH = 30;
+      elSvg('rect', { x: x + 2, y: y + 5, width: w, height: h, rx: 10, fill: activePalette.shadow }, g);
+      elSvg('rect', { x: x, y: y, width: w, height: h, rx: 10, fill: opt.bg || activePalette.card, stroke: toneCol, 'stroke-width': 1.6 }, g);
+      elSvg('path', {
+        d: 'M ' + (x + 10) + ' ' + y + ' H ' + (x + w - 10) + ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 10) +
+           ' V ' + (y + hdrH) + ' H ' + x + ' V ' + (y + 10) + ' Q ' + x + ' ' + y + ' ' + (x + 10) + ' ' + y + ' Z',
+        fill: toneCol, 'fill-opacity': isDark ? 0.24 : 0.12
+      }, g);
+      elSvg('line', { x1: x, y1: y + hdrH, x2: x + w, y2: y + hdrH, stroke: toneCol, 'stroke-opacity': 0.35, 'stroke-width': 1 }, g);
+      var badgeW = 0;
+      if (opt.badge) {
+        badgeW = Math.max(46, estLabelW(opt.badge, 11.5, { bold: true }) + 16);
+        elSvg('rect', { x: x + w - badgeW - 8, y: y + 5, width: badgeW, height: 20, rx: 10, fill: toneCol }, g);
+        addTxt(g, x + w - badgeW / 2 - 8, y + 19, opt.badge, { anchor: 'middle', size: 11.5, weight: 700, fill: isDark ? '#0b1120' : '#ffffff' });
+      }
+      var maxHdrW = Math.max(60, w - 24 - (badgeW ? badgeW + 12 : 6));
+      addTxt(g, x + 12, y + 19.5, fitText(opt.title || 'payload.json', maxHdrW, 12.2, { bold: true, mono: true }), { size: 12.2, weight: 800, fill: toneCol, mono: true });
+      var rows = Array.isArray(opt.rows) ? opt.rows : [];
+      var footerH = opt.footer ? 26 : 6;
+      var bodyTop = y + hdrH + 8;
+      var availH = Math.max(18, (y + h - footerH) - bodyTop);
+      var rowGap = 4;
+      var rawRowH = rows.length ? Math.floor((availH - rowGap * (rows.length - 1)) / rows.length) : 24;
+      var rowH = Math.min(30, Math.max(15, rawRowH));
+      var rowNodes = [], rowAnchors = [];
+      rows.forEach(function (r, idx) {
+        var ry = bodyTop + idx * (rowH + rowGap);
+        var rg = elSvg('g', r.step ? { 'data-step': String(r.step) } : {}, g);
+        var rBg = 'transparent', rValCol = activePalette.ink;
+        if (r.state === 'ok') { rBg = isDark ? 'rgba(52,211,153,0.14)' : '#ecfdf3'; rValCol = activePalette.green; }
+        else if (r.state === 'error') { rBg = isDark ? 'rgba(248,113,113,0.16)' : '#fef2f2'; rValCol = activePalette.red; }
+        else if (r.state === 'warn' || r.state === 'highlight') { rBg = isDark ? 'rgba(251,191,36,0.16)' : '#fffbeb'; rValCol = activePalette.amber; }
+        else if (r.state === 'dim') { rValCol = activePalette.ink3; }
+        if (rBg !== 'transparent') {
+          elSvg('rect', { x: x + 8, y: ry, width: w - 16, height: rowH, rx: 5, fill: rBg }, rg);
+        }
+        var tagW = r.tag ? (estLabelW(r.tag, 11.5, { bold: true }) + 12) : 0;
+        var lineTxt = r.key ? (r.key + ': ') : '';
+        var keyW = estLabelW(lineTxt, 12, { bold: true, mono: true });
+        var maxValW = Math.max(36, w - 28 - keyW - tagW);
+        var ty = ry + rowH / 2 + 4;
+        if (lineTxt) addTxt(rg, x + 14, ty, lineTxt, { size: 12, weight: 700, fill: activePalette.ink2, mono: true });
+        addTxt(rg, x + 14 + keyW, ty, fitText(String(r.value != null ? r.value : ''), maxValW, 12, { bold: Boolean(r.state && r.state !== 'dim'), mono: true }), { size: 12, weight: r.state && r.state !== 'dim' ? 700 : 500, fill: rValCol, mono: true });
+        if (r.tag) {
+          addTxt(rg, x + w - 12, ty, r.tag, { anchor: 'end', size: 11.5, weight: 700, fill: rValCol });
+        }
+        rowNodes.push(rg);
+        rowAnchors.push({ leftX: x, rightX: x + w, midY: ry + rowH / 2 });
+      });
+      if (opt.footer) {
+        elSvg('line', { x1: x + 10, y1: y + h - 24, x2: x + w - 10, y2: y + h - 24, stroke: activePalette.line, 'stroke-width': 1 }, g);
+        addTxt(g, x + 12, y + h - 8, fitText(opt.footer, w - 24, 11.8), { size: 11.8, weight: 600, fill: toneCol });
+      }
+      if (tl) revealOnce(tl, g, at || 0.08, { dur: 0.38, dy: 6 });
+      return { g: g, rowNodes: rowNodes, rowAnchors: rowAnchors };
+    }
+
+    // 15. 具象隔离边界/权限闸门/过滤墙（竖线或横线 + 状态徽章，表达阻断/放行/边界锁定）
+    function drawGateBarrier(rc, svg, x, y, span, opt, tl, at) {
+      opt = opt || {};
+      var horiz = opt.orientation === 'horizontal';
+      var status = opt.status || 'guard';
+      var col = opt.color || (status === 'block' ? activePalette.red : (status === 'allow' ? activePalette.green : activePalette.amber));
+      var g = elSvg('g', { 'data-ez-primitive': 'gate-barrier' }, svg);
+      var x2 = horiz ? (x + span) : x;
+      var y2 = horiz ? y : (y + span);
+      var mx = (x + x2) / 2, my = (y + y2) / 2;
+      var sym = opt.symbol || (status === 'block' ? '✕' : (status === 'allow' ? '✓' : '◈'));
+      var badgeLabel = opt.label || '';
+      var fullBadge = badgeLabel ? (sym + ' ' + badgeLabel) : sym;
+      var rawPillW = badgeLabel ? Math.max(72, estLabelW(fullBadge, 12, { bold: true }) + 22) : 34;
+      var pillW = horiz ? Math.min(rawPillW, Math.max(48, span - 36)) : rawPillW;
+      var pillH = 26;
+      var lineAttrs = {
+        stroke: col, 'stroke-width': opt.strokeWidth || 2.8,
+        'stroke-dasharray': opt.dashed === false ? 'none' : '8 6',
+        'stroke-linecap': 'round'
+      };
+      // 在居中徽章处断开为两段，既利落又不穿过胶囊文字字心（短跨度自动保留 ≥16px 翼线）
+      if (horiz) {
+        var lxEnd = mx - pillW / 2 - 2;
+        var rxStart = mx + pillW / 2 + 2;
+        elSvg('line', Object.assign({ x1: Math.min(x, lxEnd - 16), y1: y, x2: lxEnd, y2: y }, lineAttrs), g);
+        elSvg('line', Object.assign({ x1: rxStart, y1: y, x2: Math.max(x2, rxStart + 16), y2: y }, lineAttrs), g);
+      } else {
+        var tyEnd = my - pillH / 2 - 2;
+        var byStart = my + pillH / 2 + 2;
+        elSvg('line', Object.assign({ x1: x, y1: Math.min(y, tyEnd - 16), x2: x, y2: tyEnd }, lineAttrs), g);
+        elSvg('line', Object.assign({ x1: x, y1: byStart, x2: x, y2: Math.max(y2, byStart + 16) }, lineAttrs), g);
+      }
+      elSvg('rect', { x: mx - pillW / 2, y: my - pillH / 2, width: pillW, height: pillH, rx: 13, fill: activePalette.card, stroke: col, 'stroke-width': 2 }, g);
+      addTxt(g, mx, my + 4.5, fitText(fullBadge, pillW - 14, 12, { bold: true }), { anchor: 'middle', size: 12, weight: 800, fill: col });
+      if (opt.sub) {
+        var subY = horiz ? (my + 26) : (y2 + 18);
+        addTxt(g, mx, subY, opt.sub, { anchor: 'middle', size: 11.8, weight: 600, fill: activePalette.ink2, halo: Boolean(opt.halo) });
+      }
+      if (tl) revealOnce(tl, g, at || 0.1, { dur: 0.38, dy: 4 });
+      return { g: g, midX: mx, midY: my };
     }
 
     var helpers = {
@@ -1381,6 +1621,7 @@
       animatePointerClick: animatePointerClick, drawProgressBar: drawProgressBar,
       drawTimeline: drawTimeline, drawBarChart: drawBarChart, drawLineChart: drawLineChart,
       drawHeroStat: drawHeroStat, drawDeviceFrame: drawDeviceFrame,
+      drawContextPanel: drawContextPanel, drawPayloadCard: drawPayloadCard, drawGateBarrier: drawGateBarrier,
       get palette() { return activePalette; },
       getPalette: function () { return activePalette; },
       setTheme: applyTheme,
