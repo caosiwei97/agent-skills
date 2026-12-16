@@ -14,6 +14,7 @@ function parseArgs(argv) {
     summary: true,
     verbose: false,
     theme: null,
+    audience: null,
     playwrightFrom: null,
     offline: false,
     waitMs: 550,
@@ -30,6 +31,8 @@ function parseArgs(argv) {
     else if (a.startsWith('--report=')) opts.reportPath = a.slice('--report='.length);
     else if (a === '--theme') opts.theme = argv[++i];
     else if (a.startsWith('--theme=')) opts.theme = a.slice('--theme='.length);
+    else if (a === '--audience') opts.audience = argv[++i];
+    else if (a.startsWith('--audience=')) opts.audience = a.slice('--audience='.length);
     else if (a === '--all-steps') opts.allSteps = true;
     else if (a === '--no-sheet') opts.sheet = false;
     else if (a === '--sheet') opts.sheet = true;
@@ -89,6 +92,69 @@ const detachedGsapWarnings = detectDetachedGsap(rawHtml);
 const hasExternalRuntime = /<script[^>]+data-vendor="deck-runtime"[^>]+src=/i.test(rawHtml);
 const isOfflineInlined = rawHtml.includes('data-vendor="roughjs"') && rawHtml.includes('data-vendor="gsap"') && !hasExternalRuntime;
 
+function extractScriptSubtitles(html) {
+  const bySlideIdx = new Map();
+  const globalSubs = [];
+  const markerIdx = html.search(/(?:window\.)?SLIDE_ANIMATIONS\s*=/);
+  if (markerIdx < 0) return { bySlideIdx, globalSubs };
+  const tail = html.slice(markerIdx);
+  const endScript = tail.indexOf('</script>');
+  const body = endScript >= 0 ? tail.slice(0, endScript) : tail;
+
+  // 建立 data-slide-id -> slideIndex 映射，同时支持数字键（0:）与命名键（why_not_all:）
+  const slideIdToIdx = new Map();
+  const sectionRe = /<section\b[^>]*class="[^"]*\bslide\b[^"]*"[^>]*>/gi;
+  let secM, secIdx = 0;
+  while ((secM = sectionRe.exec(html)) !== null) {
+    const idM = secM[0].match(/data-slide-id="([^"]+)"/i);
+    if (idM) slideIdToIdx.set(idM[1], secIdx);
+    secIdx++;
+  }
+
+  // 定位每页动画块起点（兼容数字键 0: / "0": 与命名键 cover: / "why_not_all":）
+  const anchors = [];
+  const keyRe = /(?:^|[\n,{]\s*)(?:['"]?([A-Za-z0-9_-]+)['"]?)\s*:\s*(?:function\b|\([^)]*\)\s*=>)/gm;
+  let km;
+  while ((km = keyRe.exec(body)) !== null) {
+    const k = km[1];
+    if (/^\d+$/.test(k)) anchors.push({ pos: km.index, idx: parseInt(k, 10) });
+    else if (slideIdToIdx.has(k)) anchors.push({ pos: km.index, idx: slideIdToIdx.get(k) });
+  }
+  const resolveIdx = (pos) => {
+    let found = -1;
+    for (const a of anchors) {
+      if (a.pos <= pos) found = a.idx;
+      else break;
+    }
+    return found;
+  };
+
+  // 提取 cueSub(..., str) / setSub(str) / setSubtitleDirect(str) 中的所有字符串字面量片段（含 + 拼接）
+  const callRe = /\b(?:cueSub|setSub|setSubtitleDirect)\s*\(([\s\S]*?)\)\s*[;,\n]/g;
+  let cm;
+  while ((cm = callRe.exec(body)) !== null) {
+    const argsText = cm[1];
+    const parts = [];
+    const strRe = /'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`/g;
+    let sm;
+    while ((sm = strRe.exec(argsText)) !== null) {
+      const raw = sm[1] ?? sm[2] ?? sm[3] ?? '';
+      if (raw.trim()) parts.push(raw.replace(/\\n/g, ' ').replace(/\\(['"`\\])/g, '$1'));
+    }
+    if (!parts.length) continue;
+    const text = parts.join(' ').trim();
+    const sIdx = resolveIdx(cm.index);
+    if (sIdx >= 0) {
+      if (!bySlideIdx.has(sIdx)) bySlideIdx.set(sIdx, []);
+      bySlideIdx.get(sIdx).push(text);
+    } else {
+      globalSubs.push(text);
+    }
+  }
+  return { bySlideIdx, globalSubs };
+}
+const staticScriptSubs = extractScriptSubtitles(rawHtml);
+
 if (opts.outDir) fs.mkdirSync(path.resolve(opts.outDir), { recursive: true });
 
 const { chromium } = loadPlaywright(opts.playwrightFrom, import.meta.url);
@@ -109,7 +175,18 @@ if (opts.theme) gotoUrlObj.searchParams.set('theme', opts.theme);
 await page.goto(gotoUrlObj.href, { waitUntil: 'domcontentloaded' });
 await page.addStyleTag({
   content: `
-    :root { --foreground: #ffffff !important; --background: #141414 !important; }
+    /* 模拟 Orca 深色宿主环境注入的常见 CSS Token，确保 ez-deck 自身不会误用 --card/--border/--muted 等宿主变量导致黑底黑字 */
+    :root {
+      --foreground: #ffffff !important;
+      --background: #141414 !important;
+      --card: #161822 !important;
+      --card-foreground: #f4f4f5 !important;
+      --popover: #161822 !important;
+      --muted: #232634 !important;
+      --border: #2a2e3f !important;
+      --accent: #232634 !important;
+      --secondary: #1e2130 !important;
+    }
     html, body { margin: 0 !important; padding: 0 !important; background: #141414 !important; }
     .deck-root { padding: 0 !important; max-width: none !important; margin: 0 !important; }
     .stage-frame { width: 1280px !important; height: 720px !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -124,6 +201,19 @@ const deckInitState = await page.evaluate(() => {
   const root = document.getElementById('deckRoot');
   const t = (st && st.theme) || (root && root.getAttribute('data-theme')) || 'default';
   const dark = Boolean((st && st.dark) || t === 'noir');
+  // 安装运行时动态字幕历史记录器，捕获每拍中途被覆盖的 cueSub 文案
+  window.__AUDIT_SUB_LOG__ = [];
+  const cap = document.getElementById('subCapsule');
+  if (cap) {
+    const pushCap = () => {
+      const txt = (cap.textContent || '').trim();
+      if (txt) window.__AUDIT_SUB_LOG__.push(txt);
+    };
+    pushCap();
+    const obs = new MutationObserver(pushCap);
+    obs.observe(cap, { childList: true, characterData: true, subtree: true });
+    window.__AUDIT_SUB_OBS__ = obs;
+  }
   return { total: (st && st.total) || document.querySelectorAll('.slide').length, theme: t, dark };
 });
 const total = deckInitState.total;
@@ -145,6 +235,10 @@ const stepFlashWarnings = [];
 const deadGroupWarnings = [];
 const tinyFontWarnings = [];
 const staticSlideWarnings = [];
+const boxTextSoupWarnings = [];
+const textCardRatioWarnings = [];
+const jargonMetaphorWarnings = [];
+const internalJargonWarnings = [];
 const narrationWarnings = [];
 
 function isTooLightColor(rgbStr) {
@@ -179,6 +273,11 @@ async function measureStepState(idx, stepNum, isFinalStep) {
     const narWarn = [];
     const deadGroups = [];
     const tinyFonts = [];
+    let stepSubText = '';
+    let stepOnlyText = '';
+    let allSlideBaseText = '';
+    let mainStageText = '';
+    let visualAudit = { hasStageSvg: false, htmlCardCount: 0, primitiveCount: 0, containerPrimitives: 0, semanticPrimitives: 0, svgTextCount: 0, svgTotalChars: 0, longProseTextNodes: 0, plainRectBoxes: 0 };
     let fingerprint = '';
 
     if (slide) {
@@ -441,10 +540,36 @@ async function measureStepState(idx, stepNum, isFinalStep) {
             const fOp = parseFloat(tcs.fillOpacity);
             const tFill = parseRgb(tcs.fill);
             if (txt.length >= 2 && tFill && tFill.a >= 0.45 && (!Number.isFinite(tOp) || tOp >= 0.45) && (!Number.isFinite(fOp) || fOp >= 0.45)) {
-              // 若文字画在深色实心图形之上（如徽章白字），跳过按浅底计算的误报
+              // 优先查找紧密包裹文字的实心 SVG 背景块（如 badge 胶囊、深色按钮、卡片底框），再回退到 svgBg，杜绝 noir 下亮胶囊深字误报
+              let effectiveSvgBg = svgBg;
+              let bestWrapArea = Infinity;
+              svg.querySelectorAll('rect, circle, ellipse, polygon').forEach((bgShape) => {
+                if (!isVisibleNode(bgShape)) return;
+                const bcs = getComputedStyle(bgShape);
+                const bf = parseRgb(bcs.fill);
+                const bfo = parseFloat(bcs.fillOpacity);
+                const bo = parseFloat(bcs.opacity);
+                const effA = (bf ? bf.a : 0) * (Number.isFinite(bfo) ? bfo : 1) * (Number.isFinite(bo) ? bo : 1);
+                if (!bf || effA < 0.72) return;
+                const br = bgShape.getBoundingClientRect();
+                if (br.left <= r.left + 3 && br.right >= r.right - 3 && br.top <= r.top + 3 && br.bottom >= r.bottom - 3) {
+                  const area = br.width * br.height;
+                  if (area < bestWrapArea) {
+                    bestWrapArea = area;
+                    effectiveSvgBg = effA >= 0.96
+                      ? { r: bf.r, g: bf.g, b: bf.b, a: 1 }
+                      : {
+                          r: Math.round(bf.r * effA + svgBg.r * (1 - effA)),
+                          g: Math.round(bf.g * effA + svgBg.g * (1 - effA)),
+                          b: Math.round(bf.b * effA + svgBg.b * (1 - effA)),
+                          a: 1
+                        };
+                  }
+                }
+              });
               const isLightInk = (0.299 * tFill.r + 0.587 * tFill.g + 0.114 * tFill.b) > 210;
-              if (!isLightInk) {
-                const ratio = contrastRatio(tFill, svgBg);
+              if (!isLightInk || bestWrapArea < Infinity) {
+                const ratio = contrastRatio(tFill, effectiveSvgBg);
                 if (ratio < 3.0) {
                   contrastHits.push({
                     page: slideIdx + 1,
@@ -821,7 +946,133 @@ async function measureStepState(idx, stepNum, isFinalStep) {
         }
       }
 
+      // 每拍采集动态字幕 #subCapsule 与当前可见 [data-step-only] 文案（防止漏扫 cueSub 与中间拍违规词）
+      const stepSubCapsule = document.getElementById('subCapsule');
+      if (stepSubCapsule && (stepSubCapsule.textContent || '').trim()) {
+        stepSubText = (stepSubCapsule.textContent || '').trim();
+      }
+      const stepOnlyParts = [];
+      slide.querySelectorAll('[data-step-only]').forEach((el) => {
+        if (isVisibleNode(el)) {
+          const t = (el.textContent || '').trim();
+          if (t) stepOnlyParts.push(t);
+        }
+      });
+      stepOnlyText = stepOnlyParts.join(' ');
+
       if (finalCheck) {
+        const countReadable = (str) => {
+          const s = String(str || '').trim();
+          if (!s) return 0;
+          const cjk = (s.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+          const en = (s.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').match(/[A-Za-z0-9_.-]+/g) || [])
+            .reduce((acc, w) => acc + Math.min(3, Math.max(1, w.length / 4)), 0);
+          return Math.round(cjk + en);
+        };
+        const stageSvgs = Array.from(slide.querySelectorAll('svg:not(.r-card-svg):not(.ed-wave-svg):not(.s-rule-svg)'))
+          .filter((svg) => {
+            const r = svg.getBoundingClientRect();
+            return r.width >= 120 && r.height >= 80 && isVisibleNode(svg);
+          });
+        const cardSet = new Set();
+        slide.querySelectorAll('.r-card, .ba-box, .wall-col, .m-col, .ed-note-card, .kpi-card').forEach((el) => {
+          if (isVisibleNode(el)) cardSet.add(el);
+        });
+        // 补充识别自定义多列卡片网格子项（如 .era-cell 等带边框圆角背景的卡片）
+        if (body) {
+          body.querySelectorAll('div').forEach((grid) => {
+            if (!isVisibleNode(grid)) return;
+            const gcs = getComputedStyle(grid);
+            if (gcs.display !== 'grid') return;
+            const cols = (gcs.gridTemplateColumns || '').trim().split(/\s+/).filter(Boolean).length;
+            if (cols < 2) return;
+            Array.from(grid.children).forEach((ch) => {
+              if (!isVisibleNode(ch) || ch.tagName.toLowerCase() === 'svg') return;
+              const ccs = getComputedStyle(ch);
+              const bw = parseFloat(ccs.borderTopWidth) || parseFloat(ccs.borderLeftWidth) || 0;
+              const br = parseFloat(ccs.borderRadius) || 0;
+              const cr = ch.getBoundingClientRect();
+              if (bw >= 0.8 && br >= 6 && cr.width >= 140 && cr.height >= 55) cardSet.add(ch);
+            });
+          });
+        }
+        const htmlCardCount = cardSet.size;
+        const CONTAINER_PRIMS = new Set(['context-panel', 'payload-card', 'notification', 'app-window', 'terminal']);
+        let primitiveCount = 0;
+        let containerPrimitives = 0;
+        let semanticPrimitives = 0;
+        let svgTextCount = 0;
+        let svgTotalChars = 0;
+        let longProseTextNodes = 0;
+        let plainRectBoxes = 0;
+        stageSvgs.forEach((svg) => {
+          svg.querySelectorAll('[data-ez-primitive]').forEach((pEl) => {
+            if (!isVisibleNode(pEl)) return;
+            primitiveCount++;
+            const kind = pEl.getAttribute('data-ez-primitive') || '';
+            if (CONTAINER_PRIMS.has(kind)) containerPrimitives++;
+            else semanticPrimitives++;
+          });
+          // 统计容器类原语单行组合字数（label + meta）防止把长句拆成两行绕过
+          svg.querySelectorAll('[data-ez-primitive="context-panel"] > g').forEach((rowG) => {
+            if (!isVisibleNode(rowG)) return;
+            const rowTexts = Array.from(rowG.querySelectorAll('text')).map((t) => (t.textContent || '').trim()).filter(Boolean);
+            if (rowTexts.length >= 2) {
+              const combined = rowTexts.slice(0, 2).join(' ');
+              if (countReadable(combined) >= 28) longProseTextNodes++;
+            }
+          });
+          svg.querySelectorAll('text').forEach((tEl) => {
+            if (!isVisibleNode(tEl)) return;
+            const txt = (tEl.textContent || '').trim();
+            if (!txt) return;
+            const rc = countReadable(txt);
+            const cjk = (txt.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+            svgTextCount++;
+            svgTotalChars += rc;
+            if (rc >= 20 || cjk >= 16) longProseTextNodes++;
+          });
+          // 统计非具象原语内的裸大矩形框（SVG <rect> 或 Rough.js 路径盒）
+          svg.querySelectorAll('rect, g').forEach((el) => {
+            if (!isVisibleNode(el)) return;
+            if (el.closest('[data-ez-primitive]')) return;
+            if (el.tagName.toLowerCase() === 'g') {
+              if (el.querySelector('g, text')) return;
+              const paths = el.querySelectorAll('path');
+              if (paths.length === 0 || paths.length > 4) return;
+            }
+            const r = el.getBoundingClientRect();
+            if (r.width >= 130 && r.height >= 46 && r.width < 1180 && r.height < 520) {
+              plainRectBoxes++;
+            }
+          });
+        });
+        visualAudit = {
+          hasStageSvg: svgPaths > 2 && stageSvgs.length > 0,
+          htmlCardCount,
+          primitiveCount,
+          containerPrimitives,
+          semanticPrimitives,
+          svgTextCount,
+          svgTotalChars,
+          longProseTextNodes,
+          plainRectBoxes
+        };
+
+        allSlideBaseText = [
+          slide.textContent || '',
+          slide.getAttribute('data-title') || '',
+          slide.getAttribute('data-note') || '',
+          ...Array.from(slide.attributes)
+            .filter((a) => /^data-(subtitle|narration)/.test(a.name))
+            .map((a) => a.value || '')
+        ].join(' ');
+        const stageClone = body ? body.cloneNode(true) : null;
+        mainStageText = [
+          slide.querySelector('.ed-title, h1, h2')?.textContent || '',
+          stageClone ? stageClone.textContent : ''
+        ].join(' ');
+
         const maxS = parseInt(slide.getAttribute('data-max-step') || '1', 10) || 1;
         const declaredSteps = [];
         for (const attr of Array.from(slide.attributes)) {
@@ -845,7 +1096,7 @@ async function measureStepState(idx, stepNum, isFinalStep) {
       page: slideIdx + 1, step: curS, sOverflowY, sOverflowX, bOverflowY, bOverflowX,
       hiddenSteps, svgPaths, interactiveCount, btnChecks,
       svgOverlaps, domOverlaps, pathHits, shapeHits, svgClips, subHits, contrastHits, coverHits,
-      narWarn, deadGroups, tinyFonts, fingerprint
+      narWarn, deadGroups, tinyFonts, stepSubText, stepOnlyText, allSlideBaseText, mainStageText, visualAudit, fingerprint
     };
   }, { idx, stepNum, isFinalStep });
 }
@@ -860,8 +1111,24 @@ function dedupeIssues(list, keyFn) {
   });
 }
 
+const TECH_SLIDE_RE = /\b(HTTP|MCP|JSON|API|SQL|JWT|SDK|CLI|Schema|Prompt|Worker|Tool|Cache|Queue|Git|Docker|Node|TS|JS|BFS|URL|S3|REST|BFF)\b|接口|工具|沙箱|网关|缓存|服务|代码|协议/;
+const UNIVERSAL_METAPHOR_BAN_RE = /拆掉?旧?门|第二扇门|两扇门|旧门|新门|同一道闸|过闸|霸榜|点名直出|点名召回|硬墙|撞车|截胡|探路|问路|规模止血|工程止血|准确率手术|检索手术|翻车|爆窗|双轨期|绕路事故|卸担|治准|临时工|工单机|大货车|拉电闸|拔线|收银台|看账本|偷师|干瞪眼|人肉|样子工程|乖乖排队|死死挡住|拿手好戏|赋能|抓手|底座|打法|收口|闭环|全链路|沉淀|基建|降本增效|深度重构/g;
+const TECH_EXTRA_METAPHOR_BAN_RE = /拆门|撞上?\d*道?墙|撞墙|架构手术|检索手术|能力断层|认知断层|双轨并存|消息刷屏|工具刷屏|大服务刷屏|绕路直连|走桥/g;
+
+function collectBannedMetaphors(text) {
+  const isTech = TECH_SLIDE_RE.test(text);
+  const found = new Set();
+  for (const m of text.matchAll(UNIVERSAL_METAPHOR_BAN_RE)) found.add(m[0]);
+  if (isTech) {
+    for (const m of text.matchAll(TECH_EXTRA_METAPHOR_BAN_RE)) found.add(m[0]);
+  }
+  return { isTech, found: Array.from(found) };
+}
+
 for (let i = 0; i < total; i++) {
   const maxStep = await page.evaluate((idx) => {
+    window.__AUDIT_SUB_LOG__ = [];
+    window.__EZ_CUE_SUBS__ = [];
     if (window.__API__) {
       window.__API__.enterSlide(idx, false);
       return Math.max(1, window.__API__.getState().maxStep || 1);
@@ -873,6 +1140,8 @@ for (let i = 0; i < total; i++) {
   let prevFp = null;
   let prevVisCards = 0;
   let finalMetrics = null;
+  const slideSubTexts = [];
+  const slideStepOnlyTexts = [];
 
   for (let s = 1; s <= maxStep; s++) {
     if (s > 1) {
@@ -932,6 +1201,8 @@ for (let i = 0; i < total; i++) {
     svgPathTextCollisions.push(...m.pathHits);
     svgShapeTextCollisions.push(...m.shapeHits);
     subtitleCollisions.push(...m.subHits);
+    if (m.stepSubText) slideSubTexts.push(m.stepSubText);
+    if (m.stepOnlyText) slideStepOnlyTexts.push(m.stepOnlyText);
 
     if (opts.outDir && opts.allSteps && maxStep > 1) {
       const fname = `p${String(i + 1).padStart(2, '0')}-s${s}.png`;
@@ -956,8 +1227,88 @@ for (let i = 0; i < total; i++) {
   deadGroupWarnings.push(...finalMetrics.deadGroups);
   tinyFontWarnings.push(...finalMetrics.tinyFonts.slice(0, 5));
 
+  // 汇总整页静态 DOM + 运行时记录的所有动态字幕（含 cueSub 注册日志与 #subCapsule 变更历史）+ 静态源码提取的 cueSub + [data-step-only] 中间拍文本
+  const runtimeSubLog = await page.evaluate(() => [
+    ...(Array.isArray(window.__AUDIT_SUB_LOG__) ? window.__AUDIT_SUB_LOG__ : []),
+    ...(Array.isArray(window.__EZ_CUE_SUBS__) ? window.__EZ_CUE_SUBS__ : [])
+  ]);
+  const staticSubsForSlide = staticScriptSubs.bySlideIdx.get(i) || [];
+  const combinedSlideText = [
+    finalMetrics.allSlideBaseText || '',
+    ...slideSubTexts,
+    ...runtimeSubLog,
+    ...staticSubsForSlide,
+    ...slideStepOnlyTexts
+  ].join(' ');
+  const { isTech: isTechSlide, found: foundMetaphors } = collectBannedMetaphors(combinedSlideText);
+  if (foundMetaphors.length > 0) {
+    jargonMetaphorWarnings.push({
+      page: i + 1,
+      terms: foundMetaphors,
+      reason: '命中非技术戏剧化自造隐喻/黑话（含动态字幕与中间拍），请改用标准工程名词搭配朴实直白的中文动词'
+    });
+  }
+
+  // 主舞台内部源码代号与压缩黑话扫描（--audience tech 时跳过；严格避免误报普通财务/数量数字、CSS 色值与标准 UUID）
+  if (i > 0 && isTechSlide && opts.audience !== 'tech') {
+    const stageText = [finalMetrics.mainStageText || '', ...slideStepOnlyTexts].join(' ');
+    const internalFound = new Set();
+    for (const m of stageText.matchAll(/\bLayer\s*\d+(?:\.\d+)?\b/gi)) internalFound.add(m[0]);
+    // 裸 git commit hash：排除前导 #（色值）、0x（十六进制）以及 UUID 连字符片段，要求含至少 2 字母 + 2 数字
+    for (const m of stageText.matchAll(/(?<![#0-9a-zA-Z_-])[0-9a-f]{7,10}(?![0-9a-zA-Z_-])/g)) {
+      const tok = m[0];
+      const letters = (tok.match(/[a-f]/g) || []).length;
+      const digits = (tok.match(/\d/g) || []).length;
+      if (letters >= 2 && digits >= 2) internalFound.add(tok);
+    }
+    // 内部业务错误码：仅在明确错误码语境（err/error/code/错误码/报错/返回码/防）邻近出现 5~9 位非整千数字时触发
+    for (const m of stageText.matchAll(/(?:错误码|报错|返回码|err(?:or)?|code|防)\s*[:：#]?\s*([1-9]\d{4,8})\b/gi)) {
+      const num = m[1];
+      if (!/000$/.test(num)) internalFound.add(num);
+    }
+    // 未解释的超长内部源码类名（≥3 段 PascalCase 且 ≥22 字符，如 ExternalMcpCatalogService）
+    for (const m of stageText.matchAll(/\b(?:[A-Z][a-z0-9]+){3,}\b/g)) {
+      if (m[0].length >= 22) internalFound.add(m[0]);
+    }
+    // 高频压缩后端黑话（移除标准数据库术语“独占锁”）
+    for (const m of stageText.matchAll(/权限上界|权限漂移|结果外溢|预算降级|身份解析|MCP\s*Wire|合成\s*ID/gi)) {
+      internalFound.add(m[0]);
+    }
+    if (internalFound.size > 0) {
+      internalJargonWarnings.push({
+        page: i + 1,
+        terms: Array.from(internalFound),
+        reason: '主舞台出现疑似项目内部代号/裸哈希/错误码或压缩后端黑话（Cold-Reader Test 风险），请移至页脚或改写为直白行为描述'
+      });
+    }
+  }
+
   if (i > 0 && i < total - 1 && finalMetrics.svgPaths <= 2 && maxStep === 1 && finalMetrics.interactiveCount === 0) {
     staticSlideWarnings.push({ page: i + 1, svgPaths: finalMetrics.svgPaths, reason: '内容页图形路径过少且单拍静止，建议排查是否退化为静态卡片/表格' });
+  }
+
+  const va = finalMetrics.visualAudit || {};
+  if (i > 0 && va.hasStageSvg) {
+    const charCap = va.semanticPrimitives > 0 ? 245 : (va.containerPrimitives > 0 ? 185 : 185);
+    const proseWall = va.longProseTextNodes >= 4 || va.svgTotalChars >= charCap;
+    const bareBoxFlow = va.primitiveCount === 0 && va.svgTextCount >= 10 && va.svgTotalChars >= 90 && va.plainRectBoxes >= 3;
+    const containerOnlyWall = va.containerPrimitives > 0 && va.semanticPrimitives === 0 && va.svgTotalChars >= 165;
+    if (proseWall || bareBoxFlow || containerOnlyWall) {
+      boxTextSoupWarnings.push({
+        page: i + 1,
+        svgTotalChars: va.svgTotalChars,
+        longProseTextNodes: va.longProseTextNodes,
+        primitiveCount: va.primitiveCount,
+        containerPrimitives: va.containerPrimitives,
+        semanticPrimitives: va.semanticPrimitives,
+        plainRectBoxes: va.plainRectBoxes,
+        reason: containerOnlyWall
+          ? '主舞台仅堆叠容器卡片原语且文字偏密（缺少流向/边界/图表/交互动效原语），疑似用高级组件搬文字，请改画具象拓扑或图表'
+          : (proseWall
+            ? '主舞台 SVG 内塞入过多长句或高密度文字（疑似把文档段落抄进方框），请改用单样本具象载体并精简短标签'
+            : '主舞台 SVG 仅由裸矩形框与大量文字拼接（0 个具象原语），建议改用语义载体原语表达状态变化')
+      });
+    }
   }
 
   slidesReport.push({
@@ -969,7 +1320,11 @@ for (let i = 0; i < total; i++) {
     bOverflowX: finalMetrics.bOverflowX,
     hiddenSteps: finalMetrics.hiddenSteps,
     svgPaths: finalMetrics.svgPaths,
-    interactiveCount: finalMetrics.interactiveCount
+    interactiveCount: finalMetrics.interactiveCount,
+    hasStageSvg: Boolean(va.hasStageSvg),
+    htmlCardCount: va.htmlCardCount || 0,
+    primitiveCount: va.primitiveCount || 0,
+    svgTotalChars: va.svgTotalChars || 0
   });
 
   if (opts.outDir) {
@@ -986,6 +1341,57 @@ const dedupedSvgOverlaps = dedupeIssues(svgTextOverlaps, (x) => `${x.page}:${x.a
 const dedupedPathHits = dedupeIssues(svgPathTextCollisions, (x) => `${x.page}:${x.kind}:${x.text}`);
 const dedupedShapeHits = dedupeIssues(svgShapeTextCollisions, (x) => `${x.page}:${x.shape}:${x.text}`);
 const dedupedSubHits = dedupeIssues(subtitleCollisions, (x) => `${x.page}:${x.kind}:${x.text}`);
+
+// 对无法按页码归属的全局脚本字幕兜底扫描一次，确保 0 漏网
+if (staticScriptSubs.globalSubs.length > 0) {
+  const { found: gFound } = collectBannedMetaphors(staticScriptSubs.globalSubs.join(' '));
+  if (gFound.length > 0) {
+    jargonMetaphorWarnings.push({
+      page: 'script',
+      terms: gFound,
+      reason: '脚本动态字幕命中非技术戏剧化自造隐喻/黑话，请改用标准工程名词搭配朴实直白的中文动词'
+    });
+  }
+}
+
+// 检查正文页是否大面积或连续退化为“无主舞台图形、纯 HTML 文字卡片分步淡入”
+if (slidesReport.length >= 4) {
+  const coreSlides = slidesReport.slice(1, -1).filter((s) => s.interactiveCount < 2);
+  const pureCardSlides = coreSlides.filter((s) => !s.hasStageSvg && s.htmlCardCount >= 2);
+  let maxConsecutive = 0, curRun = 0, consecutivePages = [];
+  let curSeq = [];
+  let prevPage = null;
+  for (const s of coreSlides) {
+    if (!s.hasStageSvg && s.htmlCardCount >= 2) {
+      if (prevPage !== null && s.page === prevPage + 1) {
+        curRun++;
+        curSeq.push(s.page);
+      } else {
+        curRun = 1;
+        curSeq = [s.page];
+      }
+      prevPage = s.page;
+      if (curRun > maxConsecutive) {
+        maxConsecutive = curRun;
+        consecutivePages = [...curSeq];
+      }
+    } else {
+      curRun = 0;
+      curSeq = [];
+      prevPage = null;
+    }
+  }
+  const ratio = coreSlides.length > 0 ? pureCardSlides.length / coreSlides.length : 0;
+  if (maxConsecutive >= 2 || (coreSlides.length >= 4 && ratio > 0.35)) {
+    textCardRatioWarnings.push({
+      pureCardPages: pureCardSlides.map((s) => s.page),
+      coreSlideCount: coreSlides.length,
+      ratio: +(ratio * 100).toFixed(1),
+      consecutivePages: maxConsecutive >= 2 ? consecutivePages : [],
+      reason: '过多或连续正文页退化为纯 HTML 文字卡片（无主舞台具象图形），请将关键页升级为具象仿真/对比图'
+    });
+  }
+}
 
 // 同步检查底部工具栏按钮在暗色宿主下的对比度
 const toolbarBtnChecks = await page.evaluate(() => {
@@ -1204,6 +1610,10 @@ const fullReport = {
     deadGroupWarnings,
     tinyFontWarnings,
     staticSlideWarnings,
+    boxTextSoupWarnings,
+    textCardRatioWarnings,
+    jargonMetaphorWarnings,
+    internalJargonWarnings,
     narrationWarnings
   },
   contactSheets,
