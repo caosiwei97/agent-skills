@@ -10,12 +10,12 @@
 |---|---|---|
 | **历史战史 / 地理演进**（如长征、战役、贸易路线） | 独立居中封面页 + 物理双栏沙盘（`.ed-map-split`：左 `.ed-map-pane` `overflow:hidden` 放地形/河流/箭头，右 `.ed-side-pane` 放注记卡片，绝不浮层压地图） | 缺少独立封面页、把说明卡浮压在地图上切碎地名，或结尾强塞 8 题问答 |
 | **时间演进 / 因果链**（技术代际、事件复盘、决策树） | 横向或蛇形手绘时间轴，每拍点亮一个转折节点并拉出“前因 → 约束 → 破局”因果连线 | 平铺无因果关系的并列列表 |
-| **系统机制 / 运行时原理** | 单焦点具象仿真舞台（终端秒表、事件过闸反弹、队列入队出队、缓存命中轨迹、路由切换） | 用 4 个静态 `.r-card` 框写大段文字代替过程动画 |
+| **系统机制 / 运行时原理** | 单焦点具象仿真舞台：用 **1 个贯穿样本**（真实请求/载荷/文件）搭配 `drawContextPanel`（模型/进程视野）、`drawPayloadCard`（真实字段/Schema 对比）、`drawGateBarrier`（权限/协议隔离边界）、`animatePacketFlow` / `createBoundedQueue` / `createAppendTrack` 演状态变化 | 用 4 个静态 `.r-card` 框写大段文字，或用 `roughRect` + `addTxt` 画一排文字方框串箭头（无法通过去字盲测） |
 | **方案对比 / 前后升级** | 同屏左右对照（`.ba-grid` / `.ba-split`），Step 1 演示旧状态痛点，Step 2 用中轴箭头引出新机制 | 左右信息量严重失衡或底部大面积留白 |
 | **数据洞察 / 趋势拆解** | 自动连播关键 KPI 跳数 + Rough.js 折线/柱状/面积图 + 拐点批注（虚构值必标 `示意`） | 只放冷冰冰的数字表而不解释拐点原因 |
 | **产品原型 / 发布会** | `keynote` 清透亮白舞台 + `drawAppWindow` / `drawNotificationCard` / `animatePointerClick` / `drawProgressBar` 演示交互流与同轴甘特前后对比（保留 `E` 键贴真图槽位） | 退化成静态 4×4 表格、应用窗口内部大面积空洞（>45%）、切拍抹白回闪或文字/进度条数字打架 |
 | **创意产品广告（60–90 秒短片）** | `--style keynote --pace fast --chrome none --subtitles off --bgm auto` 五幕配方：① 5 秒大字 Hook（`drawHeroStat`）→ ② 痛点压迫 → ③ 英雄交互特写（`drawDeviceFrame` 带 `clipPath` 刷新/翻转）→ ④ 证言/热力图 → ⑤ 参数爆发 + Hero/CTA 收口 | 挂着 PPT 顶栏页脚和页码、无 BGM 且拍间死寂静音、把广告做成静态产品说明书 |
-| **新闻与行业解读** | `editorial` 纸面 + `drawTimeline`（按步揭示防碰撞时间轴）+ `drawBarChart` / `drawLineChart`（拐点批注 + 紧贴数据的来源角标）+ `animatePacketFlow` 双轨协议流 | 把真数据埋进 12px 灰脚注、协议箭头方向画反、统计日期口径张冠李戴、多页退化为纯文字白框 |
+| **新闻与行业解读** | `editorial` 纸面 + `drawTimeline`（按步揭示防碰撞时间轴）+ `drawBarChart` / `drawLineChart`（拐点批注 + 紧贴数据的来源角标）+ `animatePacketFlow` 双向协议流 | 把真数据埋进 12px 灰脚注、协议箭头方向画反、统计日期口径张冠李戴、多页退化为纯文字白框 |
 
 ### 1.1 历史地理沙盘前置核查卡（防拓扑与年代穿越）
 绘制任何历史地图或行军/商贸路线前，先用 30 秒过一遍这 4 条铁律：
