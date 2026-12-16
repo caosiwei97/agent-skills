@@ -1,15 +1,15 @@
 ---
 name: ez-deck
-description: "Create interactive 16:9 hand-drawn motion HTML slide decks (Rough.js + GSAP) defaulting to warm dotted-paper hand-drawn style with subtitles OFF by default, true edge-to-edge fullscreen scaling, full mobile responsiveness (touch swipe, tap navigation, compact drawer bar, non-blocking mobile captions & fullscreen TOC), compact non-overlapping subtitles, 3 visual layouts (editorial default, mechanism, keynote) x 6 themes, cross-domain motion primitives, WYSIWYG editing (E key), automated multi-viewport Playwright QA, and optional 1080p narrated video export. Pairs with ez-explain (--mode deck-brief). Triggers: 'ez-deck', '手绘 PPT', '动效 PPT', '做个动效 PPT', '把文档做成交互幻灯片', '交互原型 PPT', '互动课件', '发布会 PPT', '产品广告视频', 'HTML 演示文稿', '录屏导出 PPT 视频', '配音 PPT 视频', 'handdrawn deck', 'motion slides'."
+description: "Create interactive 16:9 hand-drawn motion HTML slide decks (Rough.js + GSAP) defaulting to warm dotted-paper hand-drawn style with subtitles OFF by default, true edge-to-edge fullscreen scaling, full mobile responsiveness (touch swipe, tap navigation, compact drawer bar, non-blocking mobile captions & fullscreen TOC), compact non-overlapping subtitles, concrete visual carriers with anti-box-with-text QA gates, 3 visual layouts (editorial default, mechanism, keynote) x 6 themes, cross-domain motion primitives, WYSIWYG editing (E key), automated multi-viewport Playwright QA, and optional 1080p narrated video export. Pairs with ez-explain (--mode deck-brief). Triggers: 'ez-deck', '手绘 PPT', '动效 PPT', '做个动效 PPT', '把文档做成交互幻灯片', '交互原型 PPT', '互动课件', '发布会 PPT', '产品广告视频', 'HTML 演示文稿', '录屏导出 PPT 视频', '配音 PPT 视频', 'handdrawn deck', 'motion slides'."
 argument-hint: "[topic/source] [--style editorial|mechanism|keynote] [--theme default|noir|ink|mint|swiss|slate] [--audience tech|frontend|non-tech] [--output html|video|both] [--subtitles off|on] [--speed 0.5..2] [--pace slow|normal|fast] [--chrome full|minimal|none] [--voice yunxi|xiaoxiao|yunjian] [--bgm auto|minimal|upbeat|ambient|<file>] [--quick]"
 metadata:
   category: learning-and-explanation
-  version: "2.5.0"
+  version: "2.6.0"
 ---
 
 # Ez-Deck (Handdrawn Motion Deck)
 
-IRON LAW: Never deliver a text-wall, a wireframe-card summary, a mechanically cloned rigid template (such as forcing an 8-card Q&A ending onto a story/history/video deck), folksy slang distorting engineering nouns, or an unverified HTML deck. Treat `--style` scaffolds strictly as **visual surfaces + shared playback/editor runtime (`assets/vendor/deck-runtime.js`)**, design every layout and closing slide freely around the topic's causal spine, verify every deck in headless 1280×720 Chromium (`audit-deck.mjs`), and record videos with **animation-complete waiting + character-aware reading dwell**.
+IRON LAW: Never deliver a text-wall, a **box-with-text SVG diagram** (copying prose paragraphs into `roughRect` boxes chained by arrows), consecutive pure HTML card grids, a mechanically cloned rigid template (such as forcing an 8-card Q&A ending onto a story/history/video deck), folksy slang distorting engineering nouns, or an unverified HTML deck. Every mechanism/process deck MUST run **1 concrete Anchor Scenario** (a real request, file, or event) across concrete visual carriers that pass the **Mute-Text Test** (the diagram still communicates its cause-and-effect when explanatory prose is hidden). Treat `--style` scaffolds strictly as **visual surfaces + shared playback/editor runtime (`assets/vendor/deck-runtime.js`)**, verify every deck in headless 1280×720 Chromium (`audit-deck.mjs`), and record videos with **animation-complete waiting + character-aware reading dwell**.
 
 ## Parameters (`$ARGUMENTS`)
 
@@ -37,7 +37,7 @@ Handdrawn Motion Deck Progress:
 - [ ] Step 1: Fact-Check, Audience Calibration & Freeform Storyboard ⛔ BLOCKING
   - [ ] 1.1 Default to `--style editorial --theme default --subtitles off --output html` and infer `--audience` from context; ask ONE compact intake card ONLY if topic/audience/video intent is genuinely ambiguous (always skip under `--quick`)
   - [ ] 1.2 Verify real facts/code/docs/history/numbers (tag simulated values as `示意`)
-  - [ ] 1.3 Load `references/layout-patterns.md`; plan single-spine Storyboard + topic-fit closing slide
+  - [ ] 1.3 Load `references/layout-patterns.md`; lock **1 concrete Anchor Scenario** (real request/file/event) + single-spine Storyboard (`≤2` new terms/slide, concrete visual carrier & Mute-Text Test per slide) + topic-fit closing slide
 - [ ] Step 2: Environment Preflight / Minimal Setup & Initialize Compact Visual Scaffold
   - [ ] 2.1 Run `node <skill>/scripts/record-deck-video.mjs --check-env` once; for HTML output check `readyForQa` ONLY (if false, run `node <skill>/scripts/setup-env.mjs --only playwright,chromium`); install full `setup-env.mjs` ONLY when `--output video|both` and `readyForVideo: false` — NEVER silently skip browser QA
   - [ ] 2.2 Run `node <skill>/scripts/init-deck.mjs <output.html> --style editorial [--theme <theme>] [--subtitles off|on] [--speed <rate>] [--pace <pace>] [--chrome full|minimal|none]`
@@ -45,13 +45,13 @@ Handdrawn Motion Deck Progress:
   - [ ] 2.5.1 Load `references/copy-and-review.md` and audit planned copy, dates, arithmetic & arrow directions BEFORE writing HTML
 - [ ] Step 3: Author Freeform Slides & Physical Motion
   - [ ] 3.1 Load `references/design-and-motion.md` (Helper Cheat Sheet) & `references/styles-catalog.md` (safe contrast palette table) — no need to inspect `deck-runtime.js` or `audit-deck.mjs`; edit ONLY `<!-- SLIDES_START -->` and `/*SLIDE_ANIMATIONS_START*/`
-  - [ ] 3.2 Use native SVG `[data-step]`/`[data-step-only]`, `revealOnce`/`stepSwap`, scoped `.svg-halo`, and cross-domain primitives; preserve zero `100vh`, flexible `.s-body` SVG height (`max-height: 100%`), & dark-host contrast
+  - [ ] 3.2 Use concrete visual carriers (`drawContextPanel`, `drawPayloadCard`, `drawGateBarrier`, `animatePacketFlow`, charts/queues/maps) instead of bare `roughRect` text boxes; use native SVG `[data-step]`/`[data-step-only]`, `revealOnce`/`stepSwap`, scoped `.svg-halo`; preserve zero `100vh`, flexible `.s-body` SVG height (`max-height: 100%`), & dark-host contrast
 - [ ] Step 4: Step-by-Step Browser QA (Desktop + Fullscreen + Mobile) & Contact-Sheet Generation ⚠️ REQUIRED
   - [ ] 4.1 Run `node <skill>/scripts/audit-deck.mjs <output.html> --out-dir <frames-dir> [--all-steps]` (stdout emits compact summary <2KB; full JSON saved to `<frames-dir>/audit-report.json`; 2×2 `sheet-*.png` auto-generated)
-  - [ ] 4.2 Confirm `pass: true` (0 errors, 0 overflow, 0 hidden steps, `fullscreenOk: true`, `mobileOk: true`, 0 `stepLeakIssues`, 0 `svgShapeTextCollisions`, 0 `svgPathTextCollisions`, 0 `subtitleCollisions`, 0 `detachedGsapWarnings`)
-- [ ] Step 5: Visual Inspection & Independent Review ⚠️ REQUIRED
+  - [ ] 4.2 Confirm `pass: true` (0 errors, 0 overflow, 0 hidden steps, `fullscreenOk: true`, `mobileOk: true`, 0 `stepLeakIssues`, 0 `svgShapeTextCollisions`, 0 `svgPathTextCollisions`, 0 `subtitleCollisions`, 0 `detachedGsapWarnings`, 0 `boxTextSoupWarnings`, 0 `textCardRatioWarnings`, 0 `jargonMetaphorWarnings`, 0 `internalJargonWarnings`)
+- [ ] Step 5: Visual Inspection, Mute-Text & Cold-Reader Review ⚠️ REQUIRED
   - [ ] 5.1 Inspect generated 2×2 `sheet-01.png`, `sheet-02.png`... contact sheets FIRST — **load at most 2 images per turn** (prevents multimodal context bloat and model-gateway timeouts); open individual `pXX.png` only where an issue appears (also ≤2 images per turn)
-  - [ ] 5.2 Audit against `references/copy-and-review.md` P0/P1 rubric and close every defect
+  - [ ] 5.2 Run BOTH the **Mute-Text Test** (ignoring small text, does the graphic show state change/flow?) AND the **Cold-Reader Test** (pretend you never read this repo's backend source — cut or unpack any unexplained internal code/compressed jargon), then close all P0/P1 defects in `references/copy-and-review.md`
 - [ ] Step 6: Offline Bundling & Conditional Video Export ⚠️ REQUIRED
   - [ ] 6.1 Run `node <skill>/scripts/make-offline.mjs <output.html>` (inlines Rough.js, GSAP & `deck-runtime.js`) and re-verify via `audit-deck.mjs --offline`
   - [ ] 6.2 ONLY if `--output video|both` or explicitly requested, run `record-deck-video.mjs`
@@ -70,10 +70,11 @@ Handdrawn Motion Deck Progress:
      - `keynote` — crisp ceramic-white launch stage (cobalt blue + coral orange + app windows & kinetic stats; commercial ads pair with `--chrome none --pace fast --bgm auto`).
      - Optional `--theme` skins: `default`, `noir`, `ink`, `mint`, `swiss`, `slate`.
 2. **Audience Calibration**:
-   - `tech`: Skip basic primers; state topic coordinate in 1 line and go straight to mechanisms.
-   - `frontend` / `non-tech` / custom: Ground topic context and insert 1 compact Prerequisite slide (3–4 terms); never cite an undefined external system/name mid-deck.
-3. **Single Causal Spine & Freeform Closing**:
-   - Load [references/layout-patterns.md](references/layout-patterns.md). Verify each slide answers the question raised by the previous slide, and define each slide's **(a) Concrete Visual Object**, **(b) Observable Motion**, and **(c) 3-Second Takeaway**.
+   - `tech`: Skip basic primers ONLY when the user is a specialist already inside this codebase/domain; still avoid unexplained internal compressed jargon.
+   - `frontend` / `non-tech` / custom — **or whenever the user asks "通俗讲清楚 / 看不懂"**: Ground topic context, insert 1 compact Prerequisite slide, and enforce **strict C-class internal jargon stripping** (cut repo-internal class names, layer numbers, commit hashes, error codes, and 4–8 char compressed phrases from main canvases; keep traceability in `.s-foot` or `data-note` only).
+3. **Single Causal Spine, Anchor Scenario & Freeform Closing**:
+   - Load [references/layout-patterns.md](references/layout-patterns.md). Before authoring any slide, lock **1 concrete Anchor Scenario** (e.g., `"查订单 #1024"` / `"上传 report.xlsx"` / one concrete campaign or event) that threads through mechanism/evolution slides so abstract architecture becomes observable state transitions.
+   - Verify each slide answers the question raised by the previous slide, caps newly introduced unfamiliar terms at **≤ 2 per slide**, and defines **(a) Concrete Visual Carrier** (never `3+` equal-sized text boxes + arrows), **(b) Observable Motion / State Delta**, **(c) Mute-Text Pass** (readable without paragraph captions), and **(d) 3-Second Takeaway**.
    - Pick a topic-fit closing pattern (Panoramic Recap Map/Timeline, Cheat Sheet, 3-Takeaway Reflection, Action/Reading List, Stepwise Deep-Dive, or optional Q&A). **When `--output` includes `video`/`both`, avoid hiding key takeaways inside click-to-switch Q&A tabs unless explicitly requested.**
 
 ## Step 2: Environment Preflight / Minimal Setup & Initialize Visual Scaffold
@@ -95,7 +96,7 @@ Never silently skip Playwright QA when `readyForQa: false`; either run `setup-en
 ## Step 2.5: Pre-Generation Copy & Fidelity Gate ⛔ BLOCKING
 
 Load [references/copy-and-review.md](references/copy-and-review.md) and audit planned titles, labels, subtitles, and closing copy BEFORE writing HTML:
-- **Technical topics**: Keep canonical engineering nouns (`Executor Session`, `Outbox`, `Budget Guard`, etc.), ban folksy slang (`临时工`, `拉电闸`, etc.), and bridge `frontend` readers with 2–3 line isomorphic JS/TS snippets + exact constraint delta.
+- **Technical topics (A/B/C Term Triage + Cold-Reader Test)**: Keep **A-class** universal nouns (`HTTP`, `JSON`, `JWT`) and ≤4 explained **B-class** core concepts paired with plain literal verbs (`下线`, `合并`, `跳过`, `不支持`, `优化`, `修复`). **Strip C-class repo-internal jargon** (internal class/layer names, raw commit SHAs / error codes, compressed backend phrases) from main canvases — delete if off-spine (citations go in `.s-foot` / `data-note`), or unpack as plain observable behavior. Ban folksy slang and dramatic non-technical metaphors (canonical list in `references/copy-and-review.md`).
 - **All topics**: Strip corporate/AI buzzwords (`底座`, `抓手`, `赋能`, etc.) and `"不是……而是……"` flips; verify every date, figure, and source citation.
 
 ## Step 3: Author Freeform Slides & Physical Motion
@@ -112,12 +113,12 @@ Load [references/design-and-motion.md](references/design-and-motion.md). Focus e
 node <skill>/scripts/audit-deck.mjs /path/to/deck.html --out-dir /path/to/frames --all-steps
 ```
 
-`audit-deck.mjs` emits a compact stdout summary (< 2 KB so stdout is never truncated; full JSON is saved automatically to `<out-dir>/audit-report.json`; pass `--verbose` for full stdout) and automatically builds 2×2 contact sheets (`<out-dir>/sheet-01.png`, `sheet-02.png`...). Must exit `0` (`pass: true`, `svgOk: true`, `controlsOk: true`, `fullscreenOk: true`, `mobileOk: true`, `editorOk: true`, empty `blockers`). Also clear any `warnings.detachedGsapWarnings`, `warnings.deadGroupWarnings`, `warnings.stepFlashWarnings`, or `warnings.tinyFontWarnings` before proceeding.
+`audit-deck.mjs` emits a compact stdout summary (< 2 KB so stdout is never truncated; full JSON is saved automatically to `<out-dir>/audit-report.json`; pass `--verbose` for full stdout) and automatically builds 2×2 contact sheets (`<out-dir>/sheet-01.png`, `sheet-02.png`...). Must exit `0` (`pass: true`, `svgOk: true`, `controlsOk: true`, `fullscreenOk: true`, `mobileOk: true`, `editorOk: true`, empty `blockers`). Also clear any `warnings.detachedGsapWarnings`, `warnings.deadGroupWarnings`, `warnings.stepFlashWarnings`, `warnings.tinyFontWarnings`, `warnings.boxTextSoupWarnings`, `warnings.textCardRatioWarnings`, `warnings.jargonMetaphorWarnings`, or `warnings.internalJargonWarnings` before proceeding.
 
-## Step 5: Visual Inspection & Independent Review ⚠️ REQUIRED
+## Step 5: Visual Inspection, Mute-Text & Cold-Reader Review ⚠️ REQUIRED
 
 1. Open the generated 2×2 contact sheets (`sheet-01.png`, `sheet-02.png`...) FIRST to inspect the entire deck cleanly — **read at most 2 images per turn** (sending 4–8 high-res PNGs in parallel easily triggers multimodal gateway timeouts and bloats context). Open individual `pXX.png` frames only to zoom into suspected defects, also batched at **≤2 images per turn**.
-2. Re-check copy and structure against [references/copy-and-review.md](references/copy-and-review.md) P0/P1 rubric (including anti-rigid-template compliance) and fix every defect.
+2. Execute three checks on every slide: (a) **Mute-Text Test** — mentally mask body text inside boxes/cards; if a slide collapses into identical rectangles chained by arrows instead of showing concrete carriers, trajectories, or visual contrast, redraw it with real primitives (`drawContextPanel`, `drawPayloadCard`, `drawGateBarrier`, `animatePacketFlow`, charts, etc.); (b) **Cold-Reader Test** — pretend you have never read this project's backend code; strip or unpack every unexplained internal abbreviation, class/layer name, raw hash/error code, or compressed backend phrase on the main stage; (c) re-check copy, density, and structure against [references/copy-and-review.md](references/copy-and-review.md) P0/P1 rubric and fix every defect.
 
 ## Step 6: Offline Bundling & Conditional Video Export ⚠️ REQUIRED
 
@@ -142,15 +143,19 @@ The recorder runs a 3-pass lossless CDP-PNG + silence-trimmed TTS + `-16 LUFS / 
 
 - **Rigid template cloning**: Forcing an 8-card Q&A ending onto a history/science/narrative deck, or cloning fixed starter slots instead of designing around the story.
 - **Burying video conclusions in hidden tabs**: Putting the core summary of a video deck inside click-to-switch panels instead of a linear readable closing slide.
-- **Dumbing down engineering architecture with folksy slang** or wrapping static bullet summaries in `.r-card` borders with plain fade-in.
+- **Box-with-text SVG diagrams & card-grid spam**: Copying markdown paragraphs into `roughRect` banners/boxes chained by arrows (`boxTextSoupWarnings`), or letting consecutive / `>35%` core content slides degrade into pure HTML `.r-card` grids with plain fade-in (`textCardRatioWarnings`).
+- **Dumbing down or dramatizing engineering architecture** with folksy slang (`临时工`, `拉电闸`) or dramatic non-technical metaphors (`拆门`, `霸榜`, `止血`; canonical list in `references/copy-and-review.md`): preserve real engineering terms + plain literal verbs, and concretize via an Anchor Scenario + observable state transitions.
 - **Defaulting subtitles ON or rigid-height SVG overlap**: Leave `--subtitles off` by default unless explicitly requested (or recording narrated video), and never hardcode fixed pixel SVG heights alongside bottom takeaway boxes inside `.s-body` (use `flex: 1 1 0; min-height: 0;`).
+- **Leaking unexplained repo-internal jargon onto main canvases**: Dropping internal layer/class names, raw commit SHAs / error codes, or compressed backend phrases onto slides (`internalJargonWarnings`). Keep traceability in `.s-foot` / `data-note` and express main-stage actions in plain observable behavior.
+
 - **Cyber-neon dark slop, uninspected delivery, dark-host white buttons, Grid blowout, or CSS `100vh`**.
 
 ## Pre-Delivery Checklist
 
 - [ ] Audience, visual surface, closing pattern, and output options aligned with user intent.
 - [ ] Layouts & closing slide crafted for the topic (zero mechanical 8-card Q&A filler).
-- [ ] Pre-generation copy & fidelity gate passed (facts verified, zero AI buzzwords, technical nouns preserved).
+- [ ] Pre-generation copy, A/B/C term triage & Cold-Reader Test passed (facts verified, zero AI buzzwords, zero unexplained repo-internal compressed jargon on main stage).
+- [ ] Anchor Scenario threads through mechanism/evolution slides; every content slide passes the Mute-Text Test (`boxTextSoupWarnings: []`, `textCardRatioWarnings: []`, `jargonMetaphorWarnings: []`, `internalJargonWarnings: []`).
 - [ ] `audit-deck.mjs --offline` exits 0 (`pass: true`, `offlineInlined: true`, `svgOk: true`, `fullscreenOk: true`, `mobileOk: true`, `lowContrastIssues: []`, `coverIssues: []`, `controlsOk: true`, `editorOk: true`).
 - [ ] Rendered PNG screenshots visually inspected; zero clipping, overlap, or misaligned trajectories.
 - [ ] If video was exported, `actualDurationSec` and `timeline` confirm unhurried reading pace and full interactive traversal.

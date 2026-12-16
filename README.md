@@ -8,8 +8,8 @@
 
 | Skill | Version | 定位与核心能力 | 安装命令 |
 | --- | --- | --- | --- |
-| [**ez-explain**](./skills/ez-explain/) | `1.2.0` | 上游知识编译器：核验时效与准确性，补齐主题背景与前置词，支持公开发文原创重写（`article`）、学习消化（`study`）及直供 Deck 的单主线分镜教案（`deck-brief`） | `npx skills add caosiwei97/agent-skills --skill ez-explain -g` |
-| [**ez-deck**](./skills/ez-deck/) | `2.5.0` | 下游手绘动效演示引擎：默认暖纸手绘风（`editorial`）且默认关闭字幕、真全屏 16:9 铺满与悬浮底栏（含 iOS/iframe 伪全屏降级）、移动端全方位自适应（触控滑动/轻点翻页/紧凑抽屉/竖屏伴读字幕/全屏目录）、舞台等比缩放精巧防遮挡字幕、3×6 主题矩阵 + 16 个场景动效原语、一键环境配齐、多视口 Playwright QA（桌面+全屏+移动）及 1080p 有声 MP4/WebM 导出 | `npx skills add caosiwei97/agent-skills --skill ez-deck -g` |
+| [**ez-explain**](./skills/ez-explain/) | `1.3.0` | 上游知识编译器：核验时效与准确性，补齐主题背景，执行 A/B/C 三类词分流与冷启动非源码读者盲测，支持公开发文原创重写（`article`）、学习消化（`study`）及直供 Deck 的单主线分镜教案（`deck-brief`） | `npx skills add caosiwei97/agent-skills --skill ez-explain -g` |
+| [**ez-deck**](./skills/ez-deck/) | `2.6.0` | 下游手绘动效演示引擎：默认暖纸手绘风（`editorial`）且默认关闭字幕、真全屏 16:9 铺满与悬浮底栏（含 iOS/iframe 伪全屏降级）、移动端全方位自适应、舞台等比缩放精巧防遮挡字幕、3×6 主题矩阵 + 19 个跨领域具象动效原语（含系统视角/载荷/隔离边界载体）、一键环境配齐、多视口 Playwright QA（含反方框搬字、反非技术隐喻词、反内部黑话泄露 4 项程序化门禁）及 1080p 有声 MP4/WebM 导出 | `npx skills add caosiwei97/agent-skills --skill ez-deck -g` |
 | [**teach-me**](./skills/teach-me/) | `1.0.0` | 一对一个性化教学教练：摸底校准起点、最小讲解、一次一题与反例纠偏，沉淀可离线复习的 HTML 全览与节点小课 | `npx skills add caosiwei97/agent-skills --skill teach-me -g` |
 | [**teaching-viz**](./skills/teaching-viz/) | `1.0.0` | 可运行教学站点生成器：将系统方案转化为分步课程、可执行仿真案例与本地交互站点 | `npx skills add caosiwei97/agent-skills --skill teaching-viz -g` |
 

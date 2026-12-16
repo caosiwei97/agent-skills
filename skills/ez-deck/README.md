@@ -6,9 +6,9 @@
 - **默认暖纸手绘风 + 3×6 解耦主题矩阵**：默认直出温暖手绘风（`editorial` 24px 点阵手账纸 + Rough.js 逐笔手绘），亦可按需切换 `mechanism`（工程机制对照）或 `keynote`（清透陶瓷亮白发布），叠加 `--theme default|noir|ink|mint|swiss|slate` 与 `--chrome none` 无框模式。
 - **真全屏铺满 + 移动端完整自适应**：全屏模式下按当前视口 16:9 铺满（告别 1520px 上限黑边），底部控制栏变为自动淡出的深色毛玻璃悬浮胶囊（跨主题高对比度），并在 iOS Safari / iframe 中自动降级伪全屏；移动端支持左右滑动切拍、轻点翻页、紧凑单行主控 + 3×3 更多抽屉、全屏双列目录与竖屏舞台下方大字伴读字幕条。
 - **默认关闭且永不遮挡的精巧字幕**：默认关闭字幕（`--subtitles off`），按 `C` 键随时开关；字幕内置于 1280×720 坐标舞台内等比缩放（13px 轻盈半透明胶囊），开启时 `.s-body` 自动腾出 48px 安全通道，绝不压正文或页脚。
-- **跨领域开箱即用动效原语库**：内置地图沙盘（`drawRiver`/`drawMountains`/`drawFlag`/`drawLocationPin`）、技术机制（`animatePacketFlow`/`createAppendTrack`/`createBoundedQueue`）、产品 UI 仿真（`drawAppWindow`/`drawNotificationCard`/`animatePointerClick`/`drawProgressBar`）、新闻数据信息图（`drawTimeline`/`drawBarChart`/`drawLineChart`）、商业短片（`drawHeroStat`/`drawDeviceFrame`）及幂等分拍控制（SVG 原生 `data-step`、`revealOnce`、`stepSwap`）。
+- **跨领域开箱即用动效原语库（19 个）**：内置地图沙盘（`drawRiver`/`drawMountains`/`drawFlag`/`drawLocationPin`）、系统视角与边界载体（`drawContextPanel`/`drawPayloadCard`/`drawGateBarrier`）、技术机制（`animatePacketFlow`/`createAppendTrack`/`createBoundedQueue`）、产品 UI 仿真（`drawAppWindow`/`drawNotificationCard`/`animatePointerClick`/`drawProgressBar`）、新闻数据信息图（`drawTimeline`/`drawBarChart`/`drawLineChart`）、商业短片（`drawHeroStat`/`drawDeviceFrame`）及幂等分拍控制（SVG 原生 `data-step`、`revealOnce`、`stepSwap`）。
 - **声画严格同步 1080p 有声视频导出（`.mp4` / `.webm`）**：三阶段无损 PNG 帧管道直出，支持 `--check-env` 1 秒环境预检与 `--dump-narration-only` 2 秒口播预览；逐段 TTS 自动裁切首尾静音 + `-160ms` 字幕管道前移补偿 + 书面字幕与口播解耦；内置 `--bgm auto|minimal|upbeat|ambient` 免版权合成垫乐与人声闪避（`sidechaincompress`），录屏自动隐藏交互快捷键。
-- **一键零污染环境配齐 + 逐拍硬核 Browser QA 门禁**：内置 `scripts/setup-env.mjs`（HTML 交付仅需 `--only playwright,chromium`，免装 Python 媒体依赖）；`audit-deck.mjs` 逐拍扫描（`1..maxStep`）并自动校验 `1920×1080` 全屏铺满（`fullscreenOk`）与 `390×844` 移动端适配（`mobileOk`），输出 `< 2 KB` 紧凑摘要与 **2×2 拼图总览板（`sheet-*.png`）**。
+- **一键零污染环境配齐 + 逐拍硬核 Browser QA 与“反方框搬字/反隐喻/反内部黑话”门禁**：内置 `scripts/setup-env.mjs`（HTML 交付仅需 `--only playwright,chromium`，免装 Python 媒体依赖）；`audit-deck.mjs` 逐拍扫描（`1..maxStep`，覆盖动态 `cueSub` 字幕与中间拍），自动校验 `1920×1080` 全屏铺满（`fullscreenOk`）、`390×844` 移动端适配（`mobileOk`），并程序化拦截 **SVG 方框/纯容器搬字（`boxTextSoupWarnings`）**、**大面积/连续纯 HTML 文字卡片页（`textCardRatioWarnings`）**、**非技术戏谑隐喻词（`jargonMetaphorWarnings`）** 与 **主舞台未解释的内部源码代号/压缩黑话（`internalJargonWarnings`）**，输出 `< 2 KB` 紧凑摘要与 **2×2 拼图总览板（`sheet-*.png`）**。
 
 ## 三套视觉美学基底
 
@@ -32,7 +32,7 @@
 - `scripts/setup-env.mjs [--dry-run] [--only playwright,chromium,ffmpeg,tts]`：一键将缺失的 Playwright/Chromium、`imageio-ffmpeg` 与 `edge-tts` 安装到独立目录 `~/.cache/ez-deck-runtime`，不修改用户业务项目依赖。
 - `scripts/init-deck.mjs <out.html> --style editorial|mechanism|keynote [--theme default|noir|ink|mint|swiss|slate] [--subtitles on|off] [--speed 1] [--pace normal|fast] [--chrome full|minimal|none] [--offline]`：初始化干净的 2 页视觉与运行时骨架。
 - `scripts/audit-deck.mjs <deck.html> --out-dir <frames> [--all-steps] [--theme <name>] [--offline]`：1280×720 逐拍巡检并自动生成 2×2 拼图总览板 `sheet-*.png` 与紧凑摘要（完整报告落盘 `<frames>/audit-report.json`）。
-- `scripts/make-offline.mjs <deck.html>`：内联本地 `rough.js`、`gsap.min.js` 与 `deck-runtime.js`（含 16 个跨领域动效原语），实现纯离线打开与编辑导出。
+- `scripts/make-offline.mjs <deck.html>`：内联本地 `rough.js`、`gsap.min.js` 与 `deck-runtime.js`（含 19 个跨领域动效原语），实现纯离线打开与编辑导出。
 - `scripts/record-deck-video.mjs`：支持 `--check-env` 1 秒预检、`--dump-narration-only [out.json]` 2 秒预看口播、1920×1080 无损 PNG 帧管道直出、单段 TTS 静音裁剪、`-160ms` 字幕前移补偿、`--bgm auto` 合成垫乐与人声闪避、`SIGINT/SIGTERM` 零孤儿进程清理。
 
 ## 快捷键速览
